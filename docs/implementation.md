@@ -190,6 +190,7 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
 - `node tools/board.mjs`: the leaderboard end to end with its own server: post, get beaten, race the leader, leave
+- `node tools/board-live.mjs [query]`: the same on the real site with a run called "test", removed at the end
 - `node tools/tour.mjs [url]`: screenshots of every place, car and screen, desktop and phone
 - `node tools/arena-run.ts [seeds]`: what bots score in the bowl, per car
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
