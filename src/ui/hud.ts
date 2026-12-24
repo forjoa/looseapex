@@ -3,6 +3,7 @@ import type { Race, RaceEvent } from '../sim/race.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
 import { cars } from '../config/cars.ts'
 import type { Standings } from '../board.ts'
+import { weathers, type Weather } from '../config/weather.ts'
 import type { Place } from '../route.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
@@ -54,7 +55,7 @@ function noteIcon(n: Note) {
   if (n.kind === 'jump') return icon('M3 17c4 0 6-9 9-9s5 9 9 9M12 3v0')
   if (n.kind === 'mud') return icon('M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0')
   const s = -n.side
-  if (n.grade === 1) return icon(`M${12 - s * 5} 21V10a5 5 0 0 1 ${s * 10} 0v8M${12 + s * 1.5} 14.5L${12 + s * 5} 18.5L${12 + s * 8.5} 14.5`)
+  if (n.grade === 1) return icon(`M${12 - s * 5} 21V10a5 5 0 0 ${s > 0 ? 1 : 0} ${s * 10} 0v8M${12 + s * 1.5} 14.5L${12 + s * 5} 18.5L${12 + s * 8.5} 14.5`)
   const a = [0, 0, 100, 78, 58, 40, 24][n.grade] * (Math.PI / 180)
   const at = (r: number, w: number) => `${(12 - s * 3 + s * Math.sin(w) * r).toFixed(1)} ${(13 - Math.cos(w) * r).toFixed(1)}`
   const [ex, ey] = [12 - s * 3 + s * Math.sin(a) * 10, 13 - Math.cos(a) * 10]
@@ -72,6 +73,8 @@ export interface StageInfo {
   /** null on a day that has passed: none of the three buttons is where you are. */
   place: Place | null
   car: string
+  /** null where there is nothing to choose. */
+  weather: Weather | null
 }
 
 export interface HudActions {
@@ -80,6 +83,7 @@ export interface HudActions {
   toggleSettings(): void
   switchStage(to?: Place): void
   switchCar(to?: string): void
+  switchWeather(to?: Weather): void
   share(): void
   toggleBoard(): void
   post(name: string): void
@@ -90,10 +94,11 @@ export interface HudActions {
 
 const placeNames: Record<Place, string> = { pass: 'Pass', daily: 'Today', coast: 'Coast', forest: 'Forest', mesa: 'Mesa', bowl: 'Bowl' }
 /** Where to drive and in what. Stands on the start screen and on the result. */
-const pickers = () => `
+const pickers = (weather: boolean) => `
   <div class="pickers">
     <div class="picker" role="group" aria-label="Stage">${Object.entries(placeNames).map(([id, name]) => `<button data-act="switch" data-to="${id}">${name}</button>`).join('')}<kbd data-key="stage"></kbd></div>
     <div class="picker" role="group" aria-label="Car">${Object.values(cars).map((c) => `<button data-act="car" data-to="${c.id}">${c.name.replace('the ', '').replace(/^./, (l) => l.toUpperCase())}</button>`).join('')}<kbd data-key="car"></kbd></div>
+    ${weather ? `<div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-act="weather" data-to="${w}">${w.replace(/^./, (l) => l.toUpperCase())}</button>`).join('')}<kbd data-key="weather"></kbd></div>` : ''}
   </div>`
 
 /** Plain DOM. Text nodes are only touched when their value changes. */
@@ -140,7 +145,7 @@ export class Hud {
       <div class="intro" data-el="intro">
         <p class="where" data-el="where"></p>
         <p class="cta" data-el="cta"></p>
-        ${pickers()}
+        ${pickers(!!stage.weather)}
       </div>
       <dl class="hints" data-el="hints"></dl>
       <section class="panel result" data-el="result" hidden>
@@ -152,7 +157,7 @@ export class Hud {
           <button class="second" data-act="share" data-el="share">Challenge a friend</button>
           <button class="second" data-act="board" data-el="toBoard">Leaderboard</button>
         </div>
-        ${pickers()}
+        ${pickers(!!stage.weather)}
         <label class="link" data-el="link" hidden>Copy this link <input readonly data-el="linkText" /></label>
       </section>
       <section class="panel board" data-el="board" hidden>
@@ -188,6 +193,7 @@ export class Hud {
       if (act.dataset.act === 'respawn') actions.respawn()
       if (act.dataset.act === 'switch') actions.switchStage(act.dataset.to as Place)
       if (act.dataset.act === 'car') actions.switchCar(act.dataset.to)
+      if (act.dataset.act === 'weather') actions.switchWeather(act.dataset.to as Weather)
       if (act.dataset.act === 'share') actions.share()
       if (act.dataset.act === 'board') actions.toggleBoard()
       if (act.dataset.act === 'race') actions.race(act.dataset.to!)
@@ -217,7 +223,7 @@ export class Hud {
   setStage(stage: StageInfo) {
     this.text('where', stage.title)
     for (const b of this.root.querySelectorAll<HTMLElement>('.picker button'))
-      b.setAttribute('aria-pressed', String(b.dataset.to === stage.place || b.dataset.to === stage.car))
+      b.setAttribute('aria-pressed', String(b.dataset.to === stage.place || b.dataset.to === stage.car || b.dataset.to === stage.weather))
   }
 
   private text(name: string, value: string) {
@@ -233,7 +239,7 @@ export class Hud {
     this.el.hints.innerHTML = hints[d].map(([k, v]) => `<div><dt>${k}</dt><dd>${this.race.drift ? v.replace('last checkpoint', 'back to the start') : v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
     this.text('againKey', d === 'keyboard' ? 'R' : d === 'gamepad' ? 'menu' : '')
-    const keys: Record<string, string> = d === 'keyboard' ? { stage: 'T', car: 'V' } : d === 'gamepad' ? { stage: 'X', car: 'LB' } : {}
+    const keys: Record<string, string> = d === 'keyboard' ? { stage: 'T', car: 'V', weather: 'B' } : d === 'gamepad' ? { stage: 'X', car: 'LB', weather: '↑' } : {}
     for (const k of this.root.querySelectorAll<HTMLElement>('[data-key]')) k.textContent = keys[k.dataset.key!] ?? ''
   }
 

@@ -288,3 +288,27 @@ what tuning turned up:
 - 3 cm more suspension travel ended the last rollovers on the mesa (12 expert runs, none)
 
 expert bot, seconds: the pass 88.7, the coast 77.6, the forest 90.6, the mesa 91.0.
+
+## rain and snow (v2.4)
+
+`inWeather(stage, weather)` in `src/config/weather.ts` returns another stage: same seed, same route, other surfaces, light and id. everything that hangs from the id (board, ghost, link) follows without knowing about weather. `allStages` lists every stage with a board and the server verifies against that list. heights and gates are identical in all three, and a test checks it.
+
+| surface | grip | rolling | |
+| --- | --- | --- | --- |
+| wet asphalt | 0.98 | 0.015 | lets go earlier and more gently than dry |
+| wet dirt | 0.75 | 0.045 | |
+
+- in the snow asphalt, dirt and mud all become `snow`, and the fields `deepSnow`. in the rain, snow that is already there stays
+- `src/render/weather.ts` keeps about 1,200 drops or flakes in a box around the lens, in one draw call moved by the vertex shader. with reduced motion there are 60 % fewer
+- the shorter view pays for it: at 1080p the pass costs 1.9 ms in the rain and 1.8 in the snow; the forest is 2.0 with snow and 2.1 without
+- daily stages have weather from 2026-12-28 on, thrown with dice of their own so that no road or name before that day changes. bots drove all 242 wet or white days up to the end of 2028; two needed another road
+
+expert bot in the hatch, seconds:
+
+| | dry | rain | snow |
+| --- | --- | --- | --- |
+| the pass | 87 | 90 | 100 |
+| the coast | 78 | 82 | 94 |
+| the forest | 87 | 91 | 99 |
+
+novice bots need two to four and a half minutes and up to four respawns, and one in thirty did not finish.

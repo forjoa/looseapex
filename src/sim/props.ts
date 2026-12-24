@@ -184,6 +184,7 @@ function placeWild(t: Terrain, props: Props, r: () => number): Props {
 /** A wall of trees on both sides. Corners get a little more room where people arrive too fast. */
 function placeWoods(t: Terrain, props: Props, r: () => number, room: number): Props {
   const { road } = t
+  const white = t.weather === 'snow'
   const at = (i: number, d: number) => {
     const x = road.x[i] + cos(road.yaw[i]) * d
     const z = road.z[i] - sin(road.yaw[i]) * d
@@ -208,8 +209,8 @@ function placeWoods(t: Terrain, props: Props, r: () => number, room: number): Pr
         if (t.sample(t.edge, p.x, p.z) < gap - 0.4 || !clearOfGates(p.x, p.z)) continue
         if (kind < 0.06) {
           const scale = 0.5 + b * 0.9
-          props.rocks.push({ ...p, y: p.y - scale * 0.3, yaw: tone * 6.28, scale, tone, snowy: false })
-        } else props.trees.push({ ...p, y: p.y - 0.3, yaw: b * 6.28, scale: 0.75 + tone * 0.6, tone: b, frost: 0 })
+          props.rocks.push({ ...p, y: p.y - scale * 0.3, yaw: tone * 6.28, scale, tone, snowy: white })
+        } else props.trees.push({ ...p, y: p.y - 0.3, yaw: b * 6.28, scale: 0.75 + tone * 0.6, tone: b, frost: white ? 1 : 0 })
       }
   // What stands behind them, thinner: it only has to close the gaps.
   for (let n = 0; n < 7000; n++) {
@@ -217,7 +218,7 @@ function placeWoods(t: Terrain, props: Props, r: () => number, room: number): Pr
     const z = t.z0 + r() * t.nz * CELL
     const [b, tone] = [r(), r()]
     if (t.sample(t.edge, x, z) < 25) continue
-    props.trees.push({ x, y: t.heightAt(x, z) - 0.3, z, yaw: b * 6.28, scale: 0.9 + tone * 0.6, tone: b, frost: 0 })
+    props.trees.push({ x, y: t.heightAt(x, z) - 0.3, z, yaw: b * 6.28, scale: 0.9 + tone * 0.6, tone: b, frost: white ? 1 : 0 })
   }
   return props
 }

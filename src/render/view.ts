@@ -14,6 +14,7 @@ import { Sea } from './sea.ts'
 import { buildSky } from './sky.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
+import { Falling } from './weather.ts'
 import { WheelEffects } from './wheel-effects.ts'
 import { ZoneMarker } from './zone-marker.ts'
 
@@ -50,16 +51,17 @@ export class View {
   private terrain: TerrainMesh
   private sky: THREE.Group
   private sea: Sea | null = null
+  private falling: Falling | null = null
   /** Towards the sun. */
   private sunDir: THREE.Vector3
   private race: Race
   /** Fog end, metres. The main lever on how much world gets drawn. */
   drawDistance = 480
 
-  constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; mood: MoodId }, antialias = true) {
+  constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId }, antialias = true) {
     this.race = race
     this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
-    this.sky = buildSky(this.sunDir, !!race.terrain.sea, !race.terrain.woods)
+    this.sky = buildSky(this.sunDir, !!race.terrain.sea, !race.terrain.woods && race.terrain.weather === 'dry')
     this.sun.intensity = moods[stage.mood].sunPower
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
@@ -80,7 +82,7 @@ export class View {
     this.sun.shadow.normalBias = 0.05
 
     this.terrain = new TerrainMesh(race.terrain)
-    this.props = new PropsMesh(race.props, stage.name, race.terrain.wild ? 'desert' : race.terrain.sea ? 'coast' : race.terrain.woods ? 'forest' : 'mountain')
+    this.props = new PropsMesh(race.props, stage.title ?? stage.name, race.terrain.wild ? 'desert' : race.terrain.sea ? 'coast' : race.terrain.woods ? 'forest' : 'mountain')
     this.roadside = new Roadside(race.terrain)
     this.car = new CarView(cfg)
     this.chase.calm = this.calm
@@ -98,6 +100,8 @@ export class View {
     for (const [o, order] of [[this.car.model.root, -4], [this.props.group, -3], [this.roadside.group, -2]] as const)
       o.traverse((m) => { if (m instanceof THREE.Mesh && !(m.material as THREE.Material).transparent) m.renderOrder = order })
     const { sea } = race.terrain
+    const { weather } = race.terrain
+    if (weather !== 'dry') scene.add((this.falling = new Falling(weather, this.calm)).mesh)
     if (sea) scene.add((this.sea = new Sea(race.terrain, this.sunDir)).group)
     // Placed once and never moved: no need to walk through all of it every frame.
     for (const g of [this.terrain.group, this.props.group, this.roadside.group]) {
@@ -170,12 +174,14 @@ export class View {
 
     this.sky.position.copy(cam.position)
     this.sea?.update(dt, cam.position)
+    this.falling?.update(dt, cam.position, race.vehicle.velocity)
     const fog = this.scene.fog as THREE.Fog
     // Mist hides, but never so much that a slow machine sees less than a driver needs.
-    const { woods } = race.terrain
-    const reach = woods ? Math.max(130, this.drawDistance * woods.mist) : this.drawDistance
+    const { woods, weather } = race.terrain
+    const clear = Math.min(woods?.mist ?? 1, weather === 'rain' ? 0.6 : weather === 'snow' ? 0.5 : 1)
+    const reach = clear < 1 ? Math.max(130, this.drawDistance * clear) : this.drawDistance
     fog.far = reach
-    fog.near = reach * (woods ? 0 : 0.12)
+    fog.near = reach * (clear < 1 ? 0 : 0.12)
     this.terrain.cull(cam.position.x, cam.position.z, reach)
     this.props.cull(cam.position.x, cam.position.z, reach / 480)
 

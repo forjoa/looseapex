@@ -1,14 +1,15 @@
 // Where cars end up on their roof or side. Usage: STAGE=mesa node tools/rollover.ts [seeds] [skill]
 import RAPIER from '@dimforge/rapier3d-compat'
 import { cars } from '../src/config/cars.ts'
-import { stages } from '../src/config/stages.ts'
+import { stageIn, type StageName } from '../src/config/stages.ts'
+import type { Weather } from '../src/config/weather.ts'
 import { Race } from '../src/sim/race.ts'
 import { keyboardBot, skills } from './bot.ts'
 
 await RAPIER.init()
 const only = process.env.CAR
 for (const car of Object.values(cars).filter((c) => !only || c.id === only)) {
-  const race = new Race(RAPIER, stages[(process.env.STAGE ?? 'mesa') as keyof typeof stages], car)
+  const race = new Race(RAPIER, stageIn((process.env.STAGE ?? 'mesa') as StageName, (process.env.WEATHER ?? 'dry') as Weather), car)
   const seeds = Number(process.argv[2] ?? 6)
   const falls: string[] = []
   for (let seed = 1; seed <= seeds; seed++) {

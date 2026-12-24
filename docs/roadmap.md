@@ -42,9 +42,12 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - drift coupe, rear-wheel drive with power slides
 
+## v2.4: rain and snow (shipped)
+
+- weather variants with their own boards; dusk and mist were already the light of some daily stages and of the forest
+
 ## v2.x: breadth
 
-- weather variants (rain, dusk, fog) as stage parameters
 - motorcycle exploration, only with fresh energy and its own prototype gate
 
 ## explicitly out

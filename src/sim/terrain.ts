@@ -3,6 +3,7 @@ import type { ArenaConfig } from '../config/arena.ts'
 import { game } from '../config/game.ts'
 import type { SeaConfig, StageConfig, WildConfig, WoodsConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
+import type { Weather } from '../config/weather.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
 import { makeNoise } from './noise.ts'
 import { buildRoad, ROAD_STEP, type Road } from './road.ts'
@@ -50,6 +51,7 @@ export class Terrain implements Ground {
   readonly wild: WildConfig | null
   readonly sea: SeaConfig | null
   readonly woods: WoodsConfig | null
+  readonly weather: Weather
 
   constructor(stage: StageConfig) {
     const road = (this.road = buildRoad(stage))
@@ -57,6 +59,7 @@ export class Terrain implements Ground {
     this.wild = stage.wild ?? null
     this.sea = stage.sea ?? null
     this.woods = stage.woods ?? null
+    this.weather = stage.weather ?? 'dry'
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
     for (let i = 0; i < road.count; i++) {
@@ -212,7 +215,8 @@ export class Terrain implements Ground {
           h = lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
         }
         this.heights[k] = h
-        this.snow[k] = this.wild || this.sea || this.woods ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
+        if (this.weather === 'snow') this.snow[k] = this.sea ? smoothstep(this.sea.level + 2.2, this.sea.level + 3.2, h) : 1
+        else this.snow[k] = this.wild || this.sea || this.woods ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
       }
   }
 
@@ -311,7 +315,7 @@ export class Terrain implements Ground {
       if (e < 1.6) return s === 'snow' ? 'deepSnow' : 'gravel'
     }
     if (this.wild) return 'gravel'
-    if (this.sea) return this.isBeach(x, z) ? 'sand' : 'grass'
+    if (this.sea) return this.isBeach(x, z) ? 'sand' : this.weather === 'snow' ? 'deepSnow' : 'grass'
     return this.sample(this.snow, x, z) > 0.5 ? 'deepSnow' : 'grass'
   }
 

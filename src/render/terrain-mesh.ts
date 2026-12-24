@@ -169,7 +169,7 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
     }
   } else if (edge < 5) {
     const near = t.locate(t.x0 + x, t.z0 + z)
-    const loose = near && ['dirt', 'mud'].includes(t.road.surface[Math.round(near.index)]) ? dirt : gravel
+    const loose = near && ['dirt', 'mud', 'wetDirt'].includes(t.road.surface[Math.round(near.index)]) ? dirt : gravel
     out.lerp(loose, 0.75 * smoothstep(4.5, 1.5, edge + grain))
   }
   if (t.sea) {
@@ -199,6 +199,13 @@ const sections: Partial<Record<SurfaceId, Strip[]>> = {
   ],
   mud: [
     [-1, -0.62, '#6a5340'], [-0.62, -0.26, '#46362a'], [-0.26, 0.2, '#5f4a39'], [0.2, 0.58, '#433428'], [0.58, 1, '#6a5340'],
+  ],
+  wet: [
+    [-1, -0.95, '#4b4b55'], [-0.95, -0.91, '#cfd3d2'], [-0.91, -0.62, '#4b4b55'], [-0.62, -0.3, '#5d626d'], [-0.3, -0.015, '#474751'],
+    [-0.015, 0.015, '#cfd3d2', true], [0.015, 0.3, '#474751'], [0.3, 0.62, '#5d626d'], [0.62, 0.91, '#4b4b55'], [0.91, 0.95, '#cfd3d2'], [0.95, 1, '#4b4b55'],
+  ],
+  wetDirt: [
+    [-1, -0.62, '#7d6450'], [-0.62, -0.26, '#5d4738'], [-0.26, 0.2, '#755c48'], [0.2, 0.58, '#5b4536'], [0.58, 1, '#7d6450'],
   ],
   snow: [
     [-1, -0.6, '#e9ecf4'], [-0.6, -0.24, '#c3cbdf'], [-0.24, 0.22, '#e3e7f1'], [0.22, 0.58, '#c5cde0'], [0.58, 1, '#e9ecf4'],
@@ -230,13 +237,14 @@ function roadGeometry(t: Terrain, from: number, to: number) {
     const [h0, h1] = [road.half[i], road.half[i + 1]]
     for (const [a, b, hex, dashed] of sections[s]!) {
       // Wheel tracks wander; painted lines do not.
-      const drift = (k: number, f: number) => (s === 'asphalt' || Math.abs(f) === 1 ? f : f + 0.09 * t.noise.noise(k / 7, f * 9))
+      const drift = (k: number, f: number) => (s === 'asphalt' || s === 'wet' || Math.abs(f) === 1 ? f : f + 0.09 * t.noise.noise(k / 7, f * 9))
       // Standing water shows the sky.
-      const wet = s === 'mud' && Math.abs(a + b) < 1.4 && t.noise.noise(i / 3, a * 4) > 0.34
-      color.set(wet ? '#8d9088' : dashed && i % 6 >= 3 ? P.asphalt : hex).multiplyScalar(wear)
+      const puddle = s === 'mud' ? 0.34 : s === 'wetDirt' ? 0.5 : s === 'wet' && b - a > 0.2 ? 0.44 : 9
+      const wet = Math.abs(a + b) < 1.4 && t.noise.noise(i / 3, a * 4) > puddle
+      color.set(wet ? (s === 'wet' ? '#8794a0' : '#8d9088') : dashed && i % 6 >= 3 ? (s === 'wet' ? '#474751' : P.asphalt) : hex).multiplyScalar(wear)
       quad(i, drift(i, a) * h0, drift(i, b) * h0, drift(i + 1, a) * h1, drift(i + 1, b) * h1, 0.035, 0.035)
     }
-    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? (t.woods ? '#6f5a42' : '#927556') : P.gravel).multiplyScalar(wear)
+    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? (t.woods ? '#6f5a42' : '#927556') : s === 'wetDirt' ? '#614c3b' : P.gravel).multiplyScalar(wear)
     const rim = s === 'snow' ? 0.16 : 0.035
     const out = 1.4 + 0.5 * t.noise.noise(i / 2.3, 1)
     const out1 = 1.4 + 0.5 * t.noise.noise((i + 1) / 2.3, 1)

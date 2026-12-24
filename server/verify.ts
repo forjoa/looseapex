@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { carById } from '../src/config/cars.ts'
 import { game } from '../src/config/game.ts'
 import type { StageConfig } from '../src/config/stage.ts'
-import { stages } from '../src/config/stages.ts'
+import { allStages } from '../src/config/stages.ts'
 import { boardOf } from '../src/sim/board-id.ts'
 import { dailyStage, isDay, today } from '../src/sim/daily.ts'
 import { Replay } from '../src/sim/replay.ts'
@@ -10,7 +10,7 @@ import { decodeTrace } from '../src/sim/trace.ts'
 
 /** The stage behind a board name, or null. */
 export function stageOf(board: string): StageConfig | null {
-  for (const fixed of Object.values(stages)) if (board === boardOf(fixed)) return fixed
+  for (const fixed of allStages) if (board === boardOf(fixed)) return fixed
   const day = board.slice(4, 14)
   if (!board.startsWith('day-') || !isDay(day) || day > today()) return null
   const stage = dailyStage(day)

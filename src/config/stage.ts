@@ -3,9 +3,10 @@
 import type { ArenaConfig } from './arena.ts'
 import type { MoodId } from './moods.ts'
 import type { SurfaceId } from './surfaces.ts'
+import type { Weather } from './weather.ts'
 
 export interface Section {
-  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow' | 'sand' | 'rock' | 'mud'>
+  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow' | 'sand' | 'rock' | 'mud' | 'wet' | 'wetDirt'>
   width: number
   pieces: Piece[]
 }
@@ -24,6 +25,9 @@ export interface StageConfig {
   /** Storage key for ghosts. */
   id: string
   name: string
+  /** What stands on the banner, where it is shorter than the name. */
+  title?: string
+  weather?: Weather
   /** Bump when the route changes: saved ghosts from another layout are discarded. */
   version: number
   seed: number

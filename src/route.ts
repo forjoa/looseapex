@@ -1,7 +1,8 @@
 import type { CarConfig } from './config/car.ts'
 import { carById, crossover } from './config/cars.ts'
 import type { StageConfig } from './config/stage.ts'
-import { isStage, stages, type StageName } from './config/stages.ts'
+import { changeable, isStage, stageIn, type StageName } from './config/stages.ts'
+import { isWeather, type Weather } from './config/weather.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
 
 export type Place = StageName | 'daily'
@@ -13,6 +14,8 @@ export interface Route {
   place: Place
   /** Set on daily stages. */
   day: string | null
+  /** null where the player has no say in it. */
+  weather: Weather | null
   car: CarConfig
   /** Encoded run to race against, if the link carried one. */
   challenge: string | null
@@ -20,6 +23,7 @@ export interface Route {
 
 const LAST = 'looseapex:last'
 const CAR = 'looseapex:car'
+const WEATHER = 'looseapex:weather'
 
 export function readRoute(url = new URL(location.href)): Route {
   const challenge = url.hash.startsWith('#r=') ? url.hash.slice(3) : null
@@ -29,20 +33,27 @@ export function readRoute(url = new URL(location.href)): Route {
   // Nobody gets to practise tomorrow.
   if (day !== null && (!isDay(day) || day > today())) day = today()
   const asked = url.searchParams.get('stage')
+  const sky = url.searchParams.get('weather')
+  let weather: Weather = isWeather(sky) ? sky : 'dry'
   let place: Place = day ? 'daily' : isStage(asked) ? asked : 'pass'
   if (day === null && !url.searchParams.has('stage') && !challenge) {
     // A bare link opens what this player drove last; a first visit opens the pass.
     const last = read(LAST)
     if (last === 'daily') day = today()
     if (last === 'daily' || isStage(last)) place = last
+    const was = read(WEATHER)
+    if (sky === null && isWeather(was)) weather = was
   }
+  if (!changeable.includes(place)) weather = 'dry'
   write(LAST, place)
-  return { stage: day ? dailyStage(day) : place === 'daily' ? dailyStage(today()) : stages[place], place, day, car, challenge }
+  write(WEATHER, weather)
+  const stage = place === 'daily' ? dailyStage(day ?? today()) : stageIn(place, weather)
+  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge }
 }
 
-export function stageUrl(place: Place, day: string | null, challenge = '') {
+export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null) {
   const url = new URL(location.href)
-  url.search = place === 'daily' ? `?day=${day ?? today()}` : `?stage=${place}`
+  url.search = place === 'daily' ? `?day=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
   url.hash = challenge && `r=${challenge}`
   return url.href
 }

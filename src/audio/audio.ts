@@ -10,10 +10,11 @@ export class Audio {
   private ctx: AudioContext | null = null
   private master!: GainNode
   private engine!: { oscs: [OscillatorNode, number][]; filter: BiquadFilterNode; gain: GainNode; air: GainNode }
-  private tyres!: Record<'rumble' | 'squeal' | 'stones' | 'dirt' | 'snow' | 'powder' | 'wind', { gain: GainNode; filter: BiquadFilterNode }>
+  private tyres!: Record<'rumble' | 'squeal' | 'stones' | 'dirt' | 'snow' | 'powder' | 'wind' | 'rain', { gain: GainNode; filter: BiquadFilterNode }>
   private noise!: AudioBuffer
   private volume = 1
   private nextPing = 0
+  raining = false
 
   /** Safe to call on every gesture; only the first one builds the graph. */
   unlock() {
@@ -48,6 +49,7 @@ export class Audio {
       snow: this.noiseLayer('bandpass', 620, 0.8, crunch),
       powder: this.noiseLayer('bandpass', 1900, 0.6),
       wind: this.noiseLayer('bandpass', 500, 0.35),
+      rain: this.noiseLayer('highpass', 2600, 0.3),
     }
   }
 
@@ -135,36 +137,37 @@ export class Audio {
 
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)
     const pace = clamp(speed / 40, 0, 1)
-    const on: Record<SurfaceId, number> = { asphalt: 0, dirt: 0, snow: 0, gravel: 0, grass: 0, deepSnow: 0, sand: 0, rock: 0, mud: 0 }
+    const on: Record<SurfaceId, number> = { asphalt: 0, dirt: 0, snow: 0, gravel: 0, grass: 0, deepSnow: 0, sand: 0, rock: 0, mud: 0, wet: 0, wetDirt: 0 }
     const slide = { ...on }
     for (const w of v.wheels) {
       if (!w.contact) continue
       on[w.surface] += 0.25
       slide[w.surface] += w.slip * 0.25
     }
-    const loose = on.dirt + on.gravel + on.grass + on.rock
-    const looseSlide = slide.dirt + slide.gravel + slide.grass + slide.rock
+    const loose = on.dirt + on.gravel + on.grass + on.rock + on.wetDirt
+    const looseSlide = slide.dirt + slide.gravel + slide.grass + slide.rock + slide.wetDirt
     // Sand hisses like snow does, only drier.
     const snow = on.snow + on.deepSnow + on.sand + on.mud
     const snowSlide = slide.snow + slide.deepSnow + slide.sand + slide.mud
     const moving = clamp(speed / 5, 0, 1)
     const t = this.tyres
-    to(t.rumble.gain.gain, (on.asphalt * 0.2 + loose * 0.55 + snow * 0.25) * pace)
+    to(t.rumble.gain.gain, ((on.asphalt + on.wet) * 0.2 + loose * 0.55 + snow * 0.25) * pace)
     to(t.rumble.filter.frequency, 110 + pace * 220)
-    to(t.squeal.gain.gain, slide.asphalt * moving * 1.5, 0.04)
+    to(t.squeal.gain.gain, (slide.asphalt + slide.wet * 0.3) * moving * 1.5, 0.04)
     to(t.squeal.filter.frequency, lerp(780, 1080, pace) + Math.sin(now * 23) * 25)
     to(t.dirt.gain.gain, (loose * pace * 0.3 + looseSlide * 0.6) * moving)
     to(t.dirt.filter.frequency, 330 + looseSlide * 300 + pace * 200)
     to(t.stones.gain.gain, (on.dirt * 0.5 + on.rock * 0.6 + on.gravel + on.grass * 0.25) * (pace * 0.5 + looseSlide) * moving * 1.4)
     to(t.snow.gain.gain, (snow * (0.25 + pace * 0.55) + snowSlide * 0.9) * moving)
     to(t.snow.filter.frequency, 480 + pace * 260 + snowSlide * 200)
-    to(t.powder.gain.gain, snowSlide * moving * 0.1 + on.deepSnow * pace * 0.06, 0.09)
+    to(t.powder.gain.gain, snowSlide * moving * 0.1 + on.deepSnow * pace * 0.06 + on.wet * pace * 0.16, 0.09)
     // Stones hitting the wheel arches, only where there are stones.
     const pings = (on.dirt * 5 + on.gravel * 16 + (slide.dirt + slide.gravel) * 26) * pace * moving
     if (running && now > this.nextPing && Math.random() < pings / 60) {
       this.nextPing = now + 0.025
       this.ping(0.05 + Math.random() * 0.13)
     }
+    to(t.rain.gain.gain, this.raining ? 0.045 + pace * 0.05 : 0, 0.3)
     const air = clamp(speed / 36, 0, 1.2)
     to(t.wind.gain.gain, air * air * 0.5)
     to(t.wind.filter.frequency, 320 + air * 950 + Math.sin(now * 1.7) * 60 * air)
@@ -222,7 +225,7 @@ export class Audio {
     src.buffer = this.noise
     const f = ctx.createBiquadFilter()
     f.type = 'lowpass'
-    f.frequency.setValueAtTime(snowy ? 700 : surface === 'asphalt' ? 1600 : 2600, t)
+    f.frequency.setValueAtTime(snowy ? 700 : surface === 'asphalt' || surface === 'wet' ? 1600 : 2600, t)
     f.frequency.exponentialRampToValueAtTime(140, t + 0.2)
     const g = ctx.createGain()
     g.gain.setValueAtTime(clamp(strength, 0, 1) * 0.7, t)

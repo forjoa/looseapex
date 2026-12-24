@@ -55,7 +55,7 @@ export class Roadside {
         for (const side of [1, -1]) {
           for (let n = 0; n < 3; n++) {
             const out = t.wild ? r() * 14 - 11 : 0.9 + r() ** 1.6 * 8
-            const stony = r() < (road.surface[i] === 'dirt' ? 0.35 : 0.15)
+            const stony = r() < (road.surface[i] === 'dirt' || road.surface[i] === 'wetDirt' ? 0.35 : 0.15)
             put(stony ? 'stone' : snow || t.wild ? 'stub' : 'tuft', i, side, out, 0.7 + r() * 0.9, r() * 6.28)
           }
           // The stage puts poles every 24 m (16 m on snow); these stand halfway.

@@ -37,6 +37,8 @@ body {
 .strip b.sand { background: #ecc98f; }
 .strip b.rock { background: #7d4433; }
 .strip b.mud { background: #5a4433; }
+.strip b.wet { background: #56606f; }
+.strip b.wetDirt { background: #7d5b43; }
 .strip b:last-of-type { border-radius: 0 3px 3px 0; }
 .strip u { position: absolute; top: -2px; width: 2px; height: 10px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
 .mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--paint); border: 2.5px solid var(--paper); }
@@ -101,7 +103,7 @@ body:not([data-phase='waiting']) .intro .picker button { pointer-events: none; }
 body:not([data-phase='waiting']) .intro { opacity: 0; }
 body.hints-off .hints { opacity: 0; }
 
-.panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 380px); padding: 26px 28px 28px; border-radius: 20px; background: rgb(35 31 43 / 0.88); text-shadow: none; pointer-events: auto; text-align: center; }
+.panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 400px); padding: 26px 28px 28px; border-radius: 20px; background: rgb(35 31 43 / 0.88); text-shadow: none; pointer-events: auto; text-align: center; }
 .panel .tag { font-weight: 700; color: var(--bad); }
 .panel .big { font-size: 66px; line-height: 1.05; }
 .panel .big[data-tone='good'] { color: var(--good); }
@@ -112,7 +114,7 @@ body.hints-off .hints { opacity: 0; }
 .panel .second:hover { background: rgb(255 246 230 / 0.28); }
 .panel .pickers { margin-top: 16px; }
 .panel .picker { width: 100%; background: rgb(0 0 0 / 0.28); }
-.panel .picker button { flex: 1; min-width: 0; padding: 0 6px; }
+.panel .picker button { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 .panel .picker kbd { display: none; }
 .panel .link { display: grid; gap: 6px; margin-top: 12px; font-weight: 500; text-align: left; }
 .panel .link input { width: 100%; padding: 10px; border: 0; border-radius: 9px; font: 500 14px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
@@ -170,9 +172,10 @@ body[data-device='touch'] .revs { display: none; }
 body[data-device='touch'] .hints { bottom: 34%; }
 /* People tap the middle to start: keep the middle free. */
 body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); margin: 0; }
-/* Lying down there is no room under the pedals, only beside them. */
+/* Lying down there is no room under the pedals, only beside them, and only for two rows. */
+@media (max-height: 460px) { .intro .pickers { grid-template-columns: auto auto; } .intro .pickers > :first-child { grid-column: 1 / -1; } }
 @media (orientation: landscape) and (max-width: 960px) { body[data-device='touch'] .intro .pickers { left: calc((100vw - 236px) / 2); } }
-@media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } .panel.result { width: min(94vw, 620px); } .panel .pickers { grid-template-columns: 3fr 2fr; margin-top: 10px; } .panel .second { margin-top: 8px; } .panel.board { width: min(94vw, 560px); } .board ol { max-height: 34vh; } }
+@media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } .panel.result { width: min(94vw, 620px); } .panel .pickers { grid-template-columns: 5fr 3fr; margin-top: 10px; } .panel .pickers > :first-child, .panel .pickers > :nth-child(2):last-child { grid-column: 1 / -1; } .panel .second { margin-top: 8px; } .panel.board { width: min(94vw, 560px); } .board ol { max-height: 34vh; } }
 @media (orientation: portrait) and (max-width: 640px) {
   .strip { top: calc(max(10px, env(safe-area-inset-top)) + 62px); width: calc(100vw - 2 * var(--edge)); }
   .arena .score { top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: var(--edge); transform: none; justify-items: start; }
@@ -187,3 +190,5 @@ body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, e
 @media (max-width: 460px) { .intro .picker button { min-width: 0; padding: 0 8px; font-size: 14px; } .panel .picker button { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } }
 @media (max-height: 460px) { .intro .picker button { min-width: 0; padding: 0 7px; font-size: 14px; } }
 @media (max-width: 370px) { .intro .picker button { padding: 0 5px; font-size: 13px; } }
+/* Light letters over snow need an edge of their own. */
+body[data-weather='snow'] :is(.where, .cta, .hints dd, .clock, .speed, .message, .picker kbd) { text-shadow: 0 0 3px rgb(35 31 43 / 0.9), 0 1px 10px rgb(35 31 43 / 0.75); }

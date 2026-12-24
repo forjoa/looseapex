@@ -3,6 +3,7 @@ import { Audio } from './audio/audio.ts'
 import { Board, explain, type Standings } from './board.ts'
 import { carById, cars } from './config/cars.ts'
 import { game } from './config/game.ts'
+import { weathers, type Weather } from './config/weather.ts'
 import { applyMood } from './config/moods.ts'
 import { surfaces } from './config/surfaces.ts'
 import type { Controls } from './input/controls.ts'
@@ -26,7 +27,7 @@ import { formatRun, Hud, type Device, type StageInfo } from './ui/hud.ts'
 const boot = document.querySelector<HTMLElement>('#boot')!
 
 async function start() {
-  const { stage, place, day, car, challenge } = readRoute()
+  const { stage, place, day, weather, car, challenge } = readRoute()
   applyMood(stage.mood)
   // Imported late on purpose: materials read the palette the mood has just painted.
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
@@ -43,6 +44,8 @@ async function start() {
   const quality = new Quality(view, settings.quality, first)
   const audio = new Audio()
   audio.setVolume(settings.volume)
+  audio.raining = stage.weather === 'rain'
+  document.body.dataset.weather = stage.weather ?? 'dry'
 
   let paused = false
   const setPaused = (p: boolean, panel = p) => {
@@ -69,6 +72,7 @@ async function start() {
     board: day ? `${stage.name}, ${prettyDay(day)}` : stage.name,
     place: day && day !== today() ? null : place,
     car: car.id,
+    weather,
   })
   /** Without a name, the next one round. */
   const switchStage = (to?: Place) => {
@@ -78,6 +82,10 @@ async function start() {
     // Same path and query means the browser would only move the hash.
     if (next.split('#')[0] === location.href.split('#')[0]) location.reload()
     else location.href = next
+  }
+  const switchWeather = (to?: Weather) => {
+    if (!weather || to === weather) return
+    location.href = stageUrl(place, day, '', to ?? weathers[(weathers.indexOf(weather) + 1) % weathers.length])
   }
   const switchCar = (to?: string) => {
     if (to === car.id) return
@@ -89,7 +97,7 @@ async function start() {
     const mine = race.best?.trace?.physics === game.physics ? race.best : null
     const trace = mine?.trace ?? race.last
     if (!trace) return
-    const url = stageUrl(place, day, await encodeTrace(trace))
+    const url = stageUrl(place, day, await encodeTrace(trace), weather)
     const text = `${stage.name}${day ? `, ${prettyDay(day)}` : ''}: ${formatRun(mine ?? { ticks: trace.ticks, ...(race.drift && { score: Math.floor(race.drift.points) }) })} in ${car.name}. Beat it.`
     try {
       if (device === 'touch' && navigator.share) {
@@ -154,7 +162,7 @@ async function start() {
   const raceAgainst = async (player: string) => {
     drawBoard('Fetching the run…')
     try {
-      const next = stageUrl(place, day, await board.trace(player))
+      const next = stageUrl(place, day, await board.trace(player), weather)
       if (next === location.href) location.reload()
       else location.href = next
     } catch (e) {
@@ -176,6 +184,7 @@ async function start() {
   const hud = new Hud(race, settings, info(), {
     switchStage,
     switchCar,
+    switchWeather,
     share: () => void share(),
     toggleBoard: () => void toggleBoard(),
     post: (name) => void post(name),
@@ -210,6 +219,7 @@ async function start() {
     else if (code === 'KeyC') respawn()
     else if (code === 'KeyT' && idle()) switchStage()
     else if (code === 'KeyV' && idle()) switchCar()
+    else if (code === 'KeyB' && idle()) switchWeather()
     else if (race.phase === 'waiting' && !paused) restart()
   })
   const pad = new GamepadInput((action) => {
@@ -217,6 +227,8 @@ async function start() {
     if (action === 'settings') setPaused(!paused)
     else if (action === 'switch') {
       if (idle()) switchStage()
+    } else if (action === 'weather') {
+      if (idle()) switchWeather()
     } else if (action === 'car') {
       if (idle()) switchCar()
     } else if (action === 'restart' || race.phase === 'waiting' || race.phase === 'finished') restart()

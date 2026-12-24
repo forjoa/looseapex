@@ -17,7 +17,7 @@ export interface Surface {
   offroad?: boolean
 }
 
-export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow', 'sand', 'rock', 'mud'] as const
+export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow', 'sand', 'rock', 'mud', 'wet', 'wetDirt'] as const
 export type SurfaceId = (typeof SURFACE_IDS)[number]
 
 export const surfaces: Record<SurfaceId, Surface> = {
@@ -33,4 +33,7 @@ export const surfaces: Record<SurfaceId, Surface> = {
   rock: { name: 'rock', grip: 1.0, lateralStiffness: 0.45, rolling: 0.04, driftAngle: 0.9, roughness: 0.03, offroad: true },
   // Pulls at the wheels and lets go sideways.
   mud: { name: 'mud', grip: 0.64, lateralStiffness: 0.15, rolling: 0.16, driftAngle: 1.12, roughness: 0.012, offroad: true },
+  // Rain. Asphalt lets go earlier and more gently; dirt turns to soap on top.
+  wet: { name: 'wet asphalt', grip: 0.98, lateralStiffness: 0.5, rolling: 0.015, driftAngle: 0.92, roughness: 0 },
+  wetDirt: { name: 'wet dirt', grip: 0.75, lateralStiffness: 0.19, rolling: 0.045, driftAngle: 1.06, roughness: 0.013, offroad: true },
 }

@@ -26,6 +26,18 @@ export const moods = {
     sun: '#ffdcc0', skyTop: '#6f97c4', skyMid: '#efc0bb', horizon: '#ffe2cb', fog: '#e2c3c6',
     hemiSky: '#cdd3ee', hemiGround: '#8a7d82', grass: '#76894e', grassDry: '#ab9a5c',
   },
+  rain: {
+    sunDir: [0.4, 0.75, 0.35], sunPower: 1.25,
+    sun: '#e3e9ee', skyTop: '#6d7b89', skyMid: '#8f9ca6', horizon: '#b4bfc4', fog: '#98a5ac',
+    hemiSky: '#c6d2dc', hemiGround: '#6f7068', grass: '#566f3a', grassDry: '#7b7c46',
+    dirt: '#6f5440', gravel: '#6b6258', rock: '#6c676a', rockDark: '#4b484e', rockTop: '#827e7c', sand: '#a8906c',
+  },
+  snowfall: {
+    sunDir: [0.45, 0.6, 0.5], sunPower: 1.7,
+    sun: '#f3f0ea', skyTop: '#a3aebd', skyMid: '#c3ccd6', horizon: '#e2e6ea', fog: '#ced5dd',
+    hemiSky: '#dde6f0', hemiGround: '#a3a6b0', grass: '#b9bfc6', grassDry: '#cfd2d4',
+    dirt: '#8f8883', gravel: '#c9ced8', rock: '#85828a', rockDark: '#5f5d68', rockTop: '#dfe4ec',
+  },
   // Not for daily stages: these repaint the ground too.
   coast: {
     sunDir: [0.72, 0.3, 0.62], sunPower: 3.3,

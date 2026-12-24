@@ -1,5 +1,6 @@
 import { straight, turn, type Piece, type Section, type StageConfig } from '../config/stage.ts'
 import type { MoodId } from '../config/moods.ts'
+import { inWeather, type Weather } from '../config/weather.ts'
 import { dailyFixes } from '../config/daily-fixes.ts'
 import { cos, sin } from './dmath.ts'
 import { buildRoad, ROAD_STEP, type Road } from './road.ts'
@@ -27,7 +28,19 @@ function hash(text: string) {
   return h >>> 0
 }
 
-export function dailyStage(day: string, salt = dailyFixes[day] ?? 0): StageConfig {
+/** The first day with weather of its own. The ones before were driven dry. */
+const FIRST_WEATHER = '2026-12-28'
+
+/** Mostly dry: rain about one day in five, snow one in eight. Its own dice, so roads stay as they were. */
+export function weatherOf(day: string): Weather {
+  if (day < FIRST_WEATHER) return 'dry'
+  const dice = rng(hash(`weather/${day}`))()
+  return dice < 0.2 ? 'rain' : dice < 0.325 ? 'snow' : 'dry'
+}
+
+export const dailyStage = (day: string, salt = dailyFixes[day] ?? 0): StageConfig => inWeather(dryStage(day, salt), weatherOf(day))
+
+function dryStage(day: string, salt: number): StageConfig {
   for (let attempt = 0; attempt < 400; attempt++) {
     const seed = hash(`${GENERATOR}/${day}/${salt}/${attempt}`)
     const r = rng(seed)

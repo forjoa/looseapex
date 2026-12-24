@@ -2,6 +2,18 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.4.0 — rain and snow
+
+- **weather**: the pass, the coast and the forest can be driven dry, in the rain or in the snow. rain makes asphalt let go earlier and turns dirt to soap; snow covers everything, road and fields
+- each one has its own leaderboard, ghost and link: nine roads where there were three
+- some daily stages come with rain or snow of their own from 28 december on, about one day in three. their roads are the same for everyone, as always
+- falling rain and snow, puddles, spray, frosted trees and the sound of rain
+- B changes the weather, up on the d-pad, or the buttons on screen
+- a frame costs the graphics chip no more than in the dry
+- corner note arrows point the right way round on left-hand bends
+
+your times, ghosts, links and boards stay valid.
+
 ## v2.3.0 — the coupe
 
 - **the coupe**: low, purple and driven by its back wheels only. floor it with the wheel turned and the tail comes round without the handbrake; keep the throttle down and it holds the slide, straighten the wheel and it comes back

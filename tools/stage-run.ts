@@ -1,11 +1,12 @@
 // Drives whole stages headless with key-only bots. Usage: node tools/stage-run.ts [runs] [verbose]
 import RAPIER from '@dimforge/rapier3d-compat'
 import { cars } from '../src/config/cars.ts'
-import { stages } from '../src/config/stages.ts'
+import { stageIn, type StageName } from '../src/config/stages.ts'
+import type { Weather } from '../src/config/weather.ts'
 import { Race } from '../src/sim/race.ts'
 import { backingOff, keyboardBot, skills } from './bot.ts'
 
-const stage = stages[(process.env.STAGE ?? 'pass') as keyof typeof stages]
+const stage = stageIn((process.env.STAGE ?? 'pass') as StageName, (process.env.WEATHER ?? 'dry') as Weather)
 
 const car = cars[process.env.CAR ?? 'crossover']
 
@@ -40,7 +41,7 @@ for (const [name, skill] of Object.entries(skills)) {
       if (slip < 0.5) spun = false
       const surf = v.wheels[3].surface
       ;(sums[surf] ??= []).push(speed)
-      if (!['asphalt', 'dirt', 'snow', 'sand', 'rock', 'mud'].includes(surf)) off++
+      if (!['asphalt', 'dirt', 'snow', 'sand', 'rock', 'mud', 'wet', 'wetDirt'].includes(surf)) off++
       air = v.grounded === 0 ? air + 1 : 0
       maxAir = Math.max(maxAir, air)
       idle = speed < 1 ? idle + 1 : 0

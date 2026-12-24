@@ -41,7 +41,7 @@ export class Sea {
         depthWrite: false,
         uniforms: {
           time: { value: 0 }, sun: { value: sun }, glow: { value: new THREE.Color(P.sun) },
-          deep: { value: new THREE.Color('#07496b') }, light: { value: new THREE.Color('#1d8f9e') }, haze: { value: new THREE.Color(P.fog) },
+          deep: { value: new THREE.Color(t.weather === 'dry' ? '#07496b' : '#2b4654') }, light: { value: new THREE.Color(t.weather === 'dry' ? '#1d8f9e' : '#5d7f88') }, haze: { value: new THREE.Color(P.fog) },
         },
         vertexShader: 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.0); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `
