@@ -108,7 +108,7 @@ a config next to `hatch.ts`, an entry in `cars.ts`, a `CarShape` in `src/render`
 sequenceDiagram
     participant G as game (github pages)
     participant F as function (vercel, frankfurt)
-    participant D as postgres (neon)
+    participant D as postgres behind its gateway (neon)
     G->>F: board, name, key, inputs of the run
     F->>F: same src/sim: drive the inputs, about half a second
     Note over F: does not finish in the claimed ticks? refused
@@ -124,7 +124,7 @@ the server never reads a time from the request; it reads one from its own simula
 - **a stolen run**: posting inputs that are already on that board is refused
 - **physics version**: the function and the game deploy from the same push. during the minute in between, the server answers `version` and the game asks for a reload
 
-`server/handler.ts` takes a request and a query function, so tests run it against postgres in memory (pglite). `server/build.mjs` bundles it for vercel; the one setting is `DATABASE_URL`. a new database needs `server/schema.sql` once. removing a name by hand: `delete from runs where name = '...'`.
+`server/handler.ts` takes a request and a query function, so tests run it against postgres in memory (pglite). `server/build.mjs` bundles it for vercel. there is no database password to keep: vercel signs an identity token for every request, and `server/gateway.mjs`, a small neon function next to the database, checks signature, project and environment before running a query. preview deployments are refused, so only `main` writes to the real boards. the gateway is deployed by hand (`neon functions deploy db --src server/gateway.mjs --no-bundle`) and rarely changes. a new database needs `server/schema.sql` once. removing a name by hand: `delete from runs where name = '...'`.
 
 ## tuning table
 

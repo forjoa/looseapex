@@ -14,7 +14,6 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
-    "@neondatabase/serverless": "^1.2.2",
     "three": "^0.188.0"
   },
   "devDependencies": {
