@@ -1,11 +1,12 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { ArenaConfig } from '../config/arena.ts'
-import type { StageConfig } from '../config/stage.ts'
+import type { StageConfig, WildConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
 import { makeNoise } from './noise.ts'
 import { buildRoad, ROAD_STEP, type Road } from './road.ts'
 import { clamp, lerp, smoothstep } from './util.ts'
+import { sin } from './dmath.ts'
 
 /** Grid spacing of the collider, metres. Fine enough that the road feels smooth. */
 export const CELL = 2
@@ -45,10 +46,12 @@ export class Terrain implements Ground {
   readonly start: Pose
   readonly noise: ReturnType<typeof makeNoise>
   readonly arena: ArenaConfig | null
+  readonly wild: WildConfig | null
 
   constructor(stage: StageConfig) {
     const road = (this.road = buildRoad(stage))
     this.arena = stage.arena ?? null
+    this.wild = stage.wild ?? null
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
     for (let i = 0; i < road.count; i++) {
@@ -183,6 +186,7 @@ export class Terrain implements Ground {
         h += noise.noise(x / 17, z / 17) * 1.5 * smoothstep(9, 30, d)
         h += (ridge * 34 + 6) * smoothstep(28, 120, d)
         h += (24 + ridge * 40) * smoothstep(85, 190, d)
+        if (this.wild) h = this.cliffs(h, d, ridge)
 
         const i = this.near[k]
         if (i >= 0) {
@@ -190,12 +194,45 @@ export class Terrain implements Ground {
           const e = Math.abs(hit.lateral) - this.at(road.half, hit.index)
           this.edge[k] = Math.min(e, REACH)
           const lateral = clamp(hit.lateral, -11, 11)
-          const flat = this.at(road.y, hit.index) - lateral * this.at(road.bank, hit.index)
+          let flat = this.at(road.y, hit.index) - lateral * this.at(road.bank, hit.index)
+          if (this.wild) flat += this.obstacles(this.wild, x, z, hit.index)
           h = lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
         }
         this.heights[k] = h
-        this.snow[k] = clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
+        this.snow[k] = this.wild ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
       }
+  }
+
+  /** Desert walls: up quickly beside the course, then in layers. */
+  private cliffs(h: number, d: number, ridge: number) {
+    h += (13 + ridge * 16) * smoothstep(17, 44, d)
+    const layer = h / 8
+    const flat = Math.floor(layer)
+    return lerp(h, (flat + smoothstep(0.5, 1, layer - flat)) * 8, 0.85 * smoothstep(16, 34, d))
+  }
+
+  /** What there is to drive over where nobody built a road. Flat at the gates: cars are put down there. */
+  private obstacles(w: WildConfig, x: number, z: number, index: number) {
+    const { road, noise } = this
+    let clear = Infinity
+    for (const g of road.gates) clear = Math.min(clear, Math.abs(index - g) * ROAD_STEP)
+    const s = road.surface[Math.round(index)]
+    let h = 0
+    if (s === 'sand') {
+      // Waves run straight across, and calm down where the course bends.
+      const bend = Math.abs(this.at(road.curvature, index))
+      h = w.whoops * sin((index * ROAD_STEP * 6.283) / 16) * (1 - smoothstep(0.006, 0.02, bend)) + noise.noise(x / 13, z / 13) * 0.15
+    } else if (s === 'rock') h = w.ledges * (smoothstep(-0.22, 0.22, noise.noise(x / 12, z / 12)) + noise.noise(x / 7 + 9, z / 7) * 0.4 - 0.5)
+    else h = w.lumps * (noise.noise(x / 11, z / 11) + noise.noise(x / 6 + 5, z / 6) * 0.3)
+    return h * smoothstep(7, 20, clear)
+  }
+
+  /** The course is never one thing: soft pools lie on hard dirt, hard lines cross the sand. */
+  private patch(x: number, z: number, s: SurfaceId): SurfaceId {
+    const n = this.noise.noise(x / 15 + 50, z / 15)
+    if (s === 'dirt') return n > 0.34 ? 'sand' : s
+    if (s === 'sand') return n < -0.3 ? 'dirt' : s
+    return n > 0.5 ? 'sand' : s
   }
 
   /** Linear read of a per-sample road array at a fractional index. */
@@ -248,9 +285,11 @@ export class Terrain implements Ground {
     if (hit) {
       const e = Math.abs(hit.lateral) - this.at(this.road.half, hit.index)
       const s = this.road.surface[Math.round(hit.index)]
+      if (this.wild && e < 0) return this.patch(x, z, s)
       if (e < 0) return s
       if (e < 1.6) return s === 'snow' ? 'deepSnow' : 'gravel'
     }
+    if (this.wild) return 'gravel'
     return this.sample(this.snow, x, z) > 0.5 ? 'deepSnow' : 'grass'
   }
 

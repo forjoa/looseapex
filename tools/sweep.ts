@@ -1,9 +1,11 @@
 // Scores one tuning variant over many bot runs. Usage: node tools/sweep.ts '{"steering.keyCurve":1.6}' [seeds] [skills]
 import RAPIER from '@dimforge/rapier3d-compat'
 import { cars } from '../src/config/cars.ts'
-import { thePass } from '../src/config/stage.ts'
+import { stages } from '../src/config/stages.ts'
 import { Race } from '../src/sim/race.ts'
 import { keyboardBot, skills } from './bot.ts'
+
+const stage = stages[(process.env.STAGE ?? 'pass') as keyof typeof stages]
 
 const car = cars[process.env.CAR ?? 'crossover']
 
@@ -18,7 +20,7 @@ for (const [path, value] of Object.entries(patch)) {
 }
 let line = JSON.stringify(patch).padEnd(60)
 for (const name of process.argv[4]?.split(',') ?? ['expert', 'average', 'novice']) {
-  const race = new Race(RAPIER, thePass, cfg)
+  const race = new Race(RAPIER, stage, cfg)
   let [time, off, spins, respawns, dnf] = [0, 0, 0, 0, 0]
   const n = name === 'expert' ? 2 : seeds
   for (let seed = 1; seed <= n; seed++) {
@@ -34,7 +36,7 @@ for (const name of process.argv[4]?.split(',') ?? ['expert', 'average', 'novice'
       const slip = Math.abs(Math.atan2(v.sideSpeed, v.forwardSpeed))
       if (speed > 3 && slip > 1.75 && !spun) { spins++; spun = true }
       if (slip < 0.5) spun = false
-      if (!['asphalt', 'dirt', 'snow'].includes(v.wheels[3].surface)) off++
+      if (!['asphalt', 'dirt', 'snow', 'sand', 'rock'].includes(v.wheels[3].surface)) off++
       idle = race.phase === 'racing' && speed < 1 ? idle + 1 : 0
       if (missed || idle > 180) { race.respawn(); missed = false; idle = 0 }
     }

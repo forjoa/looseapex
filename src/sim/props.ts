@@ -67,6 +67,8 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     return { x, z, y: t.heightAt(x, z) }
   }
 
+  if (stage.wild) return placeWild(t, props, r)
+
   // Rails on the outside of tight corners, chevrons behind them as the braking reference.
   for (let i = 6; i < road.count - 8; i += 2) {
     const k = road.curvature[i]
@@ -130,6 +132,46 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     } else if (steep < 0.85 && forest + smoothstep(26, 8, edge) * 0.16 - snow * 0.22 > a * 0.75 - 0.22) {
       props.trees.push({ x, y: y - 0.25, z, yaw: b * 6.28, scale: 0.75 + tone * 0.75, tone: b, frost: snow })
     }
+  }
+  return props
+}
+
+/** Open country: markers at the edges, boulders to steer round, cacti beyond. */
+function placeWild(t: Terrain, props: Props, r: () => number): Props {
+  const { road } = t
+  const at = (i: number, d: number) => {
+    const x = road.x[i] + cos(road.yaw[i]) * d
+    const z = road.z[i] - sin(road.yaw[i]) * d
+    return { x, z, y: t.heightAt(x, z) }
+  }
+  const clearOfGates = (x: number, z: number, room: number) => props.gates.every((g) => near(g, x, z) > room * room)
+  const alone = (x: number, z: number, room: number) => props.rocks.every((p) => near(p, x, z) > room * room)
+  for (let i = 4; i < road.count - 4; i += 12)
+    for (const side of [1, -1]) props.poles.push({ ...at(i, side * (road.half[i] + 0.9)), yaw: road.yaw[i], scale: 1.7, tone: r() })
+  for (let i = 6; i < road.count - 8; i++) {
+    const k = road.curvature[i]
+    if (Math.abs(k) > 1 / 85 && i % 10 === 6) props.chevrons.push({ ...at(i, -Math.sign(k) * (road.half[i] + 1.5)), yaw: road.yaw[i], scale: 1.3, tone: r(), left: k > 0 })
+  }
+  // The middle always goes through. Whoever wants the short way round has to look.
+  for (let i = 40; i < road.count - 50; i += 9) {
+    const [side, out, size, tone] = [r() < 0.5 ? 1 : -1, r(), r(), r()]
+    const p = at(i, side * (5.5 + out * (road.half[i] - 5)))
+    if (!clearOfGates(p.x, p.z, 26)) continue
+    const scale = 0.7 + size * size * 1.3
+    props.rocks.push({ ...p, y: p.y - scale * 0.2, yaw: tone * 6.28, scale, tone, snowy: false })
+  }
+  for (let n = 0; n < 5200; n++) {
+    const x = t.x0 + r() * t.nx * CELL
+    const z = t.z0 + r() * t.nz * CELL
+    const [a, b, tone] = [r(), r(), r()]
+    const edge = t.sample(t.edge, x, z)
+    if (edge < 2.5 || !clearOfGates(x, z, 18)) continue
+    const steep = hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
+    const y = t.heightAt(x, z)
+    if (a < 0.3 && steep < 1.1) {
+      const scale = 0.5 + b * b * 2.6
+      if (alone(x, z, 2)) props.rocks.push({ x, y: y - scale * 0.25, z, yaw: tone * 6.28, scale, tone, snowy: false })
+    } else if (a > 0.5 && steep < 0.5) props.trees.push({ x, y: y - 0.2, z, yaw: b * 6.28, scale: 0.7 + tone * 0.7, tone: b, frost: 0 })
   }
   return props
 }

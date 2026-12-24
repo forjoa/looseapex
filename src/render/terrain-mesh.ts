@@ -17,6 +17,8 @@ const snowShade = c('#c8cfe2')
 const gravel = c(P.gravel)
 const dirt = c(P.dirt)
 const asphalt = c(P.asphalt)
+const sand = c(P.sand)
+const ledge = c(P.ledge)
 
 /** Everything static on the ground, cut into chunks that can be culled by distance. */
 export class TerrainMesh {
@@ -34,7 +36,7 @@ export class TerrainMesh {
       }
     const road = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     addGroundDetail(road, 0.2)
-    for (let i = 0; i < t.road.count - 1; i += 40) {
+    for (let i = 0; !t.wild && i < t.road.count - 1; i += 40) {
       const mesh = new THREE.Mesh(roadGeometry(t, i, Math.min(i + 40, t.road.count - 1)), road)
       mesh.receiveShadow = true
       this.add(mesh)
@@ -144,7 +146,18 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
     out.multiplyScalar(lerp(0.92, 1.05, grain))
     return
   }
-  if (edge < 5) {
+  if (t.wild) {
+    if (edge < 0) {
+      const s = t.surfaceAt(t.x0 + x, t.z0 + z)
+      out.copy(s === 'sand' ? sand : s === 'rock' ? ledge : dirt)
+      if (s === 'rock') out.lerp(rockDark, smoothstep(0.12, 0.4, slope) * 0.7)
+    } else {
+      // Layers in the cliffs, the same ones all over the map.
+      const band = Math.sin(y * 0.9 + patch * 2.5) * 0.5 + 0.5
+      out.lerp(band > 0.5 ? rock : rockDark, 0.75 * smoothstep(0.35, 0.8, slope))
+      if (band > 0.86) out.lerp(sand, 0.4 * smoothstep(0.35, 0.8, slope))
+    }
+  } else if (edge < 5) {
     const near = t.locate(t.x0 + x, t.z0 + z)
     const loose = near && t.road.surface[Math.round(near.index)] === 'dirt' ? dirt : gravel
     out.lerp(loose, 0.75 * smoothstep(4.5, 1.5, edge + grain))

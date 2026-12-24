@@ -5,7 +5,7 @@ import type { MoodId } from './moods.ts'
 import type { SurfaceId } from './surfaces.ts'
 
 export interface Section {
-  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow'>
+  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow' | 'sand' | 'rock'>
   width: number
   pieces: Piece[]
 }
@@ -34,6 +34,17 @@ export interface StageConfig {
   sections: readonly Section[]
   /** Present on drift arenas, which have a bowl instead of a finish line. */
   arena?: ArenaConfig
+  /** Present where there is no road, only a course between gates. Heights of what is in the way, metres. */
+  wild?: WildConfig
+}
+
+export interface WildConfig {
+  /** Rows of waves across the sand. */
+  whoops: number
+  /** Humps in the dirt. */
+  lumps: number
+  /** Steps in the rock. */
+  ledges: number
 }
 
 export const thePass: StageConfig = {

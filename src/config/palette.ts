@@ -27,4 +27,11 @@ export const palette = {
   rock: '#857a78',
   rockDark: '#5f5760',
   snow: '#f3f3f6',
+  sand: '#e3bd86',
+  ledge: '#b0694a',
+  rockTop: '#a1968c',
+
+  peakFar: '#8c88a8',
+  peakNear: '#75718f',
+  peakCap: '#fff1e2',
 }

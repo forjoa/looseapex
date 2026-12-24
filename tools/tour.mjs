@@ -21,7 +21,7 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
   }
   await open('?stage=pass&car=hatch')
   await page.screenshot({ path: `${out}/${name}-hatch.png` })
-  if (name === 'desktop') for (const car of ['hatch', 'crossover']) {
+  if (name === 'desktop') for (const car of ['hatch', 'crossover', 'truck']) {
     await open(`?stage=pass&car=${car}`)
     for (const [n, a] of [['front', 0.6], ['side', 1.57], ['back', 3.6]]) {
       await page.evaluate((angle) => {
@@ -38,6 +38,20 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
       }, a)
       await page.screenshot({ path: `${out}/${car}-${n}.png` })
     }
+  }
+  await open('?stage=mesa&car=truck')
+  await page.screenshot({ path: `${out}/${name}-mesa.png` })
+  // Look at the course from every part of it.
+  if (name === 'desktop') for (const at of [70, 150, 260, 400, 520, 640, 780, 850]) {
+    await page.evaluate((i) => {
+      const { race, view } = looseapex
+      const p = race.terrain.poseAt(i)
+      race.sim.place({ ...p, y: race.terrain.heightAt(p.x, p.z) })
+      view.snap()
+      document.querySelector('#ui').hidden = true
+    }, at)
+    await page.waitForTimeout(350)
+    await page.screenshot({ path: `${out}/mesa-${at}.png` })
   }
   await open('?stage=bowl')
   await page.screenshot({ path: `${out}/${name}-bowl.png` })

@@ -17,6 +17,18 @@ const pine = (frosted: boolean) => {
   ])
 }
 
+/** Saguaro: a trunk and two arms that never match. */
+const cactus = () => {
+  const g = '#5f7d4a'
+  const limb = (a: THREE.Vector3Tuple, b: THREE.Vector3Tuple, w: number, c = g) => tint(beam(a, b, w), c)
+  return merge([
+    tint(new THREE.CylinderGeometry(0.24, 0.28, 3.6, 7).translate(0, 1.7, 0), g),
+    tint(new THREE.ConeGeometry(0.24, 0.3, 7).translate(0, 3.65, 0), '#7d9a5c'),
+    limb([0.1, 1.5, 0], [0.85, 1.6, 0.05], 0.24), limb([0.8, 1.5, 0.05], [0.86, 2.7, 0.05], 0.26, '#6a8a52'),
+    limb([-0.1, 1.9, 0], [-0.7, 2.0, -0.1], 0.22), limb([-0.66, 1.9, -0.1], [-0.7, 2.75, -0.1], 0.23, '#6a8a52'),
+  ])
+}
+
 const boulder = (snowy: boolean) => {
   const g = new THREE.IcosahedronGeometry(1, 0)
   const r = rng(5)
@@ -31,7 +43,7 @@ const boulder = (snowy: boolean) => {
   const out = tint(g, P.rock)
   const n = out.attributes.normal
   const col = out.attributes.color as THREE.BufferAttribute
-  const top = new THREE.Color(snowy ? P.snow : '#a1968c')
+  const top = new THREE.Color(snowy ? P.snow : P.rockTop)
   const low = new THREE.Color(P.rockDark)
   for (let i = 0; i < n.count; i++) {
     if (n.getY(i) > 0.45) col.setXYZ(i, top.r, top.g, top.b)
@@ -120,7 +132,7 @@ export class PropsMesh {
   private blocks: { mesh: THREE.InstancedMesh; x: number; z: number; range: number }[] = []
   private flags: THREE.MeshBasicMaterial[] = []
 
-  constructor(props: Props, stageName: string) {
+  constructor(props: Props, stageName: string, wild: boolean) {
     const lambert = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     const both = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })
 
@@ -130,7 +142,7 @@ export class PropsMesh {
       m.scale.setScalar(p.scale)
     }
     const shade = (p: Prop, c: THREE.Color) => c.setScalar(0.84 + p.tone * 0.3)
-    this.instance(props.trees.filter((t) => t.frost < 0.5), pine(false), lambert, 420, place, shade, true)
+    this.instance(props.trees.filter((t) => t.frost < 0.5), wild ? cactus() : pine(false), lambert, 420, place, shade, true)
     this.instance(props.trees.filter((t) => t.frost >= 0.5), pine(true), lambert, 420, place, shade, true)
     this.instance(props.rocks.filter((t) => !t.snowy), boulder(false), lambert, 260, place, shade, true)
     this.instance(props.rocks.filter((t) => t.snowy), boulder(true), lambert, 260, place, shade, true)

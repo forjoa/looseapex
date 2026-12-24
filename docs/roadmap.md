@@ -26,9 +26,13 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - leaderboard for the daily stage. needs a server and a database; the server replays the submitted inputs instead of trusting a time
 
-## v2: breadth
+## v2.0: off the road (shipped)
 
-- offroad climb + baja truck, coastal road, forest rally
+- offroad climb (the mesa) + baja truck
+
+## v2.x: breadth
+
+- coastal road, forest rally
 - drift coupe
 - weather variants (rain, dusk, fog) as stage parameters
 - motorcycle exploration, only with fresh energy and its own prototype gate

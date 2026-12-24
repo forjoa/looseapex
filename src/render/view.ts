@@ -78,7 +78,7 @@ export class View {
     this.sun.shadow.normalBias = 0.05
 
     this.terrain = new TerrainMesh(race.terrain)
-    this.props = new PropsMesh(race.props, stage.name)
+    this.props = new PropsMesh(race.props, stage.name, !!race.terrain.wild)
     this.roadside = new Roadside(race.terrain)
     this.car = new CarView(cfg)
     this.chase.calm = this.calm

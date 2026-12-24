@@ -1,11 +1,11 @@
-import { theBowl } from './config/arena.ts'
 import type { CarConfig } from './config/car.ts'
 import { carById, crossover } from './config/cars.ts'
-import { thePass, type StageConfig } from './config/stage.ts'
+import type { StageConfig } from './config/stage.ts'
+import { isStage, stages, type StageName } from './config/stages.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
 
-export type Place = 'pass' | 'daily' | 'bowl'
-export const places: readonly Place[] = ['pass', 'daily', 'bowl']
+export type Place = StageName | 'daily'
+export const places: readonly Place[] = ['pass', 'daily', 'mesa', 'bowl']
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {
@@ -28,15 +28,16 @@ export function readRoute(url = new URL(location.href)): Route {
   if (day === 'today') day = today()
   // Nobody gets to practise tomorrow.
   if (day !== null && (!isDay(day) || day > today())) day = today()
-  let place: Place = day ? 'daily' : url.searchParams.get('stage') === 'bowl' ? 'bowl' : 'pass'
+  const asked = url.searchParams.get('stage')
+  let place: Place = day ? 'daily' : isStage(asked) ? asked : 'pass'
   if (day === null && !url.searchParams.has('stage') && !challenge) {
     // A bare link opens what this player drove last; a first visit opens the pass.
     const last = read(LAST)
     if (last === 'daily') day = today()
-    if (last === 'daily' || last === 'bowl') place = last
+    if (last === 'daily' || isStage(last)) place = last
   }
   write(LAST, place)
-  return { stage: day ? dailyStage(day) : place === 'bowl' ? theBowl : thePass, place, day, car, challenge }
+  return { stage: day ? dailyStage(day) : place === 'daily' ? dailyStage(today()) : stages[place], place, day, car, challenge }
 }
 
 export function stageUrl(place: Place, day: string | null, challenge = '') {

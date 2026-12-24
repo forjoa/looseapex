@@ -76,8 +76,9 @@ export class ChaseCamera {
     const cam = this.camera
     // Narrow (portrait) screens need more distance to keep the road visible.
     const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
-    const d = this.distance * narrow
-    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + (2.1 - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
+    const { back, up } = v.cfg.camera
+    const d = (this.distance + back) * narrow
+    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + (2.1 + up - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
     const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
     if (cam.position.y < floor) cam.position.y = floor
 

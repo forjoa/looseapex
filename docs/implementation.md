@@ -204,3 +204,26 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 ## data and credits
 
 terrain is procedural (seeded noise around the route), models, textures and sounds are generated in code. no third-party assets, so nothing to attribute beyond three.js (mit) and rapier (apache 2.0).
+
+## courses without a road (v2.0)
+
+a stage with a `wild` block (`src/config/mesa.ts`) is built by the same code as a road, with four differences:
+
+- the centreline is still there for gates, progress, respawns and bots, but nothing draws it. poles 24 m apart mark the edges of a 20 to 24 m wide course
+- `Terrain.obstacles` adds what there is to drive over: waves across the sand (16 m apart, calm in bends), humps in the dirt, steps in the rock. all of it fades out within 7 to 20 m of a gate, because cars are put down there
+- `Terrain.patch` lays sand on dirt and dirt on sand with the stage's noise. physics and colours read the same function, so what looks soft is soft
+- `Terrain.cliffs` raises layered walls beside the course; `placeWild` puts boulders inside it but never within 2.5 m of the middle, so the middle always goes through
+
+a surface can be marked `offroad`. each car has two multipliers for those, `tyres.offroad.grip` and `.rolling`: 1 for the crossover and the hatch, 1.25 and 0.35 for the truck. that is all the special treatment it gets; the rest is suspension, weight and tyres.
+
+fixed stages live in `src/config/stages.ts`. adding one there gives it a link, a button and a leaderboard; the server deploys from the same commit and can drive it at once.
+
+expert bot, average of three runs, seconds:
+
+| | crossover | hatch | truck |
+| --- | --- | --- | --- |
+| the pass | 87.8 | 87.1 | 89.8 |
+| the mesa | 88.1 | 87.6 | 85.3 |
+
+the first version had waves of 34 cm and ledges of 50. they threw the low cars on their roof about once every two runs, so they came down to 22 and 36, and heavier sand does the work of telling the cars apart. `STAGE=mesa node tools/rollover.ts` lists every rollover and where the car left the ground; a test keeps it at zero for a good driver.
+

@@ -5,6 +5,9 @@ export const crossover = {
   id: 'crossover',
   name: 'the crossover',
 
+  /** Chase camera, metres further back and up. */
+  camera: { back: 0, up: 0 },
+
   body: {
     mass: 1350,
     /** Collider half extents (x, y, z). */
@@ -43,6 +46,8 @@ export const crossover = {
     /** Rear slightly above front: planted until the player asks to slide. */
     gripFront: 1.0,
     gripRear: 1.07,
+    /** Multipliers on surfaces that are not a road. */
+    offroad: { grip: 1, rolling: 1 },
   },
 
   drivetrain: {

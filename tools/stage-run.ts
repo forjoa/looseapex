@@ -1,9 +1,11 @@
 // Drives whole stages headless with key-only bots. Usage: node tools/stage-run.ts [runs] [verbose]
 import RAPIER from '@dimforge/rapier3d-compat'
 import { cars } from '../src/config/cars.ts'
-import { thePass } from '../src/config/stage.ts'
+import { stages } from '../src/config/stages.ts'
 import { Race } from '../src/sim/race.ts'
 import { keyboardBot, skills } from './bot.ts'
+
+const stage = stages[(process.env.STAGE ?? 'pass') as keyof typeof stages]
 
 const car = cars[process.env.CAR ?? 'crossover']
 
@@ -12,7 +14,7 @@ const runs = Number(process.argv[2] ?? 4)
 const verbose = process.argv.includes('verbose')
 let failed = 0
 for (const [name, skill] of Object.entries(skills)) {
-  const race = new Race(RAPIER, thePass, car)
+  const race = new Race(RAPIER, stage, car)
   if (name === 'expert') console.log(`trees ${race.props.trees.length} rocks ${race.props.rocks.length} rails ${race.props.rails.length} colliders ${race.sim.world.colliders.len()}`)
   for (let n = 1; n <= runs; n++) {
     race.best = null
@@ -38,7 +40,7 @@ for (const [name, skill] of Object.entries(skills)) {
       if (slip < 0.5) spun = false
       const surf = v.wheels[3].surface
       ;(sums[surf] ??= []).push(speed)
-      if (!['asphalt', 'dirt', 'snow'].includes(surf)) off++
+      if (!['asphalt', 'dirt', 'snow', 'sand', 'rock'].includes(surf)) off++
       air = v.grounded === 0 ? air + 1 : 0
       maxAir = Math.max(maxAir, air)
       idle = speed < 1 ? idle + 1 : 0

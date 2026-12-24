@@ -8,6 +8,8 @@ export const hatch: CarConfig = {
   id: 'hatch',
   name: 'the hatch',
 
+  camera: { back: 0, up: 0 },
+
   body: {
     mass: 1080,
     halfExtents: [0.82, 0.3, 1.78],
@@ -29,7 +31,7 @@ export const hatch: CarConfig = {
     rollInfluence: 0.45,
   },
 
-  tyres: { gripFront: 1.05, gripRear: 1.07 },
+  tyres: { gripFront: 1.05, gripRear: 1.07, offroad: { grip: 1, rolling: 1 } },
 
   drivetrain: {
     ...crossover.drivetrain,

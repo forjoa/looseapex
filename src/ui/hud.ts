@@ -73,7 +73,7 @@ export interface HudActions {
   change(s: Settings): void
 }
 
-const placeNames: Record<Place, string> = { pass: 'The pass', daily: 'Today', bowl: 'The bowl' }
+const placeNames: Record<Place, string> = { pass: 'The pass', daily: 'Today', mesa: 'The mesa', bowl: 'The bowl' }
 /** Where to drive and in what. Stands on the start screen and on the result. */
 const pickers = () => `
   <div class="pickers">

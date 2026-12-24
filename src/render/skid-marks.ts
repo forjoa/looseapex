@@ -10,6 +10,8 @@ const ink: Record<SurfaceId, [string, number, number]> = {
   gravel: ['#55483d', 0.22, 0.5],
   grass: ['#5a4a2a', 0.22, 0.6],
   deepSnow: ['#8794bb', 0.5, 0.8],
+  sand: ['#a87c4c', 0.42, 0.7],
+  rock: ['#4a2a22', 0.05, 0.45],
 }
 const HALF = 0.115
 const MIN = 0.35

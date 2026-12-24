@@ -135,17 +135,18 @@ export class Audio {
 
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)
     const pace = clamp(speed / 40, 0, 1)
-    const on: Record<SurfaceId, number> = { asphalt: 0, dirt: 0, snow: 0, gravel: 0, grass: 0, deepSnow: 0 }
+    const on: Record<SurfaceId, number> = { asphalt: 0, dirt: 0, snow: 0, gravel: 0, grass: 0, deepSnow: 0, sand: 0, rock: 0 }
     const slide = { ...on }
     for (const w of v.wheels) {
       if (!w.contact) continue
       on[w.surface] += 0.25
       slide[w.surface] += w.slip * 0.25
     }
-    const loose = on.dirt + on.gravel + on.grass
-    const looseSlide = slide.dirt + slide.gravel + slide.grass
-    const snow = on.snow + on.deepSnow
-    const snowSlide = slide.snow + slide.deepSnow
+    const loose = on.dirt + on.gravel + on.grass + on.rock
+    const looseSlide = slide.dirt + slide.gravel + slide.grass + slide.rock
+    // Sand hisses like snow does, only drier.
+    const snow = on.snow + on.deepSnow + on.sand
+    const snowSlide = slide.snow + slide.deepSnow + slide.sand
     const moving = clamp(speed / 5, 0, 1)
     const t = this.tyres
     to(t.rumble.gain.gain, (on.asphalt * 0.2 + loose * 0.55 + snow * 0.25) * pace)
@@ -154,7 +155,7 @@ export class Audio {
     to(t.squeal.filter.frequency, lerp(780, 1080, pace) + Math.sin(now * 23) * 25)
     to(t.dirt.gain.gain, (loose * pace * 0.3 + looseSlide * 0.6) * moving)
     to(t.dirt.filter.frequency, 330 + looseSlide * 300 + pace * 200)
-    to(t.stones.gain.gain, (on.dirt * 0.5 + on.gravel + on.grass * 0.25) * (pace * 0.5 + looseSlide) * moving * 1.4)
+    to(t.stones.gain.gain, (on.dirt * 0.5 + on.rock * 0.6 + on.gravel + on.grass * 0.25) * (pace * 0.5 + looseSlide) * moving * 1.4)
     to(t.snow.gain.gain, (snow * (0.25 + pace * 0.55) + snowSlide * 0.9) * moving)
     to(t.snow.filter.frequency, 480 + pace * 260 + snowSlide * 200)
     to(t.powder.gain.gain, snowSlide * moving * 0.1 + on.deepSnow * pace * 0.06, 0.09)
@@ -215,7 +216,7 @@ export class Audio {
     const ctx = this.ctx
     if (!ctx) return
     this.thump(strength * 1.3)
-    const snowy = surface === 'snow' || surface === 'deepSnow'
+    const snowy = surface === 'snow' || surface === 'deepSnow' || surface === 'sand'
     const t = ctx.currentTime
     const src = ctx.createBufferSource()
     src.buffer = this.noise

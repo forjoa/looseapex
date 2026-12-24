@@ -128,6 +128,16 @@ export class Vehicle {
     return s.restLength - G / (4 * s.stiffness) + w.radius - w.mountY
   }
 
+  private mu(id: SurfaceId) {
+    const s = surfaces[id]
+    return s.offroad ? s.grip * this.cfg.tyres.offroad.grip : s.grip
+  }
+
+  private rolling(id: SurfaceId) {
+    const s = surfaces[id]
+    return s.offroad ? s.rolling * this.cfg.tyres.offroad.rolling : s.rolling
+  }
+
   dispose() {
     this.world.removeVehicleController(this.controller)
     this.world.removeRigidBody(this.body)
@@ -161,8 +171,8 @@ export class Vehicle {
     let driftAngle = 0
     let dragBias = 0
     for (const [i, w] of wheels.entries()) {
-      if (w.contact) dragBias += (surfaces[w.surface].rolling / 2) * (i % 2 === 0 ? 1 : -1)
-      grip += surfaces[w.surface].grip / 4
+      if (w.contact) dragBias += (this.rolling(w.surface) / 2) * (i % 2 === 0 ? 1 : -1)
+      grip += this.mu(w.surface) / 4
       driftAngle += surfaces[w.surface].driftAngle / 4
     }
     const a = cfg.arcade
@@ -196,7 +206,7 @@ export class Vehicle {
       const front = i < 2
       const s = surfaces[w.surface]
 
-      let grip = s.grip * (front ? cfg.tyres.gripFront : cfg.tyres.gripRear)
+      let grip = this.mu(w.surface) * (front ? cfg.tyres.gripFront : cfg.tyres.gripRear)
       let stiffness = s.lateralStiffness
       if (!front) {
         const pulled = controls.handbrake
@@ -361,7 +371,7 @@ export class Vehicle {
         controller.wheelContactPoint(i, w.point)
         controller.wheelContactNormal(i, w.normal)
         w.surface = this.ground.surfaceAt(w.point.x, w.point.z)
-        const limit = surfaces[w.surface].grip * w.load
+        const limit = this.mu(w.surface) * w.load
         const used = Math.abs(controller.wheelSideImpulse(i) ?? 0) * 60
         const slide = Math.abs(this.sideSpeed + this.yawRate * (i < 2 ? 1.3 : -1.3)) / 5
         const locked = this.handbrake && i >= 2 && Math.abs(this.forwardSpeed) > 3 ? 0.8 : 0
@@ -401,7 +411,7 @@ export class Vehicle {
     const roll = clamp(speed / 3, 0, 1)
     for (const w of this.wheels) {
       if (!w.contact) continue
-      const f = (-surfaces[w.surface].rolling * w.load * dt * roll) / speed
+      const f = (-this.rolling(w.surface) * w.load * dt * roll) / speed
       this.body.applyImpulseAtPoint({ x: v.x * f, y: v.y * f, z: v.z * f }, w.point, false)
     }
     const drag = -this.cfg.drivetrain.drag * speed * dt

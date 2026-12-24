@@ -41,12 +41,12 @@ export function buildSky(sun: THREE.Vector3): THREE.Group {
   // Two layers of peaks, already hazed: distance is painted on, not rendered.
   const { fbm } = makeNoise(31)
   const haze = new THREE.Color(P.fog)
-  for (const [radius, height, base, tint, fade] of [[1250, 330, 60, '#8c88a8', 0.45], [1000, 210, 20, '#75718f', 0.3]] as const) {
+  for (const [radius, height, base, tint, fade] of [[1250, 330, 60, P.peakFar, 0.45], [1000, 210, 20, P.peakNear, 0.3]] as const) {
     const pos: number[] = []
     const col: number[] = []
     const n = 72
     const rock = new THREE.Color(tint).lerp(haze, fade)
-    const cap = new THREE.Color('#fff1e2').lerp(haze, fade * 0.8)
+    const cap = new THREE.Color(P.peakCap).lerp(haze, fade * 0.8)
     const foot = haze.clone()
     const peak = (i: number) => {
       const a = (i % n) / n * Math.PI * 2

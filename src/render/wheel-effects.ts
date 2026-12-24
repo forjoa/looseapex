@@ -23,6 +23,8 @@ const looks: Record<SurfaceId, Look> = {
   gravel: { dust: '#b3a08a', roll: 12, slide: 28, size: 2.2, life: 1.1, chunk: '#6d6058', chunks: 26 },
   grass: { dust: '#b5a372', roll: 7, slide: 16, size: 1.8, life: 0.9, chunk: '#5c5a2c', chunks: 22 },
   deepSnow: { dust: '#ffffff', roll: 26, slide: 44, size: 2.6, life: 1.2, chunk: P.snow, chunks: 34 },
+  sand: { dust: '#e8c899', roll: 26, slide: 44, size: 3.1, life: 1.6, chunk: '#d3a86e', chunks: 30 },
+  rock: { dust: '#cf9c7c', roll: 4, slide: 22, size: 1.9, life: 1.0, chunk: '#8d4b34', chunks: 6 },
 }
 
 /** Turns wheel state into dust, spray and stones. Runs once per physics step. */

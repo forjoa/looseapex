@@ -24,12 +24,12 @@ flowchart LR
 - **props**: instanced trees, rocks, barriers, marshal posts, signs. props near the road are collidable (simple shapes); far props are decoration only. a corner's braking reference should be a visible object, not a guess.
 - **checkpoints**: ordered gates for timing integrity and respawn points. falling off the mountain respawns at the last checkpoint with a time penalty, never a full restart.
 
-## stage roster (in build order; 1 to 3 are in the game)
+## stage roster (in build order; 1 to 4 are in the game)
 
 1. **the pass** (v1) — pyrenean-style mountain stage: asphalt hairpins up top, dirt section mid-way, snow near the summit. one stage that shows all surfaces and the whole physics range. 90 seconds for a good run.
 2. **daily stage** — generated/variant stage from a seed: same terrain family, different route, weather and palette each day. this is the retention engine; build the generator after stage 1 feels right, not before.
 3. **drift arena** — open snow/dirt bowl with cones and scoring zones. pure sliding practice, teaches the handbrake.
-4. **offroad climb** — loose dirt and rock, long-travel suspension setup, momentum management, no road at all.
+4. **offroad climb** (the mesa) — loose dirt and rock, long-travel suspension setup, momentum management, no road at all.
 5. **coastal road** — fast asphalt sweepers, sea on one side, golden hour. the speed stage.
 6. **forest rally** — narrow dirt between trees, fog, pace-note style corner indicators.
 

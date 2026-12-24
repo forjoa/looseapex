@@ -26,6 +26,15 @@ export const moods = {
     sun: '#ffdcc0', skyTop: '#6f97c4', skyMid: '#efc0bb', horizon: '#ffe2cb', fog: '#e2c3c6',
     hemiSky: '#cdd3ee', hemiGround: '#8a7d82', grass: '#76894e', grassDry: '#ab9a5c',
   },
+  // Not for daily stages: this one repaints the ground too.
+  desert: {
+    sunDir: [-0.55, 0.52, 0.5], sunPower: 3.5,
+    sun: '#ffe3b8', skyTop: '#3f7fb8', skyMid: '#a9cbd6', horizon: '#ffe0b0', fog: '#e9c7a2',
+    hemiSky: '#cfdcec', hemiGround: '#a87a5c',
+    grass: '#c58a55', grassDry: '#d9a768', dirt: '#b5744a', gravel: '#bd8256',
+    rock: '#b9653f', rockDark: '#8d4630', rockTop: '#d08a5c',
+    peakFar: '#b98a86', peakNear: '#a9685a', peakCap: '#d99a76',
+  },
 } as const satisfies Record<string, Mood>
 
 export type MoodId = keyof typeof moods

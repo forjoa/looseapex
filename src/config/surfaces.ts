@@ -13,17 +13,22 @@ export interface Surface {
   driftAngle: number
   /** Height of the high-frequency roughness, metres. */
   roughness: number
+  /** Not a road: tyres made for this get their bonus here. */
+  offroad?: boolean
 }
 
-export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow'] as const
+export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow', 'sand', 'rock'] as const
 export type SurfaceId = (typeof SURFACE_IDS)[number]
 
 export const surfaces: Record<SurfaceId, Surface> = {
   asphalt: { name: 'asphalt', grip: 1.25, lateralStiffness: 0.75, rolling: 0.012, driftAngle: 0.8, roughness: 0 },
-  dirt: { name: 'dirt', grip: 0.86, lateralStiffness: 0.24, rolling: 0.03, driftAngle: 1.0, roughness: 0.014 },
+  dirt: { name: 'dirt', grip: 0.86, lateralStiffness: 0.24, rolling: 0.03, driftAngle: 1.0, roughness: 0.014, offroad: true },
   snow: { name: 'snow', grip: 0.6, lateralStiffness: 0.13, rolling: 0.035, driftAngle: 1.18, roughness: 0.005 },
   // Off the road.
-  gravel: { name: 'gravel', grip: 0.82, lateralStiffness: 0.2, rolling: 0.06, driftAngle: 1.0, roughness: 0.02 },
-  grass: { name: 'grass', grip: 0.78, lateralStiffness: 0.2, rolling: 0.075, driftAngle: 1.0, roughness: 0.03 },
-  deepSnow: { name: 'deep snow', grip: 0.56, lateralStiffness: 0.12, rolling: 0.11, driftAngle: 1.1, roughness: 0.015 },
+  gravel: { name: 'gravel', grip: 0.82, lateralStiffness: 0.2, rolling: 0.06, driftAngle: 1.0, roughness: 0.02, offroad: true },
+  grass: { name: 'grass', grip: 0.78, lateralStiffness: 0.2, rolling: 0.075, driftAngle: 1.0, roughness: 0.03, offroad: true },
+  deepSnow: { name: 'deep snow', grip: 0.56, lateralStiffness: 0.12, rolling: 0.11, driftAngle: 1.1, roughness: 0.015, offroad: true },
+  // Where there is no road. Sand is slow and vague, rock grips and shakes.
+  sand: { name: 'sand', grip: 0.7, lateralStiffness: 0.16, rolling: 0.17, driftAngle: 1.12, roughness: 0.008, offroad: true },
+  rock: { name: 'rock', grip: 1.0, lateralStiffness: 0.45, rolling: 0.04, driftAngle: 0.9, roughness: 0.03, offroad: true },
 }

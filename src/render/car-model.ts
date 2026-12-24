@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
 import { hatchShape } from './hatch-model.ts'
+import { truckShape } from './truck-model.ts'
 import { beam, box, loft, merge, ring, tint } from './geo.ts'
 
 // Original low-poly awd crossover, built in code: no download, no licensed shape.
@@ -157,7 +158,7 @@ const crossover: CarShape = {
   },
 }
 
-const shapes: Record<string, CarShape> = { crossover, hatch: hatchShape }
+const shapes: Record<string, CarShape> = { crossover, hatch: hatchShape, truck: truckShape }
 
 export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   const shape = shapes[cfg.id]
@@ -209,7 +210,7 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
 
 /** Axle along X, outer face towards +X. */
 function buildWheel(r: number) {
-  const w = 0.13
+  const w = r > 0.42 ? 0.17 : 0.13
   const profile = [
     [r * 0.62, -w],
     [r * 0.93, -w],

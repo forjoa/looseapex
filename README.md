@@ -48,8 +48,10 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | restart | R | menu | arrow button |
 | leaderboard | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
-| change stage: the pass, today, the bowl (before or after a run) | T | X | buttons |
-| change car: crossover, hatch (before or after a run) | V | LB | buttons |
+| change stage: the pass, today, the mesa, the bowl (before or after a run) | T | X | buttons |
+| change car: crossover, hatch, truck (before or after a run) | V | LB | buttons |
+
+**the mesa** has no road, only gates. pale ground is soft and slow, red ground is hard. take the truck.
 
 **the bowl** is 60 seconds of sliding for points: hold the slide to raise the multiplier, do it inside the glowing ring for double.
 
@@ -66,8 +68,8 @@ npm run build && npm run size
 node server/dev.ts   # the leaderboard on localhost:8787, database in memory. VITE_BOARD points the game at it
 ```
 
-car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the route in [src/config/stage.ts](src/config/stage.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
+car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) and [mesa.ts](src/config/mesa.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 
-v1.3: two cars, the pass, a new stage every day, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v2.0: three cars, the pass, a new stage every day, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

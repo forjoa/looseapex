@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.0.0 — off the road
+
+- **the mesa**: a new place to drive, the first without a road. a desert course 20 metres wide from a dry riverbed to a flat summit: waves of sand, ledges of rock, two switchbacks, a crest to fly over and a 30 percent wall before the finish. only the gates tell you where to go
+- **read the ground**: pale is soft sand and slow, red is hard and fast. pools of one lie across the other, so the best line is not the shortest. boulders stand off the middle for whoever cuts
+- **the truck**: a baja truck with half a metre of suspension on show. sand and dirt hardly slow it down; on asphalt it leans and gives time away. on the mesa it beats the crossover by about 3 seconds, on the pass it loses about 2
+- two new surfaces with their own grip, dust, tracks and sound: sand and rock
+- a desert with layered cliffs and cacti, in its own light
+- the mesa has a leaderboard, ghosts and challenge links like every other stage
+
+the crossover and the hatch drive exactly as before: times, ghosts, links and boards stay valid.
+
 ## v1.3.0 — the board
 
 - **leaderboards** for every daily stage, the pass and the bowl. open them with L or the chart button, before, during or after a run

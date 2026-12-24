@@ -6,7 +6,7 @@ few cars, each with a personality you feel in the first corner. a garage of thir
 
 models: original low-poly designs, no licensed brands, no real badges. inspired by archetypes (awd crossover, rally hatch, baja truck), never copies of specific real cars.
 
-## roster (in build order; 1 and 2 are in the game)
+## roster (in build order; 1 to 3 are in the game)
 
 1. **the crossover** (v1) — awd, medium suspension, forgiving. the all-rounder that teaches every surface. if only one car ever ships, it is this one, excellent.
 2. **the rally hatch** — lighter, sharper steering, more rotation, less forgiving. for players who want the tail alive.
