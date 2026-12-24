@@ -104,14 +104,14 @@ export const crossover = {
     surfacePull: 1.6,
 
     /**
-     * Understeer scrub: asking for more turn than the tyres have sheds speed (share of grip)
-     * and eases the engine, so holding the key eventually brings the car round.
+     * Understeer scrub: asking for more turn than the tyres have sheds speed (share of grip),
+     * so holding the key eventually brings the car round. The engine is never cut: that felt
+     * like the car braking on its own.
      */
     /** Starts at this multiple of the grip-limited turn rate, and only above this speed (m/s). */
     scrubFrom: 1.0,
     scrubSpeed: 11,
     scrub: 0.25,
-    scrubEngineCut: 0.3,
 
     /** Stability: pull the nose back to the direction of travel once slip passes the free angle (rad). */
     slipFree: 0.07,

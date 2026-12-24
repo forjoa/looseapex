@@ -71,7 +71,8 @@ what changed during tuning, and why:
 | steering key curve 1.0 to 1.8, release rate 7.5 to 10 | a tap at 110 km/h is a nudge instead of a lunge; straights stopped being a fight |
 | neutral drift angle 0.30 to 0.08 rad | letting go of the keys ends a slide on dirt and snow, not only on asphalt |
 | throttle push while sliding (`sustain`) | a held drift keeps its speed through a hairpin instead of dying halfway |
-| understeer scrub 0.25, engine cut 0.3 | holding the key too fast into a corner slows the car until it turns; novice bot went from 4.8 to 1-2 respawns per run |
+| understeer scrub 0.25 | holding the key too fast into a corner slows the car until it turns; novice bot went from 4.8 to 1-2 respawns per run |
+| engine cut while scrubbing 0.3 to 0 (v1.0.1) | the first player asked why the car slows down in corners. without the cut all three bots are faster and none is worse off: novice 169 to 152 s, 1.5 to 1.3 respawns |
 | off-road grip up about 6 % | leaving the road costs time, not the run |
 | `surfacePull` | the turn assist was cancelling the pull of one side on dirt; now you feel it and one small correction holds it |
 
@@ -94,6 +95,7 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
 - `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
 - `node tools/sound.mjs [url]`: the master bus is audible and follows the car
+- `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding
 - `node tools/map.ts out.svg`: the route from above, and how close its legs get
 
 ## data and credits

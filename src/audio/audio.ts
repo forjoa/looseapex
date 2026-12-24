@@ -10,9 +10,10 @@ export class Audio {
   private ctx: AudioContext | null = null
   private master!: GainNode
   private engine!: { oscs: [OscillatorNode, number][]; filter: BiquadFilterNode; gain: GainNode; air: GainNode }
-  private tyres!: Record<'rumble' | 'squeal' | 'stones' | 'dirt' | 'snow' | 'wind', { gain: GainNode; filter: BiquadFilterNode }>
+  private tyres!: Record<'rumble' | 'squeal' | 'stones' | 'dirt' | 'snow' | 'powder' | 'wind', { gain: GainNode; filter: BiquadFilterNode }>
   private noise!: AudioBuffer
   private volume = 1
+  private nextPing = 0
 
   /** Safe to call on every gesture; only the first one builds the graph. */
   unlock() {
@@ -32,12 +33,20 @@ export class Audio {
     this.noise = this.makeNoise((_i, r) => r())
     this.buildEngine(ctx)
     const crackle = this.makeNoise((_i, r) => (Math.random() < 0.004 ? r() * 4 : r() * 0.05))
+    // Packed snow creaks: dense soft grains instead of a hiss.
+    let grain = 0
+    const crunch = this.makeNoise((_i, r) => {
+      if (Math.random() < 0.002) grain = 0.4 + Math.random() * 0.6
+      grain *= 0.9935
+      return r() * grain * 2
+    })
     this.tyres = {
       rumble: this.noiseLayer('lowpass', 160, 0.4),
       squeal: this.noiseLayer('bandpass', 920, 14),
       stones: this.noiseLayer('bandpass', 1700, 0.8, crackle),
       dirt: this.noiseLayer('bandpass', 420, 0.6),
-      snow: this.noiseLayer('bandpass', 2300, 0.5),
+      snow: this.noiseLayer('bandpass', 620, 0.8, crunch),
+      powder: this.noiseLayer('bandpass', 1900, 0.6),
       wind: this.noiseLayer('bandpass', 500, 0.35),
     }
   }
@@ -146,10 +155,53 @@ export class Audio {
     to(t.dirt.gain.gain, (loose * pace * 0.3 + looseSlide * 0.6) * moving)
     to(t.dirt.filter.frequency, 330 + looseSlide * 300 + pace * 200)
     to(t.stones.gain.gain, (on.dirt * 0.5 + on.gravel + on.grass * 0.25) * (pace * 0.5 + looseSlide) * moving * 1.4)
-    to(t.snow.gain.gain, (snow * pace * 0.16 + snowSlide * 0.4) * moving)
-    to(t.snow.filter.frequency, 1500 + snowSlide * 1500)
+    to(t.snow.gain.gain, (snow * (0.25 + pace * 0.55) + snowSlide * 0.9) * moving)
+    to(t.snow.filter.frequency, 480 + pace * 260 + snowSlide * 200)
+    to(t.powder.gain.gain, snowSlide * moving * 0.1 + on.deepSnow * pace * 0.06, 0.09)
+    // Stones hitting the wheel arches, only where there are stones.
+    const pings = (on.dirt * 5 + on.gravel * 16 + (slide.dirt + slide.gravel) * 26) * pace * moving
+    if (running && now > this.nextPing && Math.random() < pings / 60) {
+      this.nextPing = now + 0.025
+      this.ping(0.05 + Math.random() * 0.13)
+    }
     to(t.wind.gain.gain, pace * pace * 0.22)
     to(t.wind.filter.frequency, 350 + pace * 700)
+  }
+
+  private ping(level: number) {
+    const ctx = this.ctx!
+    const t = ctx.currentTime
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(1300 + Math.random() * 2300, t)
+    o.frequency.exponentialRampToValueAtTime(700, t + 0.04)
+    g.gain.setValueAtTime(level, t)
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045)
+    o.connect(g).connect(this.master)
+    o.start(t)
+    o.stop(t + 0.05)
+  }
+
+  /** All the weight coming down: a dry low thud plus whatever the ground is made of. */
+  land(strength: number, surface: SurfaceId) {
+    const ctx = this.ctx
+    if (!ctx) return
+    this.thump(strength * 1.3)
+    const snowy = surface === 'snow' || surface === 'deepSnow'
+    const t = ctx.currentTime
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    const f = ctx.createBiquadFilter()
+    f.type = 'lowpass'
+    f.frequency.setValueAtTime(snowy ? 700 : surface === 'asphalt' ? 1600 : 2600, t)
+    f.frequency.exponentialRampToValueAtTime(140, t + 0.2)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(clamp(strength, 0, 1) * 0.7, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + (snowy ? 0.3 : 0.16))
+    src.connect(f).connect(g).connect(this.master)
+    src.start(t, Math.random())
+    src.stop(t + 0.32)
   }
 
   /** Suspension thud or bodywork knock. strength 0..1 */

@@ -15,6 +15,12 @@ export class ChaseCamera {
   private distance = 5.6
   private y = 0
   private shake = 0
+  /** Vertical spring that takes the hit of a landing: offset and velocity. */
+  private dip = 0
+  private dipSpeed = 0
+  /** 0..1 how far into a slide we are, and its signed version for the horizon. */
+  private slide = 0
+  private roll = 0
   private lastSpeed = 0
   private accel = 0
   private time = 0
@@ -27,7 +33,13 @@ export class ChaseCamera {
     this.distance = 5.6
     this.lastSpeed = 0
     this.accel = 0
-    this.shake = 0
+    this.shake = this.dip = this.dipSpeed = this.slide = this.roll = 0
+  }
+
+  /** The car came down: the camera drops with it and springs back. */
+  land(amount: number) {
+    this.dipSpeed -= clamp(amount, 0, 1) * 5
+    this.bump(amount * 0.6)
   }
 
   bump(amount: number) {
@@ -49,7 +61,11 @@ export class ChaseCamera {
     this.yaw += wrap(aim - this.yaw) * (1 - Math.exp(-(4.2 + speed * 0.06) * dt))
 
     // Falls back under acceleration, tucks in with speed and under braking.
-    const wanted = 5.7 - clamp(speed / 45, 0, 1) * 0.7 + clamp(this.accel, -10, 8) * 0.085
+    const angle = clamp((Math.abs(v.arcade.slip) - 0.12) / 0.5, 0, 1) * clamp((speed - 5) / 8, 0, 1) * (v.grounded > 0 ? 1 : 0)
+    this.slide = damp(this.slide, angle, angle > this.slide ? 3.5 : 2.2, dt)
+    this.roll = damp(this.roll, -Math.sign(v.arcade.slip) * angle * 0.045, 3, dt)
+    // A slide opens the picture up: a little further back, a little wider.
+    const wanted = 5.7 + this.slide * 0.75 - clamp(speed / 45, 0, 1) * 0.7 + clamp(this.accel, -10, 8) * 0.085
     this.distance = damp(this.distance, wanted, 4, dt)
     this.y = damp(this.y, carPos.y, 11, dt)
 
@@ -62,13 +78,20 @@ export class ChaseCamera {
     if (cam.position.y < floor) cam.position.y = floor
 
     this.shake = damp(this.shake, 0, 6, dt)
+    // Fixed sub-steps keep the spring stable on slow frames.
+    for (let t = dt; t > 0; t -= 1 / 120) {
+      const h = Math.min(t, 1 / 120)
+      this.dipSpeed += (-190 * this.dip - 17 * this.dipSpeed) * h
+      this.dip += this.dipSpeed * h
+    }
     const jitter = this.shake * 0.16 + roughness * clamp(speed / 25, 0, 1) * 1.1
-    cam.position.y += Math.sin(this.time * 61) * jitter
+    cam.position.y += this.dip + Math.sin(this.time * 61) * jitter
     cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
 
     this.target.set(carPos.x + Math.sin(this.yaw) * 5, this.y + 0.8, carPos.z + Math.cos(this.yaw) * 5)
     cam.lookAt(this.target)
-    const fov = 60 + 20 * clamp(speed / 44, 0, 1) ** 1.3
+    cam.rotateZ(this.roll)
+    const fov = 60 + this.slide * 7 + 20 * clamp(speed / 44, 0, 1) ** 1.3
     if (Math.abs(fov - cam.fov) > 0.02) {
       cam.fov = damp(cam.fov, fov, 5, dt)
       cam.updateProjectionMatrix()

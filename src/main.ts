@@ -160,9 +160,9 @@ async function start() {
     view.effects.step(v, STEP)
     view.marks.step(v)
     if (v.impact > 1.5) {
-      view.chase.bump(v.impact / 8)
+      view.chase.land(v.impact / 8)
       view.effects.landing(v, v.impact / 5)
-      audio.thump(v.impact / 8)
+      audio.land(v.impact / 8, v.wheels[2].surface)
       pad.rumble(v.impact / 8, 140)
       if (device === 'touch') navigator.vibrate?.(30)
     }

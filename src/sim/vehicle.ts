@@ -188,7 +188,7 @@ export class Vehicle {
     )
     const drift = arcade.drift
     const wheelAngle = clamp(steerAngle + arcade.counterSteer, -0.62, 0.62)
-    const engineForce = this.engine(throttle, reverse, dt) * lerp(1, a.drift.throttleBoost, drift) * (1 - arcade.scrub * a.scrubEngineCut)
+    const engineForce = this.engine(throttle, reverse, dt) * lerp(1, a.drift.throttleBoost, drift)
 
     for (let i = 0; i < 4; i++) {
       const w = wheels[i]
