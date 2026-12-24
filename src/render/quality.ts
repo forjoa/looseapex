@@ -47,8 +47,13 @@ export class Quality {
   constructor(view: View, choice: QualityChoice) {
     this.view = view
     const gl = view.renderer.getContext()
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    this.guessed = guess(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))
+    // Firefox names the GPU directly; the others hide it behind an extension.
+    let name = String(gl.getParameter(gl.RENDERER))
+    if (/^webkit/i.test(name)) {
+      const info = gl.getExtension('WEBGL_debug_renderer_info')
+      if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    }
+    this.guessed = guess(name)
     this.tier = this.guessed
     this.set(choice)
   }

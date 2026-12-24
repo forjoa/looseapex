@@ -93,6 +93,7 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/play.mjs [url]`: a full run in chromium with real key events, frame times, ghost after reload
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
 - `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
+- `node tools/sound.mjs [url]`: the master bus is audible and follows the car
 - `node tools/map.ts out.svg`: the route from above, and how close its legs get
 
 ## data and credits
