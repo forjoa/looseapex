@@ -1,0 +1,17 @@
+// Shared launcher for the browser checks: real GPU (ANGLE on GL/EGL), not SwiftShader.
+import { chromium } from 'playwright'
+
+export async function launch({ width = 1280, height = 720, url = 'http://localhost:4173/', ...ctx } = {}) {
+  const browser = await chromium.launch({
+    channel: 'chromium',
+    args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'],
+  })
+  const context = await browser.newContext({ viewport: { width, height }, ...ctx })
+  const page = await context.newPage()
+  const problems = []
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`))
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
+  page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`))
+  await page.goto(url)
+  return { browser, context, page, problems }
+}
