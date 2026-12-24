@@ -67,6 +67,10 @@ export interface CarModel {
   /** Always four: on two wheels the right-hand pair is empty. */
   wheels: THREE.Group[]
   brakeLights: THREE.MeshBasicMaterial | null
+  rider: THREE.Mesh | null
+  shell: THREE.Mesh
+  /** Where things that ride along belong: the body, leaning if it leans. */
+  body: THREE.Group
 }
 
 function numberPlate(text: string): THREE.CanvasTexture {
@@ -90,6 +94,8 @@ export type Add = (color: string, ...g: THREE.BufferGeometry[]) => void
 /** What differs from car to car. Wheels, lights and materials are shared. */
 export interface CarShape {
   body(add: Add, cfg: CarConfig): void
+  /** Whoever sits on top, in the way of a first-person view. */
+  rider?(add: Add): void
   /** Lit lamp glass, already tinted. */
   lamps(): THREE.BufferGeometry[]
   tail: { x: number; y: number; z: number; w: number; h: number }
@@ -193,6 +199,14 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   const shell = new THREE.Mesh(merge(parts), bodyMat)
   shell.castShadow = !ghost
   body.add(shell)
+  let rider: THREE.Mesh | null = null
+  if (shape.rider) {
+    const worn: THREE.BufferGeometry[] = []
+    shape.rider((color, ...g) => g.forEach((x) => worn.push(tint(x, color))))
+    rider = new THREE.Mesh(merge(worn), bodyMat)
+    rider.castShadow = !ghost
+    body.add(rider)
+  }
 
   let brakeLights: THREE.MeshBasicMaterial | null = null
   if (!ghost) {
@@ -231,7 +245,7 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
     fork.castShadow = !ghost
     wheels[0].add(fork)
   }
-  return { root, lean, material: bodyMat, wheels, brakeLights }
+  return { root, lean, material: bodyMat, wheels, brakeLights, rider, shell, body }
 }
 
 /** Axle along X, outer face towards +X. */

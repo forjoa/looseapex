@@ -4,7 +4,7 @@ import type { StageConfig } from '../config/stage.ts'
 import { neutral } from '../input/controls.ts'
 import type { Ghost } from './ghost.ts'
 import type { Rapier } from './ground.ts'
-import { Race } from './race.ts'
+import { newRun, type Run } from './run.ts'
 import { RESPAWN, unpack, type Trace } from './trace.ts'
 
 /**
@@ -15,16 +15,17 @@ import { RESPAWN, unpack, type Trace } from './trace.ts'
 export class Replay {
   ghost: Ghost | null = null
   done = false
-  private race: Race
+  private race: Run
   private trace: Trace
   private at = 0
   private left = 0
 
-  constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, trace: Trace, world?: Pick<Race, 'terrain' | 'props'>) {
+  constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, trace: Trace, like?: Run) {
     this.trace = trace
-    this.race = new Race(rapier, stage, car, world)
+    this.race = newRun(rapier, stage, car, like)
     if (trace.physics !== game.physics) this.finish()
-    else this.race.restart()
+    else if (this.race.terrain) this.race.restart()
+    else this.race.restart(trace.runs[0])
   }
 
   /** Simulate for about this many milliseconds. */

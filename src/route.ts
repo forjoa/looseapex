@@ -6,7 +6,7 @@ import { isWeather, type Weather } from './config/weather.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
 
 export type Place = StageName | 'daily'
-export const places: readonly Place[] = ['pass', 'daily', 'coast', 'forest', 'mesa', 'bowl']
+export const places: readonly Place[] = ['highway', 'pass', 'daily', 'coast', 'forest', 'mesa', 'bowl']
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {
@@ -19,6 +19,8 @@ export interface Route {
   car: CarConfig
   /** Encoded run to race against, if the link carried one. */
   challenge: string | null
+  /** A bare link: show the menu first. */
+  home: boolean
 }
 
 const LAST = 'looseapex:last'
@@ -36,8 +38,10 @@ export function readRoute(url = new URL(location.href)): Route {
   const sky = url.searchParams.get('weather')
   let weather: Weather = isWeather(sky) ? sky : 'dry'
   let place: Place = day ? 'daily' : isStage(asked) ? asked : 'pass'
-  if (day === null && !url.searchParams.has('stage') && !challenge) {
-    // A bare link opens what this player drove last; a first visit opens the pass.
+  const home = day === null && !url.searchParams.has('stage') && !challenge
+  if (home) {
+    // The menu stands in front of what this player drove last; a first visit gets the highway.
+    place = 'highway'
     const last = read(LAST)
     if (last === 'daily') day = today()
     if (last === 'daily' || isStage(last)) place = last
@@ -48,7 +52,7 @@ export function readRoute(url = new URL(location.href)): Route {
   write(LAST, place)
   write(WEATHER, weather)
   const stage = place === 'daily' ? dailyStage(day ?? today()) : stageIn(place, weather)
-  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge }
+  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge, home }
 }
 
 export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null) {
@@ -56,6 +60,32 @@ export function stageUrl(place: Place, day: string | null, challenge = '', weath
   url.search = place === 'daily' ? `?day=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
   url.hash = challenge && `r=${challenge}`
   return url.href
+}
+
+/** The menu. */
+export function homeUrl() {
+  const url = new URL(location.href)
+  url.search = url.hash = ''
+  return url.href
+}
+
+const GO = 'looseapex:go'
+/** The next page starts by itself: whoever pressed Play has already waited once. */
+export const startNext = () => {
+  try {
+    sessionStorage.setItem(GO, '1')
+  } catch {
+    // It waits for a key instead.
+  }
+}
+export const startsNow = () => {
+  try {
+    const go = sessionStorage.getItem(GO) === '1'
+    sessionStorage.removeItem(GO)
+    return go
+  } catch {
+    return false
+  }
 }
 
 /** Remembered for next time. The address must stop insisting on another one. */

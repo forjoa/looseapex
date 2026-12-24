@@ -1,0 +1,84 @@
+import * as THREE from 'three'
+import type { CarConfig } from '../config/car.ts'
+import type { Race } from '../sim/race.ts'
+import { GhostView } from './ghost-view.ts'
+import { PropsMesh } from './props-mesh.ts'
+import { Roadside } from './roadside.ts'
+import { Sea } from './sea.ts'
+import { buildSky } from './sky.ts'
+import { TerrainMesh } from './terrain-mesh.ts'
+import { Falling } from './weather.ts'
+import { ZoneMarker } from './zone-marker.ts'
+
+/** Everything that stands around a stage with an end: land, sky, trees, gates, sea, rain and ghosts. */
+export class Country {
+  readonly group = new THREE.Group()
+  readonly props: PropsMesh
+  readonly ghost: GhostView
+  /** The run from a challenge link, in its own colour. */
+  rival: GhostView | null = null
+  private zones: ZoneMarker | null = null
+  private roadside: Roadside
+  private terrain: TerrainMesh
+  private sky: THREE.Group
+  private sea: Sea | null = null
+  private falling: Falling | null = null
+  private race: Race
+
+  constructor(race: Race, cfg: CarConfig, title: string, sunDir: THREE.Vector3, calm: boolean) {
+    this.race = race
+    const { sea, woods, weather, wild } = race.terrain
+    this.sky = buildSky(sunDir, !!sea, !woods && weather === 'dry')
+    this.terrain = new TerrainMesh(race.terrain)
+    this.props = new PropsMesh(race.props, title, wild ? 'desert' : sea ? 'coast' : woods ? 'forest' : 'mountain')
+    this.roadside = new Roadside(race.terrain)
+    this.ghost = new GhostView(cfg)
+    this.group.add(this.sky, this.terrain.group, this.props.group, this.roadside.group, this.ghost.model.root)
+    if (race.drift) this.group.add((this.zones = new ZoneMarker(race.terrain, race.drift)).group)
+    // Near things first: what they cover is then skipped, not painted over.
+    for (const [o, order] of [[this.props.group, -3], [this.roadside.group, -2]] as const)
+      o.traverse((m) => { if (m instanceof THREE.Mesh && !(m.material as THREE.Material).transparent) m.renderOrder = order })
+    if (weather !== 'dry') this.group.add((this.falling = new Falling(weather, calm)).mesh)
+    if (sea) this.group.add((this.sea = new Sea(race.terrain, sunDir)).group)
+    // Placed once and never moved: no need to walk through all of it every frame.
+    for (const g of [this.terrain.group, this.props.group, this.roadside.group]) {
+      g.updateMatrixWorld(true)
+      g.updateMatrixWorld = () => {}
+    }
+  }
+
+  heightAt(x: number, z: number) {
+    return this.race.terrain.heightAt(x, z)
+  }
+  /** Ground or water, whichever a camera would touch first. */
+  surfaceAt(x: number, z: number) {
+    return Math.max(this.heightAt(x, z), this.race.terrain.sea?.level ?? -Infinity)
+  }
+
+  /** The challenger may have driven another car. */
+  addRival(cfg: CarConfig) {
+    this.rival = new GhostView(cfg, '#ffc24a')
+    this.group.add(this.rival.model.root)
+  }
+
+  /** Returns how far there is anything to see, metres. */
+  update(dt: number, alpha: number, player: THREE.Vector3, cam: THREE.Vector3, drawDistance: number, showGhost: boolean, fog: THREE.Fog) {
+    const { race } = this
+    const racing = race.phase === 'racing' || race.phase === 'countdown'
+    this.ghost.update(showGhost && racing ? race.best : null, race.clock, alpha, player)
+    this.rival?.update(racing ? race.rival : null, race.clock, alpha, player)
+    this.zones?.update(dt, player)
+    this.sky.position.copy(cam)
+    this.sea?.update(dt, cam)
+    this.falling?.update(dt, cam, race.vehicle.velocity)
+    // Mist hides, but never so much that a slow machine sees less than a driver needs.
+    const { woods, weather } = race.terrain
+    const clear = Math.min(woods?.mist ?? 1, weather === 'rain' ? 0.6 : weather === 'snow' ? 0.5 : 1)
+    const reach = clear < 1 ? Math.max(130, drawDistance * clear) : drawDistance
+    fog.far = reach
+    fog.near = reach * (clear < 1 ? 0 : 0.12)
+    this.terrain.cull(cam.x, cam.z, reach)
+    this.props.cull(cam.x, cam.z, reach / 480)
+    this.roadside.cull(cam.x, cam.z, reach / 480)
+  }
+}

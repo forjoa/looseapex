@@ -6,6 +6,7 @@ import { neutral, type Controls } from '../input/controls.ts'
 import { Recorder, type Ghost } from './ghost.ts'
 import { DriftScore, type ScoreEvent } from './drift-score.ts'
 import type { Rapier } from './ground.ts'
+import type { HighwayEvent } from './highway.ts'
 import { addPropColliders, placeProps, type Props } from './props.ts'
 import { Simulation, STEP } from './simulation.ts'
 import { Terrain } from './terrain.ts'
@@ -23,6 +24,7 @@ export type RaceEvent =
   | { type: 'missed' }
   | { type: 'respawn' }
   | ScoreEvent
+  | HighwayEvent
   /** score: only in arenas, where `ticks` is just the length of the session. */
   | { type: 'finish'; score?: number; ticks: number; best: boolean; delta: number | null; rival: number | null; penalties: number }
 

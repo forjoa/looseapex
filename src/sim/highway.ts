@@ -1,0 +1,361 @@
+import type RAPIER from '@dimforge/rapier3d-compat'
+import type { CarConfig } from '../config/car.ts'
+import { game } from '../config/game.ts'
+import { onHighway, rush as R, WALL_LEFT, WALL_RIGHT } from '../config/highway.ts'
+import type { StageConfig } from '../config/stage.ts'
+import { neutral, type Controls } from '../input/controls.ts'
+import { atan2, cos, sin } from './dmath.ts'
+import type { Ghost } from './ghost.ts'
+import { GROUP_GROUND, groups, type Rapier } from './ground.ts'
+import { HighwayPath, type Spot } from './highway-path.ts'
+import type { RacePhase, RaceEvent } from './race.ts'
+import { Simulation, STEP } from './simulation.ts'
+import { pack, TraceRecorder, unpack, type Trace } from './trace.ts'
+import { Traffic, type Car } from './traffic.ts'
+import { clamp, table } from './util.ts'
+
+export type Pass = 'close' | 'razor' | 'threaded'
+export type HighwayEvent =
+  /** side: +1 when the other car was on the left. */
+  | { type: 'pass'; how: Pass; points: number; side: number; car: Car; multiplier: number; stepped: boolean }
+  | { type: 'scrape'; side: number }
+  | { type: 'crumble'; multiplier: number }
+  | { type: 'kilometre'; n: number }
+  | { type: 'record' }
+  | { type: 'crash'; into: Car | null }
+
+const TICKS = Math.round(1 / STEP)
+const BEAT = Math.round(game.countdownBeat * TICKS)
+
+/**
+ * The highway: no finish, one life. Deterministic like everything else in here, traffic
+ * included: the first tick of a run carries a number that shuffles it, and the inputs do the
+ * rest, so the server can drive any run again.
+ */
+export class Highway {
+  readonly terrain = null
+  readonly props = null
+  readonly drift = null
+  readonly limit = 0
+  readonly penalties = 0
+  readonly path: HighwayPath
+  readonly traffic = new Traffic()
+  readonly sim: Simulation
+  phase: RacePhase = 'waiting'
+  clock = 0
+  best: Ghost | null = null
+  rival: Ghost | null = null
+  last: Trace | null = null
+  onEvent: (e: RaceEvent) => void = () => {}
+
+  points = 0
+  /** Passes in a row, and seconds left to add another. */
+  chain = 0
+  grace = 0
+  /** 0..1 of a tank. */
+  boost = 0
+  boosting = false
+  spot: Spot = { s: 0, lateral: 0, yaw: 0, curve: 0 }
+  distance = 0
+  topSpeed = 0
+  passes = 0
+  bestMultiplier = 1
+  crashed = false
+  scraping = false
+  /** Speed across the road, m/s to the left. */
+  sideways = 0
+
+  private origin = 0
+  private nonce = 0
+  private car: CarConfig
+  private countdown = 0
+  private trace = new TraceRecorder()
+  private code = 0
+  private lastSide = 0
+  private lastPass = -1e9
+  private told = false
+  private floor!: RAPIER.Collider
+  private floorAt = 0
+
+  constructor(rapier: Rapier, stage: StageConfig, car: CarConfig) {
+    this.car = onHighway(car)
+    this.path = new HighwayPath(stage.seed)
+    this.origin = 150
+    this.sim = new Simulation(rapier, {
+      start: this.pose(this.origin, -1.85),
+      surfaceAt: () => 'asphalt',
+      heightAt: () => 0,
+      addColliders: (r, world) => {
+        this.floor = world.createCollider(r.ColliderDesc.cuboid(3000, 1, 3000).setTranslation(0, -1, 0).setCollisionGroups(groups(GROUP_GROUND, 0xffff)))
+      },
+    }, this.car)
+    this.reset()
+  }
+
+  get vehicle() {
+    return this.sim.vehicle
+  }
+  get target() {
+    return this.rival && (!this.best || (this.best.score ?? 0) < (this.rival.score ?? 0)) ? this.rival : this.best
+  }
+  get multiplier() {
+    return Math.min(R.most, 1 + Math.floor(this.chain / R.step))
+  }
+  get width() {
+    return this.car.body.halfExtents[0] * 2
+  }
+  get length() {
+    return this.car.body.halfExtents[2] * 2
+  }
+
+  private pose(s: number, lateral: number) {
+    return { ...this.path.at(s, lateral), y: 0 }
+  }
+
+  private reset() {
+    this.phase = 'waiting'
+    this.clock = this.points = this.chain = this.grace = this.distance = this.topSpeed = this.passes = 0
+    this.boost = 0.5
+    this.bestMultiplier = 1
+    this.boosting = this.crashed = this.scraping = this.told = false
+    this.lastPass = -1e9
+    this.code = 0
+    this.trace.reset()
+    this.floorAt = 0
+    this.floor.setTranslation({ x: 0, y: -1, z: 0 })
+    this.sim.place(this.pose(this.origin, -1.85))
+    this.traffic.reset(this.nonce + 1, this.origin + 60)
+    this.locate(this.origin)
+    const { yaw } = this.spot
+    this.vehicle.body.setLinvel({ x: sin(yaw) * R.start, y: 0, z: cos(yaw) * R.start }, true)
+  }
+
+  /** nonce: 14 bits that decide what the traffic is like. The replay takes it from the run. */
+  restart(nonce = Math.floor(Math.random() * 0x4000)) {
+    // Only codes that survive the trip through the trace.
+    this.nonce = pack(unpack(nonce & 0x3fff))
+    this.reset()
+    this.phase = 'countdown'
+    this.countdown = BEAT * game.countdownBeats
+    this.onEvent({ type: 'reset' })
+    this.onEvent({ type: 'beat', left: game.countdownBeats })
+  }
+
+  /** There is no going back on a motorway. */
+  respawn() {}
+
+  private locate(near = this.spot.s) {
+    const p = this.vehicle.body.translation()
+    this.spot = this.path.locate(p.x, p.z, near)
+    const { velocity } = this.vehicle
+    this.sideways = velocity.x * cos(this.spot.yaw) - velocity.z * sin(this.spot.yaw)
+    this.path.grow(this.spot.s + 1200)
+    // The ground follows in big steps: numbers stay small where they matter.
+    if (Math.abs(this.spot.s - this.floorAt) > 1200) {
+      this.floorAt = this.spot.s
+      this.floor.setTranslation({ x: p.x, y: -1, z: p.z })
+    }
+  }
+
+  step(controls: Controls) {
+    if (this.phase === 'waiting') {
+      // Cruising along behind the menu, at the pace of the lane.
+      this.drive({ ...neutral(), throttle: this.vehicle.forwardSpeed < R.start - 1 ? 1 : 0.2 })
+      return this.advance()
+    }
+    if (this.phase === 'finished') return this.aftermath()
+    if (this.phase === 'countdown') {
+      this.drive({ ...neutral(), throttle: this.vehicle.forwardSpeed < R.start ? 1 : 0.3 })
+      this.advance()
+      this.countdown--
+      if (this.countdown === 0) {
+        this.phase = 'racing'
+        this.origin0 = this.spot.s
+        this.onEvent({ type: 'go' })
+      } else if (this.countdown % BEAT === 0) this.onEvent({ type: 'beat', left: this.countdown / BEAT })
+      return
+    }
+
+    const code = this.clock === 0 ? this.nonce : pack(controls)
+    this.trace.push(code)
+    if (code !== this.code) this.traffic.stir(code, this.clock)
+    this.code = code
+    this.drive(this.clock === 0 ? neutral() : unpack(code))
+    this.clock++
+    this.advance()
+    this.score()
+    this.walls()
+    this.contacts()
+  }
+  /** Where the clock started: distance counts from here. */
+  private origin0 = 0
+
+  /**
+   * Steering asks for a sideways speed, not for a wheel angle: let go and the car runs
+   * along with the road, bends included. At 250 km/h that is the difference between
+   * dodging and surviving. The tyres still have to do it.
+   */
+  private drive(c: Controls) {
+    const v = this.vehicle
+    const speed = Math.max(v.velocity.length(), 4)
+    const { x, y, z, w } = v.body.rotation()
+    const heading = atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y))
+    let off = heading - this.spot.yaw
+    if (off > Math.PI) off -= Math.PI * 2
+    if (off < -Math.PI) off += Math.PI * 2
+    const aim = clamp((c.steer * R.sideways) / speed, -0.42, 0.42)
+    const rate = speed * this.spot.curve + (aim - off) * 6.5
+    const base = this.car.wheels.frontZ - this.car.wheels.rearZ
+    const steer = clamp(atan2(base * rate, speed) / table(this.car.steering.lock, speed), -1, 1)
+
+    this.boosting = this.phase === 'racing' && c.handbrake && this.boost > 0 && v.grounded > 0
+    if (this.boosting) {
+      this.boost = Math.max(0, this.boost - STEP / R.tank)
+      const push = R.push * clamp((R.boostTop - speed) / 16, 0, 1) * STEP * this.car.body.mass
+      v.body.applyImpulse({ x: sin(heading) * push, y: 0, z: cos(heading) * push }, true)
+    }
+    this.sim.step({ steer, throttle: this.boosting ? 1 : c.throttle, brake: this.boosting ? 0 : c.brake, handbrake: false, digital: false })
+  }
+
+  private advance() {
+    this.locate()
+    const speed = this.vehicle.forwardSpeed
+    this.traffic.step({ s: this.spot.s, lateral: this.spot.lateral, speed, length: this.length, width: this.width })
+  }
+
+  private score() {
+    const speed = this.vehicle.forwardSpeed
+    const before = Math.floor(this.distance / 1000)
+    this.distance = Math.max(this.distance, this.spot.s - this.origin0)
+    this.topSpeed = Math.max(this.topSpeed, speed)
+    if (speed > R.paying) this.points += speed * STEP * this.multiplier * (this.boosting ? 1 : 0.5)
+    const km = Math.floor(this.distance / 1000)
+    if (km > before) this.onEvent({ type: 'kilometre', n: km })
+
+    if (this.chain > 0) {
+      this.grace -= STEP
+      if (this.grace <= 0) {
+        const was = this.multiplier
+        this.chain = Math.max(0, (was - 2) * R.step)
+        this.grace = R.crumble
+        if (was > 1) this.onEvent({ type: 'crumble', multiplier: this.multiplier })
+      }
+    }
+    if (!this.told && this.best?.score && this.points > this.best.score) {
+      this.told = true
+      this.onEvent({ type: 'record' })
+    }
+  }
+
+  /** Barriers forgive a brush: it costs speed and the chain, not the run. */
+  private walls() {
+    const { spot, vehicle: v } = this
+    const half = this.width / 2 + 0.05
+    const over = spot.lateral + half > WALL_LEFT ? 1 : spot.lateral - half < WALL_RIGHT ? -1 : 0
+    const was = this.scraping
+    this.scraping = over !== 0
+    if (!over) return
+    const { x: vx, z: vz } = v.velocity
+    const [left, along] = [vx * cos(spot.yaw) - vz * sin(spot.yaw), vx * sin(spot.yaw) + vz * cos(spot.yaw)]
+    const into = left * over
+    if (into > R.wall && !this.crashed) return this.crash(null)
+    if (!was && !this.crashed) {
+      this.chain = this.grace = 0
+      this.onEvent({ type: 'scrape', side: over })
+    }
+    const wall = over > 0 ? WALL_LEFT - half : WALL_RIGHT + half
+    const p = v.body.translation()
+    const off = wall - spot.lateral
+    v.body.setTranslation({ x: p.x + cos(spot.yaw) * off, y: p.y, z: p.z - sin(spot.yaw) * off }, true)
+    const back = into > 0 ? -over * Math.min(2.5, 0.8 + into * 0.25) : left
+    const on = along * (1 - 0.45 * STEP) - 5 * STEP
+    v.body.setLinvel({ x: sin(spot.yaw) * on + cos(spot.yaw) * back, y: v.velocity.y, z: cos(spot.yaw) * on - sin(spot.yaw) * back }, true)
+    this.locate()
+  }
+
+  private contacts() {
+    const { spot, vehicle: v } = this
+    const { x, y, z, w } = v.body.rotation()
+    const heading = atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) - spot.yaw
+    // The room a car takes up across the road when it is at an angle to it.
+    const across = Math.abs(cos(heading)) * this.width + Math.abs(sin(heading)) * this.length * 0.7
+    const speed = v.forwardSpeed
+    for (const c of this.traffic.cars) {
+      const reach = (c.length + this.length) / 2
+      const away = c.s - spot.s
+      const gap = Math.abs(c.lateral - spot.lateral) - (c.width + across) / 2
+      if (Math.abs(away) < reach - 0.12) {
+        if (gap < -0.1) {
+          const hard = Math.abs(speed - c.speed)
+          if (hard > R.nudge || Math.abs(away) < reach - 1) return this.crash(c)
+          // A gentle touch from behind: no harm done, but no glory either.
+          this.chain = this.grace = 0
+          const want = away > 0 ? c.speed - 1.5 : c.speed + 1.5
+          v.body.setLinvel({ x: sin(spot.yaw) * want, y: v.velocity.y, z: cos(spot.yaw) * want }, true)
+          this.onEvent({ type: 'scrape', side: 0 })
+        } else if (gap < c.gap) {
+          c.gap = gap
+          c.side = c.lateral > spot.lateral ? 1 : -1
+        }
+      } else if (away < 0 && !c.passed) {
+        c.passed = true
+        if (c.gap < R.needle && speed - c.speed > 4) this.pass(c)
+      }
+    }
+  }
+
+  private pass(c: Car) {
+    const threaded = c.side === -this.lastSide && this.clock - this.lastPass < R.thread * TICKS
+    this.lastSide = c.side
+    this.lastPass = this.clock
+    if (!threaded && c.gap >= R.close) return
+    const how: Pass = threaded ? 'threaded' : c.gap < R.razor ? 'razor' : 'close'
+    const was = this.multiplier
+    this.chain += how === 'close' ? 1 : 2
+    this.grace = R.hold
+    this.passes++
+    this.boost = Math.min(1, this.boost + R.fill[how])
+    this.bestMultiplier = Math.max(this.bestMultiplier, this.multiplier)
+    const points = Math.round((R.points[how] * this.multiplier * clamp(this.vehicle.forwardSpeed / 45, 0.5, 2)) / 10) * 10
+    this.points += points
+    this.onEvent({ type: 'pass', how, points, side: c.side, car: c, multiplier: this.multiplier, stepped: this.multiplier > was })
+  }
+
+  private crash(into: Car | null) {
+    const { spot, vehicle: v } = this
+    this.crashed = true
+    this.boosting = false
+    const speed = v.forwardSpeed
+    const side = into ? (into.lateral > spot.lateral ? -1 : 1) : spot.lateral > 0 ? -1 : 1
+    const hard = clamp(Math.abs(speed - (into?.speed ?? speed * 0.4)) / 45, 0.25, 1)
+    const on = into ? into.speed * 0.55 + speed * 0.32 : speed * 0.6
+    const out = side * (2 + hard * 4)
+    const m = v.body
+    m.setLinvel({ x: sin(spot.yaw) * on + cos(spot.yaw) * out, y: 2.5 + hard * 5, z: cos(spot.yaw) * on - sin(spot.yaw) * out }, true)
+    m.setAngvel({ x: cos(spot.yaw) * hard * 5, y: side * hard * 4, z: -sin(spot.yaw) * hard * 5 - side * hard * 3 }, true)
+    if (into) {
+      into.speed = Math.min(into.speed + hard * 14, speed)
+      into.spin = -side * (1 + hard * 3)
+    }
+    this.onEvent({ type: 'crash', into })
+
+    this.phase = 'finished'
+    const score = Math.floor(this.points)
+    const against = (g: Ghost | null) => (g ? score - (g.score ?? 0) : null)
+    const [delta, rival] = [against(this.best), against(this.rival)]
+    this.last = this.clock <= R.longest ? this.trace.finish(game.physics, this.car.id, this.clock) : null
+    const best = !this.best || score > (this.best.score ?? 0)
+    // No ghost to look at: with other traffic around it, it would drive through people.
+    if (best) this.best = { ticks: this.clock, splits: [Math.floor(this.distance)], frames: new Float32Array(8), score, ...(this.last && { trace: this.last }) }
+    this.onEvent({ type: 'finish', ticks: this.clock, score, best, delta, rival, penalties: 0 })
+  }
+
+  /** The wreck comes to rest between the barriers while everyone else tries to stop. */
+  private aftermath() {
+    this.sim.step({ ...neutral(), handbrake: this.vehicle.grounded > 2 })
+    this.locate()
+    this.walls()
+    const v = this.vehicle
+    this.traffic.step({ s: this.spot.s, lateral: this.spot.lateral, speed: Math.max(0, v.velocity.x * sin(this.spot.yaw) + v.velocity.z * cos(this.spot.yaw)), length: this.length, width: this.width })
+  }
+}

@@ -13,6 +13,18 @@ export class ChaseCamera {
   heightAt: (x: number, z: number) => number = () => -Infinity
   /** Reduced motion: no shake, and a gentler zoom. */
   calm = false
+  /** The driver's eye in body coordinates, or null to follow from behind. */
+  eye: THREE.Vector3 | null = null
+  /** How far the body leans over, radians. */
+  leaning = 0
+  /** 0..1 of extra rush, on top of what speed gives. */
+  kick = 0
+  /** Circling a parked car for the home page. */
+  orbit = false
+  private soft = new THREE.Quaternion()
+  private sway = new THREE.Vector3()
+  private look = 0
+  private turn = new THREE.Quaternion()
   private yaw = 0
   private distance = 5.6
   private y = 0
@@ -30,6 +42,9 @@ export class ChaseCamera {
   private target = new THREE.Vector3()
 
   snap(carPos: THREE.Vector3, yaw: number) {
+    this.soft.setFromAxisAngle(UP, yaw)
+    this.sway.set(0, 0, 0)
+    this.look = 0
     this.yaw = yaw
     this.y = carPos.y
     this.distance = 5.6
@@ -75,14 +90,6 @@ export class ChaseCamera {
     this.y = damp(this.y, carPos.y, 11, dt)
 
     const cam = this.camera
-    // Narrow (portrait) screens need more distance to keep the road visible.
-    const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
-    const { back, up } = v.cfg.camera
-    const d = (this.distance + back) * narrow
-    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + (2.1 + up - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
-    const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
-    if (cam.position.y < floor) cam.position.y = floor
-
     this.shake = damp(this.shake, 0, 6, dt)
     // Fixed sub-steps keep the spring stable on slow frames.
     for (let t = dt; t > 0; t -= 1 / 120) {
@@ -91,6 +98,17 @@ export class ChaseCamera {
       this.dip += this.dipSpeed * h
     }
     const buzz = clamp((speed - 14) / 28, 0, 1)
+    if (this.orbit) return this.circle(carPos, dt)
+    if (this.eye) return this.sit(this.eye, dt, carPos, carRot, v, offset, rush, this.calm ? 0 : this.shake * 0.05 + (roughness * clamp(speed / 25, 0, 1) * 0.35 + buzz * buzz * 0.0022 + this.kick * 0.003))
+    this.lens(0.3)
+    // Narrow (portrait) screens need more distance to keep the road visible.
+    const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
+    const { back, up } = v.cfg.camera
+    const d = (this.distance + back) * narrow
+    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + (2.1 + up - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
+    const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
+    if (cam.position.y < floor) cam.position.y = floor
+
     const jitter = this.calm ? 0 : this.shake * 0.16 + roughness * clamp(speed / 25, 0, 1) * 1.3 + buzz * buzz * 0.014
     cam.position.y += this.dip + Math.sin(this.time * 61) * jitter
     cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
@@ -98,14 +116,63 @@ export class ChaseCamera {
     this.target.set(carPos.x + Math.sin(this.yaw) * 5, this.y + 0.8, carPos.z + Math.cos(this.yaw) * 5)
     cam.lookAt(this.target)
     cam.rotateZ(this.roll)
-    const fov = 56 + this.slide * 7 + (this.calm ? 12 : 31) * rush
+    this.zoom(56 + this.slide * 7 + (this.calm ? 12 : 31) * rush + (this.calm ? 3 : 11) * this.kick, dt)
+  }
+
+  private zoom(fov: number, dt: number) {
+    const cam = this.camera
     if (Math.abs(fov - cam.fov) > 0.02) {
       cam.fov = damp(cam.fov, fov, 5, dt)
       cam.updateProjectionMatrix()
     }
   }
+
+  /** Things are closer inside a car than behind it. */
+  private lens(near: number) {
+    if (this.camera.near === near) return
+    this.camera.near = near
+    this.camera.updateProjectionMatrix()
+  }
+
+  /** In the driver's seat: the head follows the car a moment late, and looks where it is going. */
+  private sit(eye: THREE.Vector3, dt: number, carPos: THREE.Vector3, carRot: THREE.Quaternion, v: Vehicle, offset: number, rush: number, jitter: number) {
+    const cam = this.camera
+    this.lens(0.1)
+    this.soft.slerp(carRot, 1 - Math.exp(-(this.calm ? 40 : 22) * dt))
+    const side = clamp((v.yawRate * v.forwardSpeed) / 9.81, -1.2, 1.2)
+    const k = 1 - Math.exp(-6 * dt)
+    // Thrown back by the engine, forward by the brakes, outwards by corners.
+    this.sway.x += ((this.calm ? 0 : side * -0.028) - this.sway.x) * k
+    this.sway.z += ((this.calm ? 0 : clamp(-this.accel, -9, 12) * 0.0055 - this.kick * 0.035) - this.sway.z) * k
+    this.look = damp(this.look, clamp(offset * 0.75 + v.yawRate * 0.1, -0.7, 0.7), 5, dt)
+    cam.position.copy(eye).add(this.sway)
+    cam.position.y += clamp(this.dip, -0.3, 0.3) * 0.16 + Math.sin(this.time * 61) * jitter
+    cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
+    if (v.cfg.leans) cam.position.applyAxisAngle(AXIS_Z, this.leaning)
+    cam.position.applyQuaternion(carRot).add(carPos)
+    // Half of a lean reaches the horizon: the neck does the rest.
+    cam.quaternion.copy(this.soft)
+    cam.quaternion.multiply(this.turn.setFromAxisAngle(AXIS_Z, this.leaning * 0.32))
+    cam.quaternion.multiply(this.turn.setFromAxisAngle(UP, Math.PI + this.look))
+    cam.rotateX(-0.045)
+    const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
+    this.zoom((60 + (this.calm ? 8 : 24) * rush + (this.calm ? 2 : 10) * this.kick) * (1 + (narrow - 1) * 0.3), dt)
+  }
+
+  private circle(carPos: THREE.Vector3, dt: number) {
+    const cam = this.camera
+    this.lens(0.3)
+    const a = this.yaw + 2.55 + Math.sin(this.time * 0.13) * 0.75
+    const d = 5.9 * clamp(1.7 / cam.aspect, 1, 1.75)
+    cam.position.set(carPos.x - Math.sin(a) * d, this.y + 1.05, carPos.z - Math.cos(a) * d)
+    cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.6)
+    cam.lookAt(carPos.x, this.y + 0.1, carPos.z)
+    this.zoom(42, dt)
+  }
 }
 
+const UP = new THREE.Vector3(0, 1, 0)
+const AXIS_Z = new THREE.Vector3(0, 0, 1)
 export const wrap = (a: number) => {
   while (a > Math.PI) a -= Math.PI * 2
   while (a < -Math.PI) a += Math.PI * 2

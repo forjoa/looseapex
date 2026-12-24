@@ -109,7 +109,7 @@ export async function decodeTrace(text: string): Promise<Trace | null> {
     if (table > 60_000) return null
     const codes = Array.from({ length: table }, varint)
     const pairs = varint()
-    if (pairs > 60_000 || ticks > 60 * 600) return null
+    if (pairs > 60_000 || ticks > 60 * 900) return null
     const runs: number[] = []
     let total = 0
     for (let i = 0; i < pairs; i++) {

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
 import { buildCar, type CarModel } from './car-model.ts'
+import { buildCockpit, openUp, type Cockpit } from './cockpit.ts'
 
 /** The angle that balances a sideways acceleration, m/s^2. Left is positive. */
 export const leanFor = (most: number, sideways: number) => THREE.MathUtils.clamp(Math.atan(sideways / 9.81) * 1.15, -most, most)
@@ -44,10 +45,42 @@ export class CarView {
   private prev = new Snapshot()
   private next = new Snapshot()
   private cfg: CarConfig
+  private cockpit: Cockpit | null = null
+  private hands = 0
+  /** The body from outside, and opened up for the view from inside. */
+  private shells: [THREE.BufferGeometry, THREE.BufferGeometry] | null = null
 
   constructor(cfg: CarConfig) {
     this.cfg = cfg
     this.model = buildCar(cfg)
+  }
+
+  /** From the driver's seat: what they see of the car, or the car as others see it. */
+  set inside(on: boolean) {
+    const { shell } = this.model
+    if (on && !this.cockpit) {
+      this.model.body.add((this.cockpit = buildCockpit(this.cfg)).root)
+      this.shells = [shell.geometry, openUp(shell.geometry, this.cfg)]
+    }
+    if (this.shells) shell.geometry = this.shells[on ? 1 : 0]
+    if (this.cockpit) this.cockpit.root.visible = on
+    if (this.model.rider) this.model.rider.visible = !on
+  }
+  get eye() {
+    return this.cockpit?.eye ?? null
+  }
+  /** Lean of the body right now, radians. */
+  get leaning() {
+    return this.model.lean?.rotation.z ?? 0
+  }
+
+  /** The wheel in the driver's hands. boost: 0..1 of a tank. */
+  hold(dt: number, v: Vehicle, boost: number) {
+    if (!this.cockpit?.root.visible) return
+    // Fast bends need tiny angles: turn the wheel by what the car does as much as by what the tyres do.
+    const want = THREE.MathUtils.clamp(-v.wheels[0].steer * 4.5 - v.yawRate * 0.9, -2.4, 2.4)
+    this.hands += (want - this.hands) * (1 - Math.exp(-14 * dt))
+    this.cockpit.update(-this.hands, v.rpm / v.cfg.drivetrain.maxRpm, boost)
   }
 
   /** Call after every physics step. */

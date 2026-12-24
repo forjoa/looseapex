@@ -42,6 +42,8 @@ export interface StageConfig {
   wild?: WildConfig
   /** Present where the left side of the road is water. */
   sea?: SeaConfig
+  /** No route and no finish: a motorway made up as it goes, until the player hits something. */
+  endless?: boolean
   /** Present where trees line the road from start to finish. */
   woods?: WoodsConfig
 }

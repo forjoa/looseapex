@@ -4,15 +4,19 @@ export interface Settings {
   quality: QualityChoice
   ghost: boolean
   notes: boolean
+  music: boolean
+  /** First person or from behind, remembered apart for the highway and for the stages. */
+  inside: { highway: boolean; stages: boolean }
 }
 const KEY = 'looseapex:settings'
-const defaults: Settings = { volume: 0.8, quality: 'auto', ghost: true, notes: true }
+const defaults: Settings = { volume: 0.8, quality: 'auto', ghost: true, notes: true, music: true, inside: { highway: true, stages: false } }
 
 export function loadSettings(): Settings {
   try {
-    return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    return { ...defaults, ...s, inside: { ...defaults.inside, ...s.inside } }
   } catch {
-    return { ...defaults }
+    return structuredClone(defaults)
   }
 }
 export function saveSettings(s: Settings) {

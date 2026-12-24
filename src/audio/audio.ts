@@ -1,6 +1,7 @@
 import type { SurfaceId } from '../config/surfaces.ts'
 import { clamp, lerp } from '../sim/util.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
+import { Music } from './music.ts'
 
 /**
  * Everything is synthesised: no samples to download, and every sound can follow the
@@ -15,6 +16,9 @@ export class Audio {
   private volume = 1
   private nextPing = 0
   raining = false
+  /** null until the first gesture. */
+  music: Music | null = null
+  private rush: { gain: GainNode; filter: BiquadFilterNode } | null = null
 
   /** Safe to call on every gesture; only the first one builds the graph. */
   unlock() {
@@ -33,6 +37,7 @@ export class Audio {
 
     this.noise = this.makeNoise((_i, r) => r())
     this.buildEngine(ctx)
+    this.music = new Music(ctx, this.master, this.noise)
     const crackle = this.makeNoise((_i, r) => (Math.random() < 0.004 ? r() * 4 : r() * 0.05))
     // Packed snow creaks: dense soft grains instead of a hiss.
     let grain = 0
@@ -171,6 +176,70 @@ export class Audio {
     const air = clamp(speed / 36, 0, 1.2)
     to(t.wind.gain.gain, air * air * 0.5)
     to(t.wind.filter.frequency, 320 + air * 950 + Math.sin(now * 1.7) * 60 * air)
+  }
+
+  /** Boost: the roar of it. Call once per frame on the highway. */
+  boost(on: boolean) {
+    if (!this.ctx) return
+    this.rush ??= this.noiseLayer('bandpass', 420, 0.8)
+    const t = this.ctx.currentTime
+    this.rush.gain.gain.setTargetAtTime(on ? 0.5 : 0, t, on ? 0.05 : 0.12)
+    this.rush.filter.frequency.setTargetAtTime(on ? 1500 : 380, t, 0.25)
+  }
+
+  /** Passing someone: a chime that climbs with the chain. */
+  chime(step: number, bright: boolean) {
+    const scale = [0, 3, 5, 7, 10]
+    const n = Math.min(step, 14)
+    const f = 440 * 2 ** ((scale[n % 5] + 12 * Math.floor(n / 5)) / 12)
+    this.beep(f, 0.16, 0, 0.16)
+    if (bright) this.beep(f * 1.5, 0.24, 0.05, 0.15)
+  }
+
+  /** The driver who was shaved has an opinion. */
+  horn(side: number) {
+    const { ctx } = this
+    if (!ctx) return
+    const t = ctx.currentTime + 0.05
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.12, t + 0.03)
+    g.gain.setValueAtTime(0.1, t + 0.2)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7)
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = -side * 0.7
+    g.connect(pan).connect(this.master)
+    for (const f of [415, 523]) {
+      const o = ctx.createOscillator()
+      o.type = 'square'
+      o.frequency.setValueAtTime(f, t)
+      o.frequency.exponentialRampToValueAtTime(f * 0.8, t + 0.5)
+      o.connect(g)
+      o.start(t)
+      o.stop(t + 0.72)
+    }
+  }
+
+  /** Metal, glass, and a long low end. */
+  crash() {
+    const { ctx } = this
+    if (!ctx) return
+    this.thump(1, true)
+    this.thump(1)
+    const t = ctx.currentTime
+    for (const [freq, length, level] of [[900, 0.5, 1], [4200, 0.9, 0.35], [130, 1.3, 1]] as const) {
+      const src = ctx.createBufferSource()
+      src.buffer = this.noise
+      const f = ctx.createBiquadFilter()
+      f.type = freq > 4000 ? 'highpass' : 'lowpass'
+      f.frequency.value = freq
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(level, t)
+      g.gain.exponentialRampToValueAtTime(0.001, t + length)
+      src.connect(f).connect(g).connect(this.master)
+      src.start(t, Math.random() * 0.5)
+      src.stop(t + length)
+    }
   }
 
   /** Something beside the road going by. side: 1 left, -1 right; near: 0..1. */

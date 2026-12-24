@@ -1,0 +1,177 @@
+import { kinds, LANES, laneAt, traffic as T, type Kind } from '../config/highway.ts'
+import { STEP } from './simulation.ts'
+import { approach, clamp, lerp, rng } from './util.ts'
+
+export interface Car {
+  id: number
+  kind: Kind
+  width: number
+  length: number
+  s: number
+  lateral: number
+  speed: number
+  cruise: number
+  lane: number
+  /** Lane it is indicating for or moving to; the same as `lane` when it is content. */
+  to: number
+  /** Seconds of indicator left before it moves. */
+  warning: number
+  braking: boolean
+  /** Picks a colour. */
+  tone: number
+  /** Smallest gap so far while side by side with the player, and on which side of the player it was. */
+  gap: number
+  side: number
+  passed: boolean
+  /** Spin after being hit, rad/s. */
+  spin: number
+  yaw: number
+}
+
+/** Everyone else on the road. Lives in road coordinates: metres along and metres to the left. */
+export class Traffic {
+  cars: Car[] = []
+  private random = rng(1)
+  private seed = 1
+  private ids = 0
+  private gaps: number[] = []
+
+  reset(seed: number, from: number) {
+    this.seed = seed >>> 0
+    this.random = rng(this.seed)
+    this.ids = 0
+    this.cars = []
+    this.gaps = Array.from({ length: LANES }, () => 90 + this.random() * 90)
+    this.fill(from, from)
+  }
+
+  /** Every change of the player's mind changes what the others do next: no two runs are alike. */
+  stir(code: number, clock: number) {
+    this.seed = Math.imul(this.seed ^ code ^ Math.imul(clock, 0x9e3779b1), 0x85ebca6b) >>> 0
+    this.random = rng(this.seed)
+  }
+
+  static hardness = (s: number) => clamp(s / T.worst, 0, 1)
+
+  private fill(s: number, start: number) {
+    const hard = Traffic.hardness(s)
+    for (let lane = 0; lane < LANES; lane++) {
+      for (let guard = 0; guard < 30; guard++) {
+        let last = start
+        for (const c of this.cars) if ((c.lane === lane || c.to === lane) && c.s + c.length / 2 > last) last = c.s + c.length / 2
+        const at = last + this.gaps[lane]
+        if (at > s + T.ahead) break
+        // Newcomers appear at the far end, never in the middle of the view.
+        this.spawn(lane, this.cars.length < 8 || start === s ? at : Math.max(at, s + T.ahead - 30))
+        this.gaps[lane] = lerp(T.spacing[0], T.spacing[1], hard) * (0.35 + this.random() * 1.3)
+      }
+    }
+  }
+
+  private spawn(lane: number, s: number) {
+    const r = this.random
+    let roll = r() * 100
+    let kind: Kind = 'sedan'
+    for (const [k, { share }] of Object.entries(kinds)) {
+      kind = k as Kind
+      if ((roll -= share) < 0) break
+    }
+    // Long ones keep right, and nobody buys a sports car for the slow lane.
+    if (lane < 2 && (kind === 'lorry' || kind === 'bus')) kind = 'suv'
+    if (lane === 3 && kind === 'sports') kind = 'hatch'
+    const { width, length } = kinds[kind]
+    // Never a wall: with three lanes taken at one spot, the fourth car stands back.
+    let at = s + length / 2
+    for (let i = 0; i < 4 && new Set(this.cars.filter((c) => Math.abs(c.s - at) < 16).map((c) => c.lane)).size >= LANES - 1; i++) at += 18
+    const cruise = T.speeds[lane] * (0.94 + r() * 0.12) * (kind === 'lorry' ? 0.95 : kind === 'sports' ? 1.08 : 1)
+    this.cars.push({
+      id: ++this.ids, kind, width, length, s: at, lateral: laneAt(lane) + (r() - 0.5) * 0.5, speed: cruise, cruise, lane, to: lane, warning: 0,
+      braking: false, tone: r(), gap: 9, side: 0, passed: false, spin: 0, yaw: 0,
+    })
+  }
+
+  /** player: where they are, how fast, how long. */
+  step(player: { s: number; lateral: number; speed: number; length: number; width: number }) {
+    const { cars } = this
+    const hard = Traffic.hardness(player.s)
+    const restless = lerp(T.restless[0], T.restless[1], hard) * STEP
+    for (const c of cars) {
+      if (c.spin !== 0) {
+        c.speed = Math.max(0, c.speed - 9 * STEP)
+        c.yaw += c.spin * STEP
+        c.spin *= 0.985
+        c.s += c.speed * STEP
+        c.braking = true
+        continue
+      }
+      // Whoever is in front, in this lane or the one it is moving to.
+      let room = 1e9
+      let ahead = 0
+      for (const o of cars) {
+        if (o === c || o.s <= c.s || Math.abs(o.lateral - c.lateral) > (o.width + c.width) / 2 + 0.3) continue
+        const gap = o.s - c.s - (o.length + c.length) / 2
+        if (gap < room) [room, ahead] = [gap, o.speed]
+      }
+      if (player.s > c.s && Math.abs(player.lateral - c.lateral) < (player.width + c.width) / 2) {
+        const gap = player.s - c.s - (player.length + c.length) / 2
+        if (gap < room) [room, ahead] = [gap, player.speed]
+      }
+      let wanted = room < 90 ? Math.min(c.cruise, Math.max(0, ahead + (room - 11) * 0.45)) : c.cruise
+      // The last to arrive hangs back: four abreast would be a wall.
+      if (this.abreast(c, -3, 24) >= LANES - 1) wanted = Math.min(wanted, c.speed - 5)
+      const before = c.speed
+      c.speed = approach(c.speed, wanted, (wanted < c.speed ? 8 : 2.2) * STEP)
+      c.braking = c.speed < before - 0.02
+      c.s += c.speed * STEP
+
+      if (c.to !== c.lane) {
+        if (c.warning > 0) {
+          c.warning -= STEP
+          if (c.warning <= 0 && !this.free(c, c.to, player)) c.to = c.lane
+        } else {
+          const goal = laneAt(c.to)
+          c.lateral = approach(c.lateral, goal, T.sidle * STEP)
+          c.yaw = clamp((goal - c.lateral) * 0.06, -0.055, 0.055)
+          if (c.lateral === goal) {
+            c.lane = c.to
+            c.yaw = 0
+          }
+        }
+        continue
+      }
+      const near = c.s - player.s
+      if (near < 60 || near > 420 || this.random() > restless * (room < 45 ? 5 : 1)) continue
+      const to = c.lane + (this.random() < 0.5 ? 1 : -1)
+      if (to < 0 || to >= LANES || (to < 2 && (c.kind === 'lorry' || c.kind === 'bus')) || !this.free(c, to, player)) continue
+      c.to = to
+      c.warning = T.warning
+    }
+    this.cars = cars.filter((c) => c.s > player.s - T.behind - c.length)
+    this.fill(player.s, player.s)
+  }
+
+  /** How many other lanes have someone (or someone on the way) between these distances ahead of a car. */
+  private abreast(c: Car, from: number, to: number) {
+    let lanes = 0
+    for (const o of this.cars) {
+      const away = o.s - c.s
+      if (o === c || away < from || away > to || (away <= 0 && o.id < c.id)) continue
+      if (o.lane !== c.lane) lanes |= 1 << o.lane
+      if (o.to !== c.lane) lanes |= 1 << o.to
+    }
+    let n = 0
+    for (; lanes; lanes &= lanes - 1) n++
+    return n
+  }
+
+  /** Nobody there, and no player about to arrive. */
+  private free(c: Car, lane: number, player: { s: number; lateral: number; speed: number }) {
+    const middle = laneAt(lane)
+    for (const o of this.cars) if (o !== c && (o.lane === lane || o.to === lane) && Math.abs(o.s - c.s) < (o.length + c.length) / 2 + 9) return false
+    let taken = (1 << c.lane) | (1 << lane)
+    for (const o of this.cars) if (o !== c && Math.abs(o.s - c.s) < 26) taken |= (1 << o.lane) | (1 << o.to)
+    if (taken === (1 << LANES) - 1) return false
+    const away = c.s - player.s
+    return Math.abs(player.lateral - middle) > 3 || away < -20 || away > Math.max(14, (player.speed - c.speed) * 1.25)
+  }
+}

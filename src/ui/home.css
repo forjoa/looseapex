@@ -1,0 +1,126 @@
+/* The front page. The car stands on the right, or on top where the screen is narrow. */
+.home { position: absolute; inset: 0; display: grid; gap: 14px 28px; pointer-events: auto; touch-action: pan-y; overflow-y: auto; user-select: none;
+  grid-template: 'head head' auto 'cards garage' 1fr / minmax(0, 58fr) minmax(0, 42fr);
+  padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  background: linear-gradient(90deg, rgb(28 22 38 / 0.86) 0, rgb(28 22 38 / 0.66) 52%, transparent 74%); }
+.home header { grid-area: head; }
+.home h1 { font: italic 900 clamp(34px, 5vw, 60px)/1 system-ui, sans-serif; letter-spacing: -0.045em; }
+.home header p { margin-top: 6px; font-size: 17px; font-weight: 500; }
+.home button { font: inherit; color: var(--paper); border: 0; cursor: pointer; }
+.cards { grid-area: cards; display: grid; gap: 10px; grid-template: 1.55fr 1fr 1fr / repeat(3, minmax(0, 1fr)); min-height: 0; max-height: 620px; }
+.cards button { position: relative; display: grid; align-content: end; justify-items: start; padding: 12px 14px; border-radius: 16px; background: #3a3244 center / cover; text-align: left; overflow: hidden; min-height: 74px; }
+.cards button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(22 16 30 / 0.86)); }
+.cards button > * { position: relative; }
+.cards button:first-child { grid-column: 1 / -1; background-position: center 58%; }
+.cards b { font: italic 900 21px/1.1 system-ui, sans-serif; letter-spacing: -0.03em; }
+.cards span { font-size: 14px; font-weight: 500; }
+.cards em { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 8px; background: rgb(22 16 30 / 0.72); font: 700 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.cards em:empty { display: none; }
+.cards button:first-child b { font-size: clamp(28px, 3.6vw, 44px); }
+.cards button:first-child span { font-size: 17px; }
+.cards button[aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--paint); }
+.cards button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; top: 0; width: 34px; height: 34px; background: linear-gradient(135deg, var(--paint) 50%, transparent 51%); }
+.garage { grid-area: garage; align-self: end; display: grid; gap: 12px; }
+.car { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; text-align: center; }
+.car b { display: block; font: italic 900 30px/1.1 system-ui, sans-serif; letter-spacing: -0.035em; }
+.car span { font-weight: 500; }
+.car button { height: 52px; padding: 13px; border-radius: 14px; background: rgb(28 22 38 / 0.62); }
+.car button:hover { background: rgb(28 22 38 / 0.85); }
+.car svg { display: block; width: 26px; height: 26px; }
+.choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.home .picker button { min-width: 0; min-height: 42px; background: none; border-radius: 10px; }
+.home .picker button[aria-pressed='true'] { background: var(--paper); }
+.home .play { min-height: 66px; border-radius: 18px; background: var(--paint); color: #1d0d05; font: italic 900 30px/1 system-ui, sans-serif; letter-spacing: -0.02em; text-shadow: none; }
+.home .play:hover { background: #ff7546; }
+.home .play:active { transform: scale(0.98); }
+
+@media (orientation: landscape) { .garage { padding-top: 26px; background: linear-gradient(transparent, rgb(28 22 38 / 0.55) 34%); border-radius: 18px; } }
+body.home-open :is(.strip, .score, .clock, .speed, .intro, .hints, .touch, .arcade, .note-call, .count, .buttons [data-act='camera'], .buttons [data-act='board']) { display: none !important; }
+body.home-open .buttons { z-index: 1; }
+body.home-open .settings [data-act='home'] { display: none; }
+/* Up to a small laptop there is less height than the cards would like. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .home { gap: 8px 16px; padding-block: 10px; }
+  .home h1 { font-size: 26px; } .home header p { display: none; }
+  .cards { gap: 7px; } .cards button { padding: 7px 10px; min-height: 0; border-radius: 12px; }
+  .cards b { font-size: 17px; } .cards button:first-child b { font-size: 24px; } .cards button:first-child span { font-size: 14px; }
+  .cards button:not(:first-child) span { display: none; }
+  .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
+  .garage { gap: 7px; } .car { grid-template-columns: 44px 1fr 44px; } .car button { height: 44px; padding: 9px; } .car b { font-size: 20px; } .car span { font-size: 13px; }
+  .home .picker button { min-height: 36px; padding: 0 9px; font-size: 13px; } .choices { gap: 5px; }
+  .home .play { min-height: 50px; font-size: 24px; }
+}
+@media (orientation: portrait) {
+  .home { grid-template: 'head' auto 'view' minmax(90px, 1fr) 'garage' auto 'cards' auto / minmax(0, 1fr); gap: 10px; padding-inline: 16px; padding-block: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
+    background: linear-gradient(rgb(28 22 38 / 0.6), transparent 16%, transparent 30%, rgb(28 22 38 / 0.82) 52%); }
+  .home h1 { font-size: 34px; } .home header p { font-size: 14px; margin-top: 2px; }
+  .garage { display: contents; }
+  .car { grid-row: 3; } .cards { grid-row: 4; } .choices { grid-row: 5; } .home .play { grid-row: 6; min-height: 60px; }
+  .home { grid-template: auto minmax(96px, 1fr) auto auto auto auto / minmax(0, 1fr); }
+  .home header { grid-area: 1 / 1; } .cards { grid-area: 4 / 1; }
+  .car b { font-size: 24px; } .car span { font-size: 14px; }
+  .cards { gap: 7px; grid-template: 96px 76px 76px / repeat(3, minmax(0, 1fr)); }
+  .cards button { padding: 8px 10px; min-height: 0; } .cards button:not(:first-child) span { display: none; } .cards b { font-size: 18px; } .cards button:first-child span { font-size: 15px; }
+  .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
+  .home .picker button { min-height: 40px; padding: 0 10px; font-size: 14px; }
+}
+@media (orientation: portrait) and (max-width: 420px) { .choices { gap: 6px; } .home .picker { padding: 3px; } .home .picker button { padding: 0 8px; font-size: 13px; } }
+@media (orientation: portrait) and (max-height: 700px) { .cards { grid-template-rows: 74px 58px 58px; } }
+@media (orientation: portrait) and (min-width: 700px) { .cards { grid-template-rows: 170px 120px 120px; } .cards button:not(:first-child) span { display: block; } }
+
+.result .row [data-act='home'] { grid-column: 1 / -1; margin-top: 0; }
+@media (max-height: 460px) { .result .row { grid-template-columns: 5fr 4fr 2fr; } .result .row [data-act='home'] { grid-column: auto; margin-top: 8px; } }
+/* In a run: a way back to the menu, and one row of buttons that fits a phone. */
+.menu { margin-top: 18px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; color: var(--paper); background: rgb(35 31 43 / 0.62); font: 700 17px system-ui, sans-serif; pointer-events: auto; cursor: pointer; }
+.menu:hover { background: rgb(35 31 43 / 0.85); }
+.menu kbd { font: inherit; opacity: 0.7; margin-left: 5px; }
+body:not([data-phase='waiting']) .menu { pointer-events: none; }
+body:is([data-phase='racing'], [data-phase='countdown']) .buttons [data-act='board'] { display: none; }
+body[data-phase='waiting'] .buttons :is([data-act='respawn'], [data-act='restart']) { display: none; }
+.highway .buttons [data-act='respawn'], .highway .note-call { display: none; }
+
+/* People tap the middle to start: keep the middle free. */
+body[data-device='touch'] .menu { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; }
+@media (orientation: portrait) { body[data-device='touch'] .menu { left: var(--edge); transform: none; } }
+
+/* The highway's own words. */
+.arcade { display: none; }
+.highway .arcade { display: block; }
+.pops p { position: absolute; top: 45%; left: 50%; display: grid; font-style: italic; font-weight: 900; letter-spacing: -0.03em; line-height: 1; opacity: 0; will-change: transform, opacity; }
+.pops b { font-size: clamp(24px, 4vw, 40px); }
+.pops span { font-size: clamp(14px, 1.8vw, 19px); }
+.pops .right { margin-left: clamp(80px, 17vw, 270px); }
+.pops .left { margin-left: calc(-1 * clamp(150px, 26vw, 400px)); }
+.pops .razor { color: #ffd75e; } .pops .threaded { color: #6fe6ff; }
+.pops .on { animation: pop 0.85s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
+@keyframes pop { from { opacity: 0; transform: scale(0.6); } 14% { opacity: 1; transform: scale(1.16); } 28% { transform: scale(1); } 65% { opacity: 1; } to { opacity: 0; transform: translateY(-46px); } }
+.tank { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); width: min(36vw, 340px); transform: translateX(-50%); text-align: center; font-weight: 800; font-size: 14px; }
+.tank div { height: 11px; margin-top: 4px; border-radius: 6px; background: rgb(35 31 43 / 0.55); overflow: hidden; }
+.tank i { display: block; height: 100%; background: #58d6ff; transform-origin: left; }
+.tank[data-state='full'] i { background: #9df0c0; } .tank[data-state='on'] i { background: #ffd75e; }
+.feats { position: absolute; left: var(--edge); top: calc(max(10px, env(safe-area-inset-top)) + 76px); margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 14px; transition: opacity 0.6s; }
+.feats li::before, .done li::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border: 2px solid currentColor; border-radius: 3px; }
+.hints-off .feats { opacity: 0.75; }
+.highway .message { top: 21%; }
+.highway.crashed :is(.speed, .tank, .feats) { opacity: 0; }
+body[data-phase='waiting'] :is(.tank, .pops), body[data-phase='finished'] :is(.feats, .hints) { display: none; }
+.medal { margin-top: 12px; font-weight: 700; } .medal b { font: italic 900 24px/1.1 system-ui, sans-serif; color: #c9c4cf; }
+.medal[data-medal='bronze'] b { color: #e59a62; } .medal[data-medal='silver'] b { color: #d9e2ec; } .medal[data-medal='gold'] b { color: #ffd75e; } .medal[data-medal='legend'] b { color: #6fe6ff; }
+.medal div { height: 10px; margin: 6px 0 4px; border-radius: 5px; background: rgb(255 246 230 / 0.16); overflow: hidden; } .medal i { display: block; height: 100%; background: var(--paint); }
+.medal span { font-size: 14px; font-weight: 500; }
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; } .numbers dt { font: italic 900 20px/1.1 system-ui, sans-serif; } .numbers dd { margin: 2px 0 0; font-size: 12px; font-weight: 500; }
+.done { list-style: none; margin: 12px 0 0; padding: 0; text-align: left; font-size: 15px; font-weight: 500; display: grid; gap: 3px; } .done .met { color: var(--good); font-weight: 700; } .done .met::before { background: var(--good); border-color: var(--good); }
+@media (max-height: 460px) {
+  .panel.result .main { margin-top: 10px; min-height: 44px; }
+  .highway .panel.result .big { font-size: 38px; } .highway .numbers { display: none; } .highway .medal { margin-top: 4px; } .highway .done { grid-template-columns: 1fr 1fr; margin-top: 6px; font-size: 13px; }
+}
+body[data-device='touch'].highway .pads { grid-template: 'gas' 1fr 'brake' 62px / 128px; height: 214px; }
+body[data-device='touch'].highway .pad.drift { display: none; }
+body[data-device='touch'].highway .tank { width: 30vw; }
+@media (orientation: portrait) {
+  body[data-device='touch'].highway .tank { bottom: 250px; width: 46vw; }
+  .highway .feats { top: calc(max(10px, env(safe-area-inset-top)) + 128px); }
+  body[data-device='touch'].highway .hints { top: calc(max(10px, env(safe-area-inset-top)) + 210px); }
+  .highway .message { top: 33%; }
+}
+@media (prefers-reduced-motion: reduce) { .pops .on { animation: fade 0.85s both; } }

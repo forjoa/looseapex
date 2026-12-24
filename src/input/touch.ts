@@ -91,6 +91,9 @@ export class TouchInput {
     for (const el of this.root.querySelectorAll<HTMLElement>('[data-pad]')) el.classList.toggle('on', on.has(el.dataset.pad!))
   }
 
+  /** On the highway the gas looks after itself and the big pad is the boost. */
+  boosts = false
+
   release() {
     this.pads.clear()
     this.steerId = -1
@@ -105,6 +108,7 @@ export class TouchInput {
 
   read(): Controls {
     const on = new Set(this.pads.values())
+    if (this.boosts) return { steer: this.steer, throttle: on.has('brake') ? 0 : 1, brake: on.has('brake') ? 1 : 0, handbrake: on.has('gas') || on.has('drift'), digital: false }
     return {
       steer: this.steer,
       throttle: on.has('gas') || on.has('drift') ? 1 : 0,

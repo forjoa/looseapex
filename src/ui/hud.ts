@@ -1,10 +1,9 @@
 import { scoring } from '../config/arena.ts'
-import type { Race, RaceEvent } from '../sim/race.ts'
+import { rush } from '../config/highway.ts'
+import type { RaceEvent, RacePhase } from '../sim/race.ts'
+import type { Run } from '../sim/run.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
-import { cars } from '../config/cars.ts'
 import type { Standings } from '../board.ts'
-import { weathers, type Weather } from '../config/weather.ts'
-import type { Place } from '../route.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
 export type Device = 'keyboard' | 'gamepad' | 'touch'
@@ -26,8 +25,8 @@ const hints: Record<Device, [string, string][]> = {
     ['W A S D / arrows', 'drive'],
     ['space', 'handbrake'],
     ['C', `last checkpoint`],
+    ['F', 'first person or behind'],
     ['R', 'restart'],
-    ['L', 'leaderboard'],
   ],
   gamepad: [
     ['stick', 'steer'],
@@ -39,6 +38,24 @@ const hints: Record<Device, [string, string][]> = {
   touch: [
     ['left thumb', 'slide to steer'],
     ['right thumb', 'gas, brake, drift'],
+  ],
+}
+const highwayHints: Record<Device, [string, string][]> = {
+  keyboard: [
+    ['W A S D / arrows', 'drive'],
+    ['space', 'boost'],
+    ['F', 'first person or behind'],
+    ['R', 'restart'],
+  ],
+  gamepad: [
+    ['stick', 'steer'],
+    ['RT / LT', 'gas / brake'],
+    ['A', 'boost'],
+    ['menu', 'restart'],
+  ],
+  touch: [
+    ['left thumb', 'slide to steer'],
+    ['right thumb', 'boost, brake'],
   ],
 }
 const callToAction: Record<Device, string> = {
@@ -70,20 +87,14 @@ export interface StageInfo {
   title: string
   /** Heading of the leaderboard. */
   board: string
-  /** null on a day that has passed: none of the three buttons is where you are. */
-  place: Place | null
-  car: string
-  /** null where there is nothing to choose. */
-  weather: Weather | null
 }
 
 export interface HudActions {
   restart(): void
   respawn(): void
   toggleSettings(): void
-  switchStage(to?: Place): void
-  switchCar(to?: string): void
-  switchWeather(to?: Weather): void
+  home(): void
+  camera(): void
   share(): void
   toggleBoard(): void
   post(name: string): void
@@ -92,41 +103,36 @@ export interface HudActions {
   change(s: Settings): void
 }
 
-const placeNames: Record<Place, string> = { pass: 'Pass', daily: 'Today', coast: 'Coast', forest: 'Forest', mesa: 'Mesa', bowl: 'Bowl' }
-/** Where to drive and in what. Stands on the start screen and on the result. */
-const pickers = (weather: boolean) => `
-  <div class="pickers">
-    <div class="picker" role="group" aria-label="Stage">${Object.entries(placeNames).map(([id, name]) => `<button data-act="switch" data-to="${id}">${name}</button>`).join('')}<kbd data-key="stage"></kbd></div>
-    <div class="picker" role="group" aria-label="Car">${Object.values(cars).map((c) => `<button data-act="car" data-to="${c.id}">${c.name.replace('the ', '').replace(/^./, (l) => l.toUpperCase())}</button>`).join('')}<kbd data-key="car"></kbd></div>
-    ${weather ? `<div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-act="weather" data-to="${w}">${w.replace(/^./, (l) => l.toUpperCase())}</button>`).join('')}<kbd data-key="weather"></kbd></div>` : ''}
-  </div>`
-
 /** Plain DOM. Text nodes are only touched when their value changes. */
 export class Hud {
   readonly root = document.querySelector<HTMLElement>('#ui')!
   private el: Record<string, HTMLElement> = {}
   private shown = new Map<HTMLElement, string>()
   private messageTimer = 0
-  private race: Race
+  private race: Run
   private notes: Note[]
   private calling = ''
   private settings: Settings
 
-  constructor(race: Race, settings: Settings, stage: StageInfo, actions: HudActions) {
+  constructor(race: Run, settings: Settings, stage: StageInfo, actions: HudActions) {
     this.race = race
     this.settings = settings
-    this.notes = race.drift || race.terrain.wild ? [] : paceNotes(race.terrain.road)
-    document.body.classList.toggle('arena', !!race.drift)
-    const { road, gates } = { road: race.terrain.road, gates: race.gates }
+    this.notes = race.drift || !race.terrain || race.terrain.wild ? [] : paceNotes(race.terrain.road)
+    document.body.classList.toggle('arena', !!race.drift || !race.terrain)
+    document.body.classList.toggle('highway', !race.terrain)
+    let [bands, ticks] = ['', '']
+    if (race.terrain) {
+    const { road } = race.terrain
+    const { gates } = race
     const span = gates[gates.length - 1] - gates[0]
     const pct = (i: number) => `${(((i - gates[0]) / span) * 100).toFixed(2)}%`
-    let bands = ''
     for (let i = gates[0], from = i; !race.drift && i <= gates[gates.length - 1]; i++)
       if (road.surface[i] !== road.surface[i + 1] || i === gates[gates.length - 1]) {
         bands += `<b class="${road.surface[i]}" style="left:${pct(from)};width:${(((i - from + 1) / span) * 100).toFixed(2)}%"></b>`
         from = i + 1
       }
-    const ticks = gates.slice(1, -1).map((g) => `<u style="left:${pct(g)}"></u>`).join('')
+    ticks = gates.slice(1, -1).map((g) => `<u style="left:${pct(g)}"></u>`).join('')
+    }
 
     this.root.innerHTML = `
       <div class="strip" aria-hidden="true">${bands}${ticks}<i class="mark ghost" data-el="ghostMark"></i><i class="mark" data-el="mark"></i></div>
@@ -136,6 +142,7 @@ export class Hud {
         <button data-act="respawn" title="Back to last checkpoint (C)">${icon('M5 4v16M5 5h12l-3 4 3 4H5')}<span class="sr">Back to last checkpoint</span></button>
         <button data-act="restart" title="Restart (R)">${icon('M4 12a8 8 0 1 0 3-6.2M4 4v5h5')}<span class="sr">Restart</span></button>
         <button data-act="board" title="Leaderboard (L)">${icon('M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M3 20h18')}<span class="sr">Leaderboard</span></button>
+        <button data-act="camera" title="First person or from behind (F)">${icon('M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12M12 9.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 0 0 0-5.6')}<span class="sr">Change view</span></button>
         <button data-act="settings" title="Settings (Esc)">${icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5')}<span class="sr">Settings</span></button>
       </div>
       <div class="note-call" data-el="call" aria-hidden="true"></div>
@@ -145,19 +152,20 @@ export class Hud {
       <div class="intro" data-el="intro">
         <p class="where" data-el="where"></p>
         <p class="cta" data-el="cta"></p>
-        ${pickers(!!stage.weather)}
+        <button class="menu" data-act="home">Menu <kbd data-el="menuKey"></kbd></button>
       </div>
       <dl class="hints" data-el="hints"></dl>
       <section class="panel result" data-el="result" hidden>
         <p class="tag" data-el="resultTag"></p>
         <p class="big" data-el="resultTime"></p>
         <p class="sub" data-el="resultSub"></p>
+        <div data-el="extra"></div>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
         <div class="row">
           <button class="second" data-act="share" data-el="share">Challenge a friend</button>
           <button class="second" data-act="board" data-el="toBoard">Leaderboard</button>
+          <button class="second" data-act="home">Menu</button>
         </div>
-        ${pickers(!!stage.weather)}
         <label class="link" data-el="link" hidden>Copy this link <input readonly data-el="linkText" /></label>
       </section>
       <section class="panel board" data-el="board" hidden>
@@ -179,6 +187,8 @@ export class Hud {
         </label>
         <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
         <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
+        <label>Music on the highway <input type="checkbox" data-set="music" ${settings.music ? 'checked' : ''} /></label>
+        <button class="second" data-act="home">Main menu</button>
         <button class="second" data-act="leave" data-el="leave" hidden>Remove my runs from the boards</button>
         <button class="main" data-act="settings">Back to driving</button>
       </section>`
@@ -191,9 +201,8 @@ export class Hud {
       act.blur()
       if (act.dataset.act === 'restart') actions.restart()
       if (act.dataset.act === 'respawn') actions.respawn()
-      if (act.dataset.act === 'switch') actions.switchStage(act.dataset.to as Place)
-      if (act.dataset.act === 'car') actions.switchCar(act.dataset.to)
-      if (act.dataset.act === 'weather') actions.switchWeather(act.dataset.to as Weather)
+      if (act.dataset.act === 'home') actions.home()
+      if (act.dataset.act === 'camera') actions.camera()
       if (act.dataset.act === 'share') actions.share()
       if (act.dataset.act === 'board') actions.toggleBoard()
       if (act.dataset.act === 'race') actions.race(act.dataset.to!)
@@ -213,6 +222,7 @@ export class Hud {
       if (t.dataset.set === 'quality') settings.quality = t.value as QualityChoice
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
       if (t.dataset.set === 'notes') settings.notes = t.checked
+      if (t.dataset.set === 'music') settings.music = t.checked
       actions.change(settings)
     })
     this.setDevice(matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard')
@@ -222,8 +232,6 @@ export class Hud {
 
   setStage(stage: StageInfo) {
     this.text('where', stage.title)
-    for (const b of this.root.querySelectorAll<HTMLElement>('.picker button'))
-      b.setAttribute('aria-pressed', String(b.dataset.to === stage.place || b.dataset.to === stage.car || b.dataset.to === stage.weather))
   }
 
   private text(name: string, value: string) {
@@ -236,11 +244,12 @@ export class Hud {
   setDevice(d: Device) {
     if (document.body.dataset.device === d) return
     document.body.dataset.device = d
-    this.el.hints.innerHTML = hints[d].map(([k, v]) => `<div><dt>${k}</dt><dd>${this.race.drift ? v.replace('last checkpoint', 'back to the start') : v}</dd></div>`).join('')
+    const drift = this.race.drift
+    const list = this.race.terrain ? hints[d].map(([k, v]) => [k, drift ? v.replace('last checkpoint', 'back to the start') : v]) : highwayHints[d]
+    this.el.hints.innerHTML = list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
     this.text('againKey', d === 'keyboard' ? 'R' : d === 'gamepad' ? 'menu' : '')
-    const keys: Record<string, string> = d === 'keyboard' ? { stage: 'T', car: 'V', weather: 'B' } : d === 'gamepad' ? { stage: 'X', car: 'LB', weather: '↑' } : {}
-    for (const k of this.root.querySelectorAll<HTMLElement>('[data-key]')) k.textContent = keys[k.dataset.key!] ?? ''
+    this.text('menuKey', d === 'keyboard' ? 'M' : d === 'gamepad' ? 'X' : '')
   }
 
   refreshBest() {
@@ -271,13 +280,13 @@ export class Hud {
     else this.message(formatDelta(delta), delta <= 0 ? 'good' : 'bad')
   }
 
-  setPhase(phase: Race['phase']) {
+  setPhase(phase: RacePhase) {
     document.body.dataset.phase = phase
     if (phase !== 'finished') this.el.result.hidden = true
     if (phase === 'countdown') this.el.board.hidden = true
   }
 
-  finish({ ticks, score, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[]) {
+  finish({ ticks, score, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[], more = '') {
     const won = rival !== null && (score === undefined ? rival < 0 : rival > 0)
     const difference = score === undefined ? formatDelta : formatPoints
     this.text('resultTag', won ? 'challenge won' : best ? (delta === null ? 'first time on the board' : 'new best') : 'finished')
@@ -287,7 +296,8 @@ export class Hud {
     if (delta !== null) parts.push(`${difference(delta)} on your ${best ? 'old best' : 'best'}`)
     if (penalties && score === undefined) parts.push(`includes ${penalties * 5} s of penalties`)
     parts.push(...extra)
-    if (!parts.length) parts.push('your ghost will be waiting')
+    if (!parts.length && this.race.terrain) parts.push('your ghost will be waiting')
+    this.el.extra.innerHTML = more
     this.text('resultSub', parts.join(', '))
     this.el.resultTime.dataset.tone = best || won ? 'good' : ''
     this.text('share', 'Challenge a friend')
@@ -355,6 +365,7 @@ export class Hud {
   /** The co-driver. Redrawn only when there is something new to say. */
   private call() {
     const { race } = this
+    if (!race.terrain) return
     const now = this.settings.notes && race.phase === 'racing' ? currentNotes(this.notes, race.roadIndex, race.vehicle.forwardSpeed) : []
     const key = now.map((n) => n.from).join()
     if (key === this.calling) return
@@ -370,7 +381,7 @@ export class Hud {
     const now = performance.now()
     if (race.phase === 'racing' && now - this.shownAt < 30) return
     this.shownAt = now
-    this.text('time', formatTime(race.drift ? Math.max(0, race.limit - race.clock) : race.clock))
+    this.text('time', race.terrain ? formatTime(race.drift ? Math.max(0, race.limit - race.clock) : race.clock) : `${(race.distance / 1000).toFixed(race.distance < 10_000 ? 2 : 1)} km`)
     const v = race.vehicle
     this.text('speed', String(Math.round(Math.hypot(v.forwardSpeed, v.sideSpeed) * 3.6)))
     this.text('gear', v.forwardSpeed < -0.5 ? 'R' : String(v.gear))
@@ -382,6 +393,14 @@ export class Hud {
       this.el.grace.style.width = `${((drift.grace / scoring.grace) * 100).toFixed(0)}%`
       this.el.score.parentElement!.dataset.live = drift.inside && drift.sliding ? 'double' : drift.sliding ? 'on' : ''
       this.el.time.dataset.low = String(race.phase === 'racing' && race.limit - race.clock < 600)
+      return
+    }
+    if (!race.terrain) {
+      this.text('score', formatScore(race.points))
+      this.text('multiplier', race.multiplier > 1 ? `x${race.multiplier}` : '')
+      this.el.grace.style.width = `${race.chain > 0 ? Math.min(100, (race.grace / rush.hold) * 100).toFixed(0) : 0}%`
+      const live = race.boosting ? 'double' : race.chain > 0 ? 'on' : ''
+      if (this.el.score.parentElement!.dataset.live !== live) this.el.score.parentElement!.dataset.live = live
       return
     }
     const g = race.gates

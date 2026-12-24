@@ -70,6 +70,18 @@ export function saveGhost(stage: Named, car: string, g: Ghost): boolean {
   }
 }
 
+/** Just the result, without unpacking a quarter of a megabyte of ghost. */
+export function bestRun(stage: Named, car: string): { ticks: number; score?: number } | null {
+  try {
+    const raw = localStorage.getItem(key(stage, car))
+    const ticks = raw?.slice(0, 40).match(/^\{"ticks":(\d+)/)
+    const score = raw?.slice(-40).match(/"score":(\d+)\}$/)
+    return ticks ? { ticks: Number(ticks[1]), ...(score && { score: Number(score[1]) }) } : null
+  } catch {
+    return null
+  }
+}
+
 export function loadGhost(stage: Named, car: string): Ghost | null {
   try {
     const raw = localStorage.getItem(key(stage, car))
