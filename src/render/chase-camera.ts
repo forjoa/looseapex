@@ -65,7 +65,8 @@ export class ChaseCamera {
     // Falls back under acceleration, tucks in with speed and under braking.
     const angle = clamp((Math.abs(v.arcade.slip) - 0.12) / 0.5, 0, 1) * clamp((speed - 5) / 8, 0, 1) * (v.grounded > 0 ? 1 : 0)
     this.slide = damp(this.slide, angle, angle > this.slide ? 3.5 : 2.2, dt)
-    this.roll = damp(this.roll, -Math.sign(v.arcade.slip) * angle * 0.045, 3, dt)
+    const lean = v.cfg.leans && !this.calm && v.grounded ? clamp((v.yawRate * v.forwardSpeed) / 9.81, -1, 1) * 0.09 : 0
+    this.roll = damp(this.roll, lean - Math.sign(v.arcade.slip) * angle * 0.045, 3, dt)
     /** 0 standing .. 1 flat out. Most of it arrives by 100 km/h, where people actually drive. */
     const rush = 1 - (1 - clamp(speed / 46, 0, 1)) ** 1.7
     // A slide opens the picture up: a little further back, a little wider.

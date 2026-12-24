@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
+import { bikeFork, bikeShape, bikeWheel } from './bike-model.ts'
 import { boxerShape } from './boxer-model.ts'
 import { coupeShape } from './coupe-model.ts'
 import { hatchShape } from './hatch-model.ts'
@@ -60,7 +61,10 @@ function greenhouse() {
 
 export interface CarModel {
   root: THREE.Group
-  /** Everything that leans with the body (all but the wheels). */
+  /** Turns about the line where the tyres touch the ground. Two wheels only. */
+  lean: THREE.Group | null
+  material: THREE.Material
+  /** Always four: on two wheels the right-hand pair is empty. */
   wheels: THREE.Group[]
   brakeLights: THREE.MeshBasicMaterial | null
 }
@@ -161,7 +165,7 @@ const crossover: CarShape = {
   },
 }
 
-const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape }
+const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape, bike: bikeShape }
 
 export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   const shape = shapes[cfg.id]
@@ -170,21 +174,33 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   const { frontZ, rearZ } = cfg.wheels
 
   const root = new THREE.Group()
+  let body = root
+  let lean: THREE.Group | null = null
+  if (cfg.leans) {
+    const { suspension: s, wheels: w } = cfg
+    const height = s.restLength - 9.81 / (4 * s.stiffness) + w.radius - w.mountY
+    lean = new THREE.Group()
+    lean.position.y = -height
+    body = new THREE.Group()
+    body.position.y = height
+    lean.add(body)
+    root.add(lean)
+  }
   const wheels: THREE.Group[] = []
   const bodyMat = ghost
     ? new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.28, depthWrite: false })
     : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
-  const body = new THREE.Mesh(merge(parts), bodyMat)
-  body.castShadow = !ghost
-  root.add(body)
+  const shell = new THREE.Mesh(merge(parts), bodyMat)
+  shell.castShadow = !ghost
+  body.add(shell)
 
   let brakeLights: THREE.MeshBasicMaterial | null = null
   if (!ghost) {
-    root.add(new THREE.Mesh(merge(shape.lamps()), new THREE.MeshBasicMaterial({ vertexColors: true })))
+    body.add(new THREE.Mesh(merge(shape.lamps()), new THREE.MeshBasicMaterial({ vertexColors: true })))
 
     brakeLights = new THREE.MeshBasicMaterial({ color: '#7a1010' })
     const tail = merge([1, -1].map((s) => tint(box(shape.tail.w, shape.tail.h, 0.06, s * shape.tail.x, shape.tail.y, shape.tail.z), '#fff')))
-    root.add(new THREE.Mesh(tail, brakeLights))
+    body.add(new THREE.Mesh(tail, brakeLights))
 
     const { plate: door } = shape
     const plateMat = door && new THREE.MeshLambertMaterial({ map: numberPlate(door.number) })
@@ -192,24 +208,30 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
       const plate = new THREE.Mesh(new THREE.PlaneGeometry(door.size, door.size * 0.8), plateMat)
       plate.position.set(s * door.x, door.y, door.z)
       plate.rotation.y = (s * Math.PI) / 2
-      root.add(plate)
+      body.add(plate)
     }
   }
 
-  const wheelGeo = buildWheel(cfg.wheels.radius, shape.wheel)
+  const wheelGeo = lean ? bikeWheel(cfg.wheels.radius, 0.065) : buildWheel(cfg.wheels.radius, shape.wheel)
   for (let i = 0; i < 4; i++) {
     const pivot = new THREE.Group()
     const wheel = new THREE.Mesh(wheelGeo, bodyMat)
     if (i % 2 === 1) wheel.rotation.y = Math.PI
     wheel.castShadow = !ghost
     const spinner = new THREE.Group()
-    spinner.add(wheel)
+    if (!lean || i % 2 === 0) spinner.add(wheel)
     pivot.add(spinner)
-    pivot.position.set(i % 2 === 0 ? cfg.wheels.halfTrack : -cfg.wheels.halfTrack, shape.wheelY, i < 2 ? frontZ : rearZ)
-    root.add(pivot)
+    const side = lean ? 0 : i % 2 === 0 ? 1 : -1
+    pivot.position.set(side * cfg.wheels.halfTrack, shape.wheelY, i < 2 ? frontZ : rearZ)
+    body.add(pivot)
     wheels.push(pivot)
   }
-  return { root, wheels, brakeLights }
+  if (lean) {
+    const fork = new THREE.Mesh(bikeFork(), bodyMat)
+    fork.castShadow = !ghost
+    wheels[0].add(fork)
+  }
+  return { root, lean, material: bodyMat, wheels, brakeLights }
 }
 
 /** Axle along X, outer face towards +X. */

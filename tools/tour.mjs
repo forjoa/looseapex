@@ -21,7 +21,7 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
   }
   await open('?stage=pass&car=hatch')
   await page.screenshot({ path: `${out}/${name}-hatch.png` })
-  if (name === 'desktop') for (const car of ['hatch', 'crossover', 'boxer', 'coupe', 'truck']) {
+  if (name === 'desktop') for (const car of ['hatch', 'crossover', 'boxer', 'coupe', 'truck', 'bike']) {
     await open(`?stage=pass&car=${car}`)
     for (const [n, a] of [['front', 0.6], ['side', 1.57], ['back', 3.6]]) {
       await page.evaluate((angle) => {

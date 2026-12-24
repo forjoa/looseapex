@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.5.0 — the bike
+
+- **the bike**: a rally motorcycle and its rider. quick off the line, happy over jumps and sand, and it leans into every corner. in good hands it is about as fast as the cars; in clumsy ones it leaves the road more often than any of them
+- it never lies down on its own: the rider picks it up
+- it leaves one track instead of two, ghosts lean as well, and the camera tips a little with you (not with reduced motion)
+- the car buttons are a little narrower so that six fit on a small phone
+
+your times, ghosts, links and boards stay valid.
+
 ## v2.4.0 — rain and snow
 
 - **weather**: the pass, the coast and the forest can be driven dry, in the rain or in the snow. rain makes asphalt let go earlier and turns dirt to soap; snow covers everything, road and fields

@@ -64,6 +64,7 @@ export class Vehicle {
   private left = new Vector3()
   private up = new Vector3()
   private tmp = new Vector3()
+  private normal = new Vector3()
   readonly cfg: CarConfig
 
   constructor(rapier: Rapier, world: RAPIER.World, ground: Ground, cfg: CarConfig, pose: Pose) {
@@ -284,6 +285,20 @@ export class Vehicle {
       const push = throttle * arcade.drift * angle * a.drift.sustain * grip * G * (this.grounded / 4) * dt
       const k = (push * this.cfg.body.mass) / speed
       body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
+    }
+
+    // Two wheels: a rider holds the bike square to the ground under it.
+    const { balance } = this.cfg
+    if (balance && this.grounded > 0) {
+      const n = this.normal.set(0, 0, 0)
+      for (const w of this.wheels) if (w.contact) n.add(w.normal)
+      n.normalize()
+      const { forward } = this
+      const w = body.angvel()
+      const lean = this.tmp.crossVectors(up, n).dot(forward)
+      const spin = w.x * forward.x + w.y * forward.y + w.z * forward.z
+      const t = (lean * balance - spin * 2 * Math.sqrt(balance)) * iz * dt
+      body.applyTorqueImpulse({ x: forward.x * t, y: forward.y * t, z: forward.z * t }, false)
     }
 
     // In the air: bleed spin and ease the car upright so jumps land on the wheels.

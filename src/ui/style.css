@@ -91,7 +91,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .pickers { display: grid; gap: 8px; justify-items: center; }
 .intro .pickers { margin-top: 18px; }
 .picker { position: relative; display: flex; width: max-content; padding: 4px; border-radius: 14px; background: rgb(35 31 43 / 0.6); }
-.picker button { min-height: 44px; min-width: 84px; padding: 0 14px; border: 0; border-radius: 10px; color: var(--paper); background: none; font: 700 16px system-ui, sans-serif; cursor: pointer; pointer-events: auto; white-space: nowrap; }
+.picker button { min-height: 44px; min-width: 76px; padding: 0 12px; border: 0; border-radius: 10px; color: var(--paper); background: none; font: 700 16px system-ui, sans-serif; cursor: pointer; pointer-events: auto; white-space: nowrap; }
 .picker button:hover { background: rgb(255 246 230 / 0.16); }
 .picker button[aria-pressed='true'] { background: var(--paper); color: var(--ink); text-shadow: none; }
 .picker kbd { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); font: inherit; opacity: 0.8; }
@@ -189,6 +189,7 @@ body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, e
 
 @media (max-width: 460px) { .intro .picker button { min-width: 0; padding: 0 8px; font-size: 14px; } .panel .picker button { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } }
 @media (max-height: 460px) { .intro .picker button { min-width: 0; padding: 0 7px; font-size: 14px; } }
-@media (max-width: 370px) { .intro .picker button { padding: 0 5px; font-size: 13px; } }
+@media (max-width: 370px) { .intro .picker button { padding: 0 4px; font-size: 13px; } .panel { padding-inline: 14px; } .panel .picker button { padding: 0 2px; font-size: 13px; } }
+@media (max-height: 460px) and (max-width: 800px) { .intro .picker button { padding: 0 5px; font-size: 13px; } }
 /* Light letters over snow need an edge of their own. */
 body[data-weather='snow'] :is(.where, .cta, .hints dd, .clock, .speed, .message, .picker kbd) { text-shadow: 0 0 3px rgb(35 31 43 / 0.9), 0 1px 10px rgb(35 31 43 / 0.75); }

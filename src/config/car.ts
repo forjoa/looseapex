@@ -176,4 +176,9 @@ export const crossover = {
 
 /** The shape of a car config: the crossover's, with the exact numbers forgotten. */
 type Loose<T> = T extends number ? number : T extends string ? string : { readonly [K in keyof T]: Loose<T[K]> }
-export type CarConfig = Loose<typeof crossover>
+export type CarConfig = Loose<typeof crossover> & {
+  /** Two wheels: how far it leans into a corner at most, rad. */
+  readonly leans?: number
+  /** And the rider who keeps it up while a wheel touches the ground, 1/s^2. */
+  readonly balance?: number
+}

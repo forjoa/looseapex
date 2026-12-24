@@ -46,9 +46,11 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - weather variants with their own boards; dusk and mist were already the light of some daily stages and of the forest
 
-## v2.x: breadth
+## v2.5: the bike (shipped)
 
-- motorcycle exploration, only with fresh energy and its own prototype gate
+- motorcycle. the gate for the prototype was: no falls on flat ground at full lock, and expert times within eight seconds of the hatch on every stage
+
+nothing else is planned. what comes next should come from people playing it.
 
 ## explicitly out
 

@@ -73,7 +73,7 @@ await ready(a.page)
 check('a bare link returns to the bowl with its best', (await a.page.evaluate(() => looseapex.race.best?.score)) === points)
 // One run on each of the other stages, to be driven again by another engine.
 const others = []
-for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer'], ['pass', 'coupe'], ['pass&weather=rain', 'hatch']]) {
+for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer'], ['pass', 'coupe'], ['pass&weather=rain', 'hatch'], ['mesa', 'bike']]) {
   await a.page.goto(`${url}?stage=${stage}&car=${car}`)
   await ready(a.page)
   await a.page.addScriptTag({ content: bot })

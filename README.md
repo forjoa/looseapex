@@ -49,12 +49,14 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | leaderboard | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
 | change stage: the pass, today, the coast, the forest, the mesa, the bowl (before or after a run) | T | X | buttons |
-| change car: crossover, boxer, hatch, coupe, truck (before or after a run) | V | LB | buttons |
+| change car: crossover, boxer, hatch, coupe, truck, bike (before or after a run) | V | LB | buttons |
 | change weather on the pass, the coast and the forest: dry, rain, snow (before or after a run) | B | d-pad up | buttons |
 
 **the coast** is for going fast. the sea is on your left and there is not always a wall.
 
 **the forest** is narrow and misty. you cannot see the next corner, so read the note at the top: 1 is a hairpin, 6 is barely a corner.
+
+**the bike** gains on the way out of corners and over rough ground, and loses on the way in: brake before you turn.
 
 **rain and snow** are other stages on the same road, with their own boards. brake earlier: wet asphalt lets go sooner, wet dirt is soap, and in the snow you start turning before the corner does. the daily stage picks its own weather.
 
@@ -75,7 +77,7 @@ npm run build && npm run size
 node server/dev.ts   # the leaderboard on localhost:8787, database in memory. VITE_BOARD points the game at it
 ```
 
-car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) , [coast.ts](src/config/coast.ts), [forest.ts](src/config/forest.ts) and [mesa.ts](src/config/mesa.ts), rain and snow in [weather.ts](src/config/weather.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
+car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts) and [bike.ts](src/config/bike.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) , [coast.ts](src/config/coast.ts), [forest.ts](src/config/forest.ts) and [mesa.ts](src/config/mesa.ts), rain and snow in [weather.ts](src/config/weather.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 

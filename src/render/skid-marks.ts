@@ -28,6 +28,7 @@ export class SkidMarks {
   private col: THREE.BufferAttribute
   private last = Array.from({ length: 4 }, () => ({ on: false, x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, rx: 0, ry: 0, rz: 0, a: 0 }))
   private color = new THREE.Color()
+  private middle = new THREE.Vector3()
 
   constructor(quads = 6000) {
     this.quads = quads
@@ -56,6 +57,9 @@ export class SkidMarks {
     const speed = Math.hypot(v.velocity.x, v.velocity.z)
     for (let i = 0; i < 4; i++) {
       const w = v.wheels[i]
+      // Two wheels stand on two close pairs of rays: one line down the middle of each.
+      const twin = v.cfg.leans ? v.wheels[i ^ 1] : null
+      if (twin && i % 2) continue
       const l = this.last[i]
       const [hex, roll, slide] = ink[w.surface]
       const a = w.contact && speed > 0.5 ? roll + (slide - roll) * Math.min(1, w.slip * 1.3) : 0
@@ -63,7 +67,7 @@ export class SkidMarks {
         l.on = false
         continue
       }
-      const p = w.point
+      const p = twin?.contact ? this.middle.lerpVectors(w.point, twin.point, 0.5) : w.point
       const moved = Math.hypot(p.x - l.x, p.z - l.z)
       if (l.on && moved < MIN) continue
       const [dx, dz] = l.on ? [(p.x - l.x) / moved, (p.z - l.z) / moved] : [v.velocity.x / speed, v.velocity.z / speed]

@@ -312,3 +312,23 @@ expert bot in the hatch, seconds:
 | the forest | 87 | 91 | 99 |
 
 novice bots need two to four and a half minutes and up to four respawns, and one in thirty did not finish.
+
+## the bike (v2.5)
+
+`src/config/bike.ts` runs on the same vehicle as the cars: four rays, in two pairs 54 cm apart. a real single-track model has to be balanced by steering against the fall, and keys cannot do that. two optional numbers make the difference:
+
+- `balance`: while a wheel touches the ground, a torque about the long axis holds the bike square to it. without it the prototype toppled on verges and side slopes, and novice bots needed up to 25 respawns
+- `leans`: the most it leans on screen. `CarView` tilts the model about the line where the tyres touch, by the angle that balances the sideways acceleration. recordings hold no lean, so the ghost reads it off how the bike turned between two ticks
+
+cars have neither number and their physics did not change by a bit.
+
+| | asphalt | dirt | snow |
+| --- | --- | --- | --- |
+| 0-100 km/h | 4.3 s | 4.4 s | 6.2 s |
+| 100-0 km/h | 25 m | 29 m | 35 m |
+| handbrake drift peak from 65 km/h | 56 deg | 47 deg | 47 deg |
+
+expert bot, seconds: the pass 88 to 91, the coast 79 to 81, the forest 85, the mesa 84 to 85. limits worth knowing:
+
+- novice bots put it back on the road two to nine times a stage, and two of three did not finish the forest in five minutes
+- daily roads are checked with the crossover. on 24 of them the bike finished every one, but four were outside the limits: an expert respawn, or over two minutes

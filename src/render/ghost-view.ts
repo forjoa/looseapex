@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { FRAME, type Ghost } from '../sim/ghost.ts'
 import { buildCar } from './car-model.ts'
+import { leanFor } from './car-view.ts'
 
 /** Plays back the best run, exactly as recorded, on the same clock as the player. */
 export class GhostView {
@@ -12,11 +13,16 @@ export class GhostView {
   private qa = new THREE.Quaternion()
   private qb = new THREE.Quaternion()
   private roll = 0
+  private lean = 0
+  private from = new THREE.Vector3()
+  private to = new THREE.Vector3()
+  private most: number
 
   constructor(cfg: CarConfig, color?: string) {
     this.model = buildCar(cfg, true)
+    this.most = cfg.leans ?? 0
     this.model.root.visible = false
-    this.material = (this.model.root.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial
+    this.material = this.model.material as THREE.MeshBasicMaterial
     if (color) this.material.color.set(color)
   }
 
@@ -39,6 +45,15 @@ export class GhostView {
     root.position.lerpVectors(this.a, this.b, k)
     root.quaternion.slerpQuaternions(this.qa, this.qb, k)
     if (!jump) this.roll += this.a.distanceTo(this.b) * 0.5
+    if (this.model.lean && !jump) {
+      // Recordings hold no lean: read it off the way the bike turned between two ticks.
+      const { from, to } = this
+      from.set(0, 0, 1).applyQuaternion(this.qa)
+      to.set(0, 0, 1).applyQuaternion(this.qb)
+      const turn = (from.z * to.x - from.x * to.z) * 60
+      this.lean += (leanFor(this.most, turn * this.a.distanceTo(this.b) * 60) - this.lean) * 0.14
+      this.model.lean.rotation.z = -this.lean
+    }
     wheels.forEach((w, n) => {
       if (n < 2) w.rotation.y = f[i * FRAME + 7]
       w.children[0].rotation.x = this.roll
