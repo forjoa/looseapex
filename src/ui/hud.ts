@@ -79,7 +79,6 @@ export class Hud {
       <div class="count" data-el="count"></div>
       <div class="speed"><span data-el="speed">0</span><small>km/h</small><em data-el="gear">1</em><div class="revs"><i data-el="revs"></i></div></div>
       <div class="intro" data-el="intro">
-        <h1>the pass</h1>
         <p class="cta" data-el="cta"></p>
       </div>
       <dl class="hints" data-el="hints"></dl>

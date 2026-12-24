@@ -32,8 +32,36 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 - [tracks](docs/tracks.md) — stage design, terrain, surfaces, daily stage system
 - [cars](docs/cars.md) — vehicle roster, models, tuning parameters per surface
 - [roadmap](docs/roadmap.md) — v1 scope, what is explicitly out, kill criteria
+- [implementation](docs/implementation.md) — how v1 is built, tuning table, measurements
 - [claude brief](docs/claude-brief.md) — complete handoff brief for the implementing developer
+
+## play
+
+**[forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/)** — press any key, drive.
+
+| | keyboard | gamepad | touch |
+| --- | --- | --- | --- |
+| steer | A D / left right | left stick | slide left thumb |
+| gas / brake, reverse | W S / up down | RT / LT | gas / brake pads |
+| handbrake | space | A or RB | drift pad (keeps the gas on) |
+| last checkpoint (+5 s) | C | Y | flag button |
+| restart | R | menu | arrow button |
+| settings, pause | Esc | view | sliders button |
+
+to drift: turn in, tap the handbrake, keep the gas on. hold the steering to hold the slide, let go to end it.
+
+## develop
+
+```sh
+npm install
+npm run dev      # local server
+npm test         # handling matrix, race rules, determinism, bots of three skill levels
+npm run lab      # handling numbers per surface on a flat pad
+npm run build && npm run size
+```
+
+car feel lives in [src/config/car.ts](src/config/car.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the route in [src/config/stage.ts](src/config/stage.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 
-research and design phase. no code yet. v1 is one awd car, one mountain stage, asphalt/dirt/snow, a clock and a ghost.
+v1 is playable: one awd crossover, the pass (1.8 km of asphalt, dirt and snow, about 90 seconds for a good run), clock, checkpoints, respawn penalty and a ghost of your best run, on keyboard, gamepad and touch. next is v1.1: the daily stage and the leaderboard, see the [roadmap](docs/roadmap.md).

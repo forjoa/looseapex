@@ -44,7 +44,7 @@ export class WheelEffects {
       if (!w.contact) continue
       const look = looks[w.surface]
       const rear = i >= 2 ? 1 : 0.35
-      const launch = v.load > 0.8 && speed < 7 && i >= 2 ? 0.7 : 0
+      const launch = v.load > 0.8 && speed < 7 && i >= 2 ? (w.surface === 'asphalt' ? 0.25 : 0.7) : 0
       const slip = Math.max(w.slip, launch)
 
       this.debt[i] += (look.roll * pace + look.slide * slip * Math.min(1, speed / 6 + launch)) * rear * dt

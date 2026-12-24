@@ -98,6 +98,12 @@ export const crossover = {
     turnGripShare: 1.0,
 
     /**
+     * The turn assist would cancel the pull of one side running on a draggier surface, so
+     * it is told to allow it: yaw rate (rad/s) per unit of rolling resistance difference.
+     */
+    surfacePull: 1.6,
+
+    /**
      * Understeer scrub: asking for more turn than the tyres have sheds speed (share of grip)
      * and eases the engine, so holding the key eventually brings the car round.
      */

@@ -65,9 +65,8 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .revs { grid-column: 1 / -1; width: 100%; height: 5px; margin-top: 8px; border-radius: 3px; background: rgb(35 31 43 / 0.45); overflow: hidden; }
 .revs i { display: block; height: 100%; background: linear-gradient(90deg, var(--paper) 72%, var(--paint) 88%); }
 
-.intro { position: absolute; left: 0; right: 0; top: 22%; text-align: center; transition: opacity 0.25s; }
-.intro h1 { font-size: clamp(56px, 12vw, 132px); font-style: italic; font-weight: 900; letter-spacing: -0.055em; line-height: 0.9; }
-.cta { font-size: clamp(17px, 2.4vw, 22px); font-weight: 700; margin-top: 14px; }
+.intro { position: absolute; left: 0; right: 0; top: 40%; text-align: center; transition: opacity 0.25s; }
+.cta { font-size: clamp(24px, 4vw, 40px); font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
 .hints { position: absolute; left: var(--edge); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 7px; transition: opacity 0.6s; }
 .hints div { display: flex; gap: 10px; align-items: center; }
 .hints dt { min-width: 8.6em; padding: 3px 9px; border-radius: 7px; background: rgb(35 31 43 / 0.6); text-align: center; font-weight: 700; }
@@ -106,10 +105,11 @@ body[data-device='touch'] .speed { bottom: auto; right: var(--edge); top: calc(m
 body[data-device='touch'] .speed span { font-size: 36px; }
 body[data-device='touch'] .revs { display: none; }
 body[data-device='touch'] .hints { bottom: 34%; }
-@media (max-height: 460px) { .intro { top: 16%; } .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } }
+@media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } }
 @media (orientation: portrait) and (max-width: 640px) {
   .strip { top: calc(max(10px, env(safe-area-inset-top)) + 62px); width: calc(100vw - 2 * var(--edge)); }
   .message { top: 21%; }
+  body[data-device='touch'] .hints { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 88px); }
   body[data-device='touch'] .speed { top: calc(max(10px, env(safe-area-inset-top)) + 80px); }
 }
 @media (prefers-reduced-motion: reduce) { .count.on { animation: fade 0.55s both; } @keyframes fade { from, 60% { opacity: 1; } to { opacity: 0; } } }

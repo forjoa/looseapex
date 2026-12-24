@@ -49,6 +49,7 @@ async function start() {
     if (!paused) race.respawn()
   }
 
+  let chosen = settings.quality
   const hud = new Hud(race, settings, {
     restart,
     respawn,
@@ -56,7 +57,7 @@ async function start() {
     change(s) {
       audio.setVolume(s.volume)
       view.showGhost = s.ghost
-      quality.set(s.quality)
+      if (s.quality !== chosen) quality.set((chosen = s.quality))
       saveSettings(s)
     },
   })

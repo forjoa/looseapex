@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+      - run: npm test
       - run: npm run build
       - run: npm run size
       - uses: actions/configure-pages@v5

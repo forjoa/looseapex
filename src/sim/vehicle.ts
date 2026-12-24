@@ -158,7 +158,9 @@ export class Vehicle {
 
     let grip = 0
     let driftAngle = 0
-    for (const w of wheels) {
+    let dragBias = 0
+    for (const [i, w] of wheels.entries()) {
+      if (w.contact) dragBias += (surfaces[w.surface].rolling / 2) * (i % 2 === 0 ? 1 : -1)
       grip += surfaces[w.surface].grip / 4
       driftAngle += surfaces[w.surface].driftAngle / 4
     }
@@ -178,6 +180,7 @@ export class Vehicle {
         wheelbase: cfg.wheels.frontZ - cfg.wheels.rearZ,
         grip,
         driftAngle,
+        dragBias,
         contact: this.grounded / 4,
       },
       Math.atan2(this.velocity.x, this.velocity.z),

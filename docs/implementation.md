@@ -1,0 +1,100 @@
+# implementation: how v1 is built
+
+the simulation knows nothing about the browser. everything under `src/sim` runs in node, which is how the car is tuned and tested; everything under `src/render`, `src/audio` and `src/ui` only reads it.
+
+```mermaid
+flowchart LR
+    I[keyboard / gamepad / touch] -->|Controls| R
+    subgraph sim [src/sim, 60 hz, no DOM]
+        R[Race<br/>countdown, clock, gates, penalty] --> S[Simulation]
+        S --> V[Vehicle<br/>rapier raycast controller]
+        A[Arcade<br/>assists and drift state] --> V
+        T[Terrain + props<br/>from stage.ts] --> S
+        R --> G[Recorder / ghost]
+    end
+    sim -->|state of the last two steps| W[View<br/>interpolated]
+    sim --> H[HUD]
+    sim --> AU[Audio]
+    Q[Quality] -->|render scale, tier| W
+```
+
+## one physics step
+
+```mermaid
+flowchart TD
+    A[read body: speed, slip, yaw rate] --> B[smooth the steering, speed-dependent lock]
+    B --> C[arcade layer: yaw target, drift controller,<br/>countersteer, scrub, stability brake]
+    C --> D[per wheel: grip and stiffness from its own surface,<br/>drive and brake clamped to the grip limit]
+    D --> E[rapier updateVehicle: suspension and tyre impulses]
+    E --> F[add what rapier leaves out:<br/>roll moment, rolling resistance per wheel, drag]
+    F --> G[assist torque and forces, then world.step]
+```
+
+things about rapier's vehicle controller worth knowing:
+
+- roll influence is fixed at 0.1, so tyre forces barely roll the body. we add the missing moment (`rollInfluence`).
+- drive force counts half in its friction ellipse. we clamp drive and brake per wheel ourselves.
+- brake values are impulses per step, not forces.
+- a new body needs one `world.step()` before the first `updateVehicle`, or the first impulse is NaN.
+
+## drift state
+
+```mermaid
+stateDiagram-v2
+    [*] --> Gripping
+    Gripping --> Drifting: handbrake + steering above 25 km/h,<br/>or a real slide past 22 degrees
+    Drifting --> Drifting: steering sets the target angle,<br/>throttle sustains speed
+    Drifting --> Gripping: angle under 7 degrees, or too slow
+```
+
+the drift side is locked when the slide starts. steering into it asks for a wide angle, letting go asks for almost none, countersteering asks for zero. letting go is therefore always the rescue.
+
+## clock and ghost
+
+the ghost is one frame per tick of the *clock*. a respawn adds 5 s to the clock and 5 s of standing still to the recording, so playback always shows where the best run was when its clock read the same as yours. frames are raw floats in localStorage: playback is exact, and a stage version in the key discards ghosts from an older route.
+
+## tuning table
+
+numbers from `npm run lab` and `npm test`. keep this up to date when `car.ts` changes.
+
+| | asphalt | dirt | snow |
+| --- | --- | --- | --- |
+| 0-100 km/h | 4.7 s | 5.0 s | 5.9 s |
+| 100-0 km/h | 24 m | 29 m | 39 m |
+| handbrake drift peak from 65 km/h | 36 deg | 42 deg | 48 deg |
+| back to grip after letting go | 0.7 s | 0.7 s | 0.8 s |
+
+what changed during tuning, and why:
+
+| change | feel |
+| --- | --- |
+| steering key curve 1.0 to 1.8, release rate 7.5 to 10 | a tap at 110 km/h is a nudge instead of a lunge; straights stopped being a fight |
+| neutral drift angle 0.30 to 0.08 rad | letting go of the keys ends a slide on dirt and snow, not only on asphalt |
+| throttle push while sliding (`sustain`) | a held drift keeps its speed through a hairpin instead of dying halfway |
+| understeer scrub 0.25, engine cut 0.3 | holding the key too fast into a corner slows the car until it turns; novice bot went from 4.8 to 1-2 respawns per run |
+| off-road grip up about 6 % | leaving the road costs time, not the run |
+| `surfacePull` | the turn assist was cancelling the pull of one side on dirt; now you feel it and one small correction holds it |
+
+## performance
+
+| device | result |
+| --- | --- |
+| ryzen 5 5500u, integrated radeon, chromium, 1920x1080, full run | 60 fps, p99 16.8 ms |
+| same machine, cpu throttled 4x, 1366x768 | 60 fps |
+| same machine, cpu throttled 6x, phone emulation | 56 fps, low tier, scale 0.6 |
+
+phone figures are emulation, not hardware: the throttle slows the cpu, not the gpu.
+
+order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, draw distance and particles, one tier at a time. if none of it helps (a 30 hz display), the pixels are given back. below 12 fps the game runs in slow motion rather than changing how the car handles.
+
+## checks
+
+- `npm test`: the matrix from [cars.md](cars.md), race rules, determinism, bots pressing keys only
+- `node tools/play.mjs [url]`: a full run in chromium with real key events, frame times, ghost after reload
+- `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
+- `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
+- `node tools/map.ts out.svg`: the route from above, and how close its legs get
+
+## data and credits
+
+terrain is procedural (seeded noise around the route), models, textures and sounds are generated in code. no third-party assets, so nothing to attribute beyond three.js (mit) and rapier (apache 2.0).

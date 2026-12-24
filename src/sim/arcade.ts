@@ -16,6 +16,8 @@ export interface ArcadeInput {
   /** Average surface numbers under the car. */
   grip: number
   driftAngle: number
+  /** Rolling resistance of the left side minus the right side. */
+  dragBias: number
   /** 0..1 share of wheels on the ground. */
   contact: number
 }
@@ -73,7 +75,7 @@ export class Arcade {
       const v = s.forwardSpeed
       const limit = (s.grip * 9.81 * cfg.turnGripShare) / Math.max(Math.abs(v), 3)
       const asked = (v * Math.tan(s.wheelAngle)) / s.wheelbase
-      const wanted = clamp(asked, -limit, limit)
+      const wanted = clamp(asked, -limit, limit) + s.dragBias * cfg.surfacePull * clamp(v / 12, 0, 1)
       if (v > 0) this.scrub = clamp(Math.abs(asked) / limit - cfg.scrubFrom, 0, 1) * clamp((v - cfg.scrubSpeed) / 4, 0, 1) * (1 - this.drift)
 
       let grip = clamp((wanted - s.yawRate) * cfg.turnGain, -cfg.turnMaxAccel, cfg.turnMaxAccel)

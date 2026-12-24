@@ -12,6 +12,16 @@ import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
 import { WheelEffects } from './wheel-effects.ts'
 
+/** Soft contact shadow: solid under the car, vertex alpha fading to nothing at the rim. */
+function blobGeometry() {
+  const g = new THREE.RingGeometry(0, 1, 24, 3).rotateX(-Math.PI / 2)
+  const p = g.attributes.position
+  const color = new Float32Array(p.count * 4).fill(1)
+  for (let i = 0; i < p.count; i++) color[i * 4 + 3] = 1 - THREE.MathUtils.smoothstep(Math.hypot(p.getX(i), p.getZ(i)), 0.4, 1)
+  g.setAttribute('color', new THREE.BufferAttribute(color, 4))
+  return g.scale(1.45, 1, 2.8)
+}
+
 /** Everything on screen that is not UI. Reads the race, never writes to it. */
 export class View {
   readonly renderer: THREE.WebGLRenderer
@@ -57,8 +67,8 @@ export class View {
     this.car = new CarView(cfg)
     this.ghost = new GhostView(cfg)
     this.blob = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).scale(1.25, 1, 2.5),
-      new THREE.MeshBasicMaterial({ color: '#1b1826', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+      blobGeometry(),
+      new THREE.MeshBasicMaterial({ color: '#1b1826', vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
     )
     this.blob.renderOrder = 2
     scene.add(this.blob, this.marks.mesh, this.ghost.model.root)
@@ -110,7 +120,7 @@ export class View {
       const ground = race.terrain.heightAt(position.x, position.z)
       this.blob.position.set(position.x, ground + 0.06, position.z)
       this.blob.quaternion.copy(quaternion)
-      ;(this.blob.material as THREE.MeshBasicMaterial).opacity = 0.42 * THREE.MathUtils.clamp(1.6 - (position.y - ground), 0.15, 1)
+      ;(this.blob.material as THREE.MeshBasicMaterial).opacity = 0.6 * THREE.MathUtils.clamp(1.6 - (position.y - ground), 0.15, 1)
     }
 
     // Keep the one small shadow map centred just ahead of the car, snapped to its texels.
