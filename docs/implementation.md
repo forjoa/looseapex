@@ -132,6 +132,7 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
+- `tools/release.sh`: tag, push and publish the changelog section as a github release
 - `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
 - `node tools/sound.mjs [url]`: the master bus is audible and follows the car
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding
