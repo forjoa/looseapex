@@ -17,6 +17,8 @@ export interface ArcadeInput {
   /** Average surface numbers under the car. */
   grip: number
   driftAngle: number
+  /** Average rolling resistance: how far the wheels sink in. */
+  soft: number
   /** Rolling resistance of the left side minus the right side. */
   dragBias: number
   /** 0..1 share of wheels on the ground. */
@@ -105,7 +107,8 @@ export class Arcade {
   private updateState(d: CarConfig['arcade']['drift'], s: ArcadeInput, speed: number) {
     const angle = Math.abs(this.slip)
     if (!this.drifting) {
-      const asked = s.handbrake && Math.abs(s.steer) > d.enterSteer
+      const power = s.throttle > 0.9 && Math.abs(s.steer) > d.powerSteer && speed < d.powerSpeed && s.soft < d.powerSoft
+      const asked = power || (s.handbrake && Math.abs(s.steer) > d.enterSteer)
       const slid = angle > 0.38
       if (speed > d.enterSpeed && s.forwardSpeed > 2 && (asked || slid) && s.contact > 0.4) {
         this.drifting = true

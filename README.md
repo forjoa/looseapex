@@ -49,7 +49,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | leaderboard | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
 | change stage: the pass, today, the coast, the forest, the mesa, the bowl (before or after a run) | T | X | buttons |
-| change car: crossover, hatch, truck (before or after a run) | V | LB | buttons |
+| change car: crossover, boxer, hatch, coupe, truck (before or after a run) | V | LB | buttons |
 
 **the coast** is for going fast. the sea is on your left and there is not always a wall.
 
@@ -76,4 +76,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v2.2: four cars, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v2.3: five cars, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

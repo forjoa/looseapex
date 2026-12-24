@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.3.0 — the coupe
+
+- **the coupe**: low, purple and driven by its back wheels only. floor it with the wheel turned and the tail comes round without the handbrake; keep the throttle down and it holds the slide, straighten the wheel and it comes back
+- it is quick on asphalt, slower on loose ground, and at home in the bowl, where it scores about half as much again as the other cars
+- fixed: on small phones held sideways the stage buttons covered the edge of the brake pedal
+
+your times, ghosts, links and boards stay valid.
+
 ## v2.2.0 — the forest
 
 - **the forest**: 2 km of dirt track between ten thousand trees, in the mist. corners that tighten, a hairpin, a big jump, and mud that takes your speed and your grip. a good run is just under 90 seconds

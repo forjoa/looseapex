@@ -137,6 +137,14 @@ export const crossover = {
       holdSpeed: 4.5,
       /** Steering needed together with the handbrake to start one. */
       enterSteer: 0.2,
+      /**
+       * Power slides: this much steering at full throttle starts one without the handbrake,
+       * below powerSpeed (m/s). Only for cars whose back wheels do all the work: 9 is never.
+       */
+      powerSteer: 9,
+      powerSpeed: 0,
+      /** And only where the wheels do not sink in: sand and mud swallow the power instead. */
+      powerSoft: 0.1,
       /** Target drift angles (rad): countersteering, neutral, steering into it. */
       angleCounter: 0.0,
       angleNeutral: 0.08,

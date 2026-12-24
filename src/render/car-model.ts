@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
 import { boxerShape } from './boxer-model.ts'
+import { coupeShape } from './coupe-model.ts'
 import { hatchShape } from './hatch-model.ts'
 import { truckShape } from './truck-model.ts'
 import { beam, box, loft, merge, ring, tint } from './geo.ts'
@@ -160,7 +161,7 @@ const crossover: CarShape = {
   },
 }
 
-const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, truck: truckShape }
+const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape }
 
 export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   const shape = shapes[cfg.id]

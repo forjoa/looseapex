@@ -170,6 +170,8 @@ body[data-device='touch'] .revs { display: none; }
 body[data-device='touch'] .hints { bottom: 34%; }
 /* People tap the middle to start: keep the middle free. */
 body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); margin: 0; }
+/* Lying down there is no room under the pedals, only beside them. */
+@media (orientation: landscape) and (max-width: 960px) { body[data-device='touch'] .intro .pickers { left: calc((100vw - 236px) / 2); } }
 @media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } .panel.result { width: min(94vw, 620px); } .panel .pickers { grid-template-columns: 3fr 2fr; margin-top: 10px; } .panel .second { margin-top: 8px; } .panel.board { width: min(94vw, 560px); } .board ol { max-height: 34vh; } }
 @media (orientation: portrait) and (max-width: 640px) {
   .strip { top: calc(max(10px, env(safe-area-inset-top)) + 62px); width: calc(100vw - 2 * var(--edge)); }

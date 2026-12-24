@@ -1,4 +1,4 @@
-// Scores bots in the drift arena, per car. Usage: node tools/arena-run.ts [seeds]
+// Scores bots in the drift arena, per car. Usage: [CAR=coupe] node tools/arena-run.ts [seeds]
 import RAPIER from '@dimforge/rapier3d-compat'
 import { theBowl } from '../src/config/arena.ts'
 import { cars } from '../src/config/cars.ts'
@@ -7,7 +7,7 @@ import { Race } from '../src/sim/race.ts'
 import { arenaBot, skills } from './bot.ts'
 
 await RAPIER.init()
-for (const car of Object.values(cars)) {
+for (const car of Object.values(cars).filter((c) => !process.env.CAR || c.id === process.env.CAR)) {
   const race = new Race(RAPIER, theBowl, car)
   if (car.id === 'crossover') console.log(`trees ${race.props.trees.length} rocks ${race.props.rocks.length} grid ${race.terrain.nx}x${race.terrain.nz}`)
   for (const name of ['expert', 'average', 'novice', 'donut', 'straight']) {

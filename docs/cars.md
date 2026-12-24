@@ -6,12 +6,12 @@ few cars, each with a personality you feel in the first corner. a garage of thir
 
 models: original low-poly designs, no licensed brands, no real badges. inspired by archetypes (awd crossover, rally hatch, baja truck), never copies of specific real cars.
 
-## roster (in build order; 1 to 3 are in the game)
+## roster (in build order; 1 to 4 are in the game, and the boxer: a calm awd crossover with more grip off the road)
 
 1. **the crossover** (v1) — awd, medium suspension, forgiving. the all-rounder that teaches every surface. if only one car ever ships, it is this one, excellent.
 2. **the rally hatch** — lighter, sharper steering, more rotation, less forgiving. for players who want the tail alive.
 3. **the baja truck** — long-travel soft suspension, high clearance, slower steering, unstoppable offroad, wallowy on asphalt. personality through compromise.
-4. **the drift coupe** — rwd, rear grip tuned to break away on demand, drift scoring multiplier in the arena.
+4. **the drift coupe** — rwd. the throttle breaks the tail loose at corner speeds, no handbrake needed. it scores by the same rules as everyone else in the arena; it just holds wider slides.
 5. **the motorcycle** (v2, separate project energy) — two wheels plus lean physics. explicitly not v1.
 
 ## what defines a car (parameter set)

@@ -38,9 +38,12 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - forest rally, corner notes on every road, the boxer
 
+## v2.3: the coupe (shipped)
+
+- drift coupe, rear-wheel drive with power slides
+
 ## v2.x: breadth
 
-- drift coupe
 - weather variants (rain, dusk, fog) as stage parameters
 - motorcycle exploration, only with fresh energy and its own prototype gate
 

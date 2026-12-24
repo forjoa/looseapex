@@ -268,3 +268,23 @@ a stage with a `woods` block (`src/config/forest.ts`) has trees along both sides
 | tightest radius up to | 26 m | 40 | 55 | 78 | 120 | more |
 
 the bots used to stand against a tree with the throttle open until the clock ran out, which made the stage look much harder than it is. `backingOff` in `tools/bot.ts` lets them reverse. expert bots need about 87 s in all four cars; novices finish most runs, in 150 to 280 s.
+
+## the coupe (v2.3)
+
+`src/config/coupe.ts` sends all drive to the back. the tyre model alone does not make that feel like rear-wheel drive with keys, so `drift` has three numbers for a **power slide**: full throttle with more than `powerSteer` of steering, below `powerSpeed`, on ground less soft than `powerSoft`. the other cars have `powerSteer: 9`, which never happens, so their physics did not change by a bit.
+
+| | asphalt | dirt | snow |
+| --- | --- | --- | --- |
+| 0-100 km/h | 4.5 s | 5.3 s | 7.1 s |
+| 100-0 km/h | 22 m | 30 m | 38 m |
+| handbrake drift peak from 65 km/h | 43 deg | 51 deg | 59 deg |
+| back to grip after letting go | 0.8 s | 0.9 s | 1.1 s |
+
+what tuning turned up:
+
+- `sustain` decides whether a held slide dies, holds or runs away. at 0.52 it keeps about 48 km/h on asphalt
+- `traction` is 1.25: with 0.92 two driven wheels could not pull away on the mesa's climb
+- without `powerSoft` every correction in deep sand became a slide that ate all the speed, and novice bots ran out of time on the mesa
+- 3 cm more suspension travel ended the last rollovers on the mesa (12 expert runs, none)
+
+expert bot, seconds: the pass 88.7, the coast 77.6, the forest 90.6, the mesa 91.0.

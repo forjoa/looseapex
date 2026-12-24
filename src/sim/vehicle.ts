@@ -170,10 +170,12 @@ export class Vehicle {
     let grip = 0
     let driftAngle = 0
     let dragBias = 0
+    let soft = 0
     for (const [i, w] of wheels.entries()) {
       if (w.contact) dragBias += (this.rolling(w.surface) / 2) * (i % 2 === 0 ? 1 : -1)
       grip += this.mu(w.surface) / 4
       driftAngle += surfaces[w.surface].driftAngle / 4
+      soft += surfaces[w.surface].rolling / 4
     }
     const a = cfg.arcade
     const arcade = this.arcade
@@ -191,6 +193,7 @@ export class Vehicle {
         wheelbase: cfg.wheels.frontZ - cfg.wheels.rearZ,
         grip,
         driftAngle,
+        soft,
         dragBias,
         contact: this.grounded / 4,
       },
