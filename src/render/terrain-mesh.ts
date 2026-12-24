@@ -1,0 +1,205 @@
+import * as THREE from 'three'
+import { palette as P } from '../config/palette.ts'
+import type { SurfaceId } from '../config/surfaces.ts'
+import { CELL, type Terrain } from '../sim/terrain.ts'
+import { clamp, lerp, smoothstep } from '../sim/util.ts'
+
+const CHUNK = 32
+
+const c = (hex: string) => new THREE.Color(hex)
+const grass = c(P.grass)
+const dry = c(P.grassDry)
+const rock = c(P.rock)
+const rockDark = c(P.rockDark)
+const snow = c(P.snow)
+const snowShade = c('#c8cfe2')
+const gravel = c(P.gravel)
+const dirt = c(P.dirt)
+
+/** Everything static on the ground, cut into chunks that can be culled by distance. */
+export class TerrainMesh {
+  readonly group = new THREE.Group()
+  private chunks: { mesh: THREE.Mesh; x: number; z: number }[] = []
+
+  constructor(t: Terrain) {
+    const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    for (let cx = 0; cx < t.nx / CHUNK; cx++)
+      for (let cz = 0; cz < t.nz / CHUNK; cz++) {
+        const mesh = new THREE.Mesh(chunkGeometry(t, cx * CHUNK, cz * CHUNK), material)
+        mesh.receiveShadow = true
+        this.add(mesh)
+      }
+    const road = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    for (let i = 0; i < t.road.count - 1; i += 40) {
+      const mesh = new THREE.Mesh(roadGeometry(t, i, Math.min(i + 40, t.road.count - 1)), road)
+      mesh.receiveShadow = true
+      this.add(mesh)
+    }
+  }
+
+  private add(mesh: THREE.Mesh) {
+    mesh.geometry.computeBoundingSphere()
+    const { center } = mesh.geometry.boundingSphere!
+    mesh.matrixAutoUpdate = false
+    this.chunks.push({ mesh, x: center.x, z: center.z })
+    this.group.add(mesh)
+  }
+
+  /** Hide what the fog hides anyway. */
+  cull(x: number, z: number, range: number) {
+    const r = range + 46
+    for (const k of this.chunks) k.mesh.visible = (k.x - x) ** 2 + (k.z - z) ** 2 < r * r
+  }
+}
+
+const indexCache = new Map<string, THREE.BufferAttribute>()
+function gridIndex(n: number, skirt: boolean) {
+  const key = `${n}${skirt}`
+  const hit = indexCache.get(key)
+  if (hit) return hit
+  const w = n + 1
+  const idx: number[] = []
+  for (let x = 0; x < n; x++)
+    for (let z = 0; z < n; z++) {
+      const a = x * w + z
+      // Same diagonal as the physics heightfield.
+      idx.push(a, a + 1, a + w, a + 1, a + w + 1, a + w)
+    }
+  if (skirt) {
+    // One lowered copy of the border hides cracks next to finer chunks.
+    let s = w * w
+    const edge = (at: (i: number) => number) => {
+      for (let i = 0; i < n; i++) {
+        const [a, b] = [at(i), at(i + 1)]
+        idx.push(a, b, s + i, b, s + i + 1, s + i, a, s + i, b, b, s + i, s + i + 1)
+      }
+      s += w
+    }
+    edge((i) => i)
+    edge((i) => n * w + i)
+    edge((i) => i * w)
+    edge((i) => i * w + n)
+  }
+  const attr = new THREE.BufferAttribute(Uint16Array.from(idx), 1)
+  indexCache.set(key, attr)
+  return attr
+}
+
+function chunkGeometry(t: Terrain, ix0: number, iz0: number) {
+  let close = Infinity
+  for (let ix = ix0; ix <= ix0 + CHUNK; ix += 2)
+    for (let iz = iz0; iz <= iz0 + CHUNK; iz += 2) close = Math.min(close, t.edge[ix * (t.nz + 1) + iz])
+  const step = close < 16 ? 1 : 4
+  const n = CHUNK / step
+  const w = n + 1
+  const pos: number[] = []
+  const col: number[] = []
+  const out = new THREE.Color()
+  const vertex = (i: number, j: number, drop: number) => {
+    const ix = ix0 + i * step
+    const iz = iz0 + j * step
+    const k = ix * (t.nz + 1) + iz
+    pos.push(t.x0 + ix * CELL, t.heights[k] - drop, t.z0 + iz * CELL)
+    shade(t, ix, iz, out)
+    col.push(out.r, out.g, out.b)
+  }
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) vertex(i, j, 0)
+  if (step > 1) {
+    for (let j = 0; j < w; j++) vertex(0, j, 5)
+    for (let j = 0; j < w; j++) vertex(n, j, 5)
+    for (let i = 0; i < w; i++) vertex(i, 0, 5)
+    for (let i = 0; i < w; i++) vertex(i, n, 5)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(gridIndex(n, step > 1))
+  return g
+}
+
+function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
+  const W = t.nz + 1
+  const h = (x: number, z: number) => t.heights[clamp(x, 0, t.nx) * W + clamp(z, 0, t.nz)]
+  const k = ix * W + iz
+  const y = t.heights[k]
+  const slope = Math.hypot(h(ix + 1, iz) - h(ix - 1, iz), h(ix, iz + 1) - h(ix, iz - 1)) / (2 * CELL)
+  const x = ix * CELL
+  const z = iz * CELL
+  const patch = t.noise.fbm(x / 34 + 80, z / 34, 3) * 0.5 + 0.5
+  const grain = t.noise.noise(x / 5 + 9, z / 5) * 0.5 + 0.5
+
+  out.copy(grass).lerp(dry, smoothstep(0.32, 0.72, patch))
+  const bare = smoothstep(0.62, 0.95, slope + (grain - 0.5) * 0.25)
+  out.lerp(grain > 0.55 ? rock : rockDark, bare)
+  const edge = t.edge[k]
+  if (edge < 5) {
+    const near = t.locate(t.x0 + x, t.z0 + z)
+    const loose = near && t.road.surface[Math.round(near.index)] === 'dirt' ? dirt : gravel
+    out.lerp(loose, 0.75 * smoothstep(4.5, 1.5, edge + grain))
+  }
+  const white = smoothstep(0.42, 0.56, t.snow[k] + (grain - 0.5) * 0.12) * (1 - 0.75 * smoothstep(0.95, 1.3, slope))
+  if (white > 0) out.lerp(patch > 0.5 ? snow : snowShade, white)
+
+  // Baked occlusion: hollows go darker and cooler, crests catch light.
+  const around = (h(ix + 4, iz) + h(ix - 4, iz) + h(ix, iz + 4) + h(ix, iz - 4)) / 4
+  out.multiplyScalar(clamp(1 + (y - around) * 0.07, 0.72, 1.12) * lerp(0.94, 1.05, grain))
+}
+
+type Strip = [from: number, to: number, color: string, dashed?: boolean]
+/** Cross-sections, in fractions of the half width; beyond 1 is metres of shoulder. */
+const sections: Partial<Record<SurfaceId, Strip[]>> = {
+  asphalt: [
+    [-1, -0.95, P.asphalt], [-0.95, -0.91, P.asphaltLine], [-0.91, -0.015, P.asphalt],
+    [-0.015, 0.015, P.asphaltLine, true], [0.015, 0.91, P.asphalt], [0.91, 0.95, P.asphaltLine], [0.95, 1, P.asphalt],
+  ],
+  dirt: [
+    [-1, -0.62, '#a98a69'], [-0.62, -0.26, '#957453'], [-0.26, 0.2, '#b09170'], [0.2, 0.58, '#987756'], [0.58, 1, '#a98a69'],
+  ],
+  snow: [
+    [-1, -0.6, '#e9ecf4'], [-0.6, -0.24, '#c3cbdf'], [-0.24, 0.22, '#e3e7f1'], [0.22, 0.58, '#c5cde0'], [0.58, 1, '#e9ecf4'],
+  ],
+}
+
+function roadGeometry(t: Terrain, from: number, to: number) {
+  const { road } = t
+  const pos: number[] = []
+  const col: number[] = []
+  const color = new THREE.Color()
+  const point = (i: number, d: number, lift: number) => {
+    const x = road.x[i] + Math.cos(road.yaw[i]) * d
+    const z = road.z[i] - Math.sin(road.yaw[i]) * d
+    pos.push(x, t.heightAt(x, z) + lift, z)
+  }
+  const quad = (i: number, a0: number, b0: number, a1: number, b1: number, la: number, lb: number) => {
+    point(i, a0, la)
+    point(i + 1, a1, la)
+    point(i, b0, lb)
+    point(i, b0, lb)
+    point(i + 1, a1, la)
+    point(i + 1, b1, lb)
+    for (let n = 0; n < 6; n++) col.push(color.r, color.g, color.b)
+  }
+  for (let i = from; i < to; i++) {
+    const s = road.surface[i]
+    const wear = 0.95 + 0.1 * (t.noise.noise(i / 3, 5) * 0.5 + 0.5)
+    const [h0, h1] = [road.half[i], road.half[i + 1]]
+    for (const [a, b, hex, dashed] of sections[s]!) {
+      // Wheel tracks wander; painted lines do not.
+      const drift = (k: number, f: number) => (s === 'asphalt' || Math.abs(f) === 1 ? f : f + 0.09 * t.noise.noise(k / 7, f * 9))
+      color.set(dashed && i % 6 >= 3 ? P.asphalt : hex).multiplyScalar(wear)
+      quad(i, drift(i, a) * h0, drift(i, b) * h0, drift(i + 1, a) * h1, drift(i + 1, b) * h1, 0.035, 0.035)
+    }
+    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? '#927556' : P.gravel).multiplyScalar(wear)
+    const rim = s === 'snow' ? 0.16 : 0.035
+    const out = 1.4 + 0.5 * t.noise.noise(i / 2.3, 1)
+    const out1 = 1.4 + 0.5 * t.noise.noise((i + 1) / 2.3, 1)
+    quad(i, h0, h0 + 0.6, h1, h1 + 0.6, 0.035, rim)
+    quad(i, h0 + 0.6, h0 + out, h1 + 0.6, h1 + out1, rim, 0.0)
+    quad(i, -h0 - 0.6, -h0, -h1 - 0.6, -h1, rim, 0.035)
+    quad(i, -h0 - out, -h0 - 0.6, -h1 - out1, -h1 - 0.6, 0.0, rim)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  return g
+}

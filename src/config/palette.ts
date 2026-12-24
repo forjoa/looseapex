@@ -6,12 +6,12 @@ export const palette = {
   horizon: '#ffd2a1',
   fog: '#eec3a0',
   hemiSky: '#c9cfe8',
-  hemiGround: '#7a6a5c',
+  hemiGround: '#8d7f78',
 
   paint: '#e4471f',
   paintDark: '#b5330f',
   roof: '#f4ead8',
-  cladding: '#2a2831',
+  cladding: '#3d3a46',
   glass: '#22303f',
   metal: '#b9b4ab',
   tyre: '#1f1d23',
@@ -19,7 +19,7 @@ export const palette = {
 
   asphalt: '#5d5a63',
   asphaltLine: '#efe6d2',
-  dirt: '#a8744a',
+  dirt: '#a07a58',
   snowRoad: '#dfe4ee',
   gravel: '#8f7c68',
   grass: '#7f8b45',

@@ -1,0 +1,85 @@
+import * as THREE from 'three'
+import { palette as P } from '../config/palette.ts'
+import { makeNoise } from '../sim/noise.ts'
+
+/** Low sun, a little left of the opening straight. Direction points towards the sun. */
+export const SUN = new THREE.Vector3(0.62, 0.42, 0.66).normalize()
+
+/** Gradient dome plus a ring of far peaks. Both follow the camera, neither costs fill twice. */
+export function buildSky(): THREE.Group {
+  const group = new THREE.Group()
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(1400, 24, 12),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        top: { value: new THREE.Color(P.skyTop) },
+        mid: { value: new THREE.Color(P.skyMid) },
+        horizon: { value: new THREE.Color(P.horizon) },
+        fogColor: { value: new THREE.Color(P.fog) },
+        sun: { value: SUN },
+      },
+      vertexShader: `varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `
+        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; varying vec3 dir;
+        void main() {
+          vec3 d = normalize(dir);
+          float h = max(d.y, 0.0);
+          float s = max(dot(d, sun), 0.0);
+          vec3 c = mix(fogColor, mid, smoothstep(0.0, 0.16, h));
+          c = mix(c, top, smoothstep(0.1, 0.62, h));
+          c = mix(c, horizon, pow(s, 6.0) * 0.55);
+          c += vec3(1.0, 0.82, 0.55) * (pow(s, 90.0) * 0.35 + smoothstep(0.9992, 0.9996, s) * 1.2);
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    }),
+  )
+  dome.renderOrder = -10
+  dome.frustumCulled = false
+  group.add(dome)
+
+  // Two layers of peaks, already hazed: distance is painted on, not rendered.
+  const { fbm } = makeNoise(31)
+  const haze = new THREE.Color(P.fog)
+  for (const [radius, height, base, tint, fade] of [[1250, 330, 60, '#8c88a8', 0.45], [1000, 210, 20, '#75718f', 0.3]] as const) {
+    const pos: number[] = []
+    const col: number[] = []
+    const n = 72
+    const rock = new THREE.Color(tint).lerp(haze, fade)
+    const cap = new THREE.Color('#fff1e2').lerp(haze, fade * 0.8)
+    const foot = haze.clone()
+    const peak = (i: number) => {
+      const a = (i % n) / n * Math.PI * 2
+      const r = Math.abs(fbm(Math.cos(a) * 5 + radius, Math.sin(a) * 5, 3)) * 1.5 + (i % 2 ? 0.28 : 0.02)
+      return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, y: base + r * height }
+    }
+    const v = (x: number, y: number, z: number, k: THREE.Color) => (pos.push(x, y, z), col.push(k.r, k.g, k.b))
+    for (let i = 0; i < n; i++) {
+      const a = peak(i)
+      const b = peak(i + 1)
+      const lit = new THREE.Color().copy(rock).multiplyScalar(i % 2 ? 1.1 : 0.92)
+      v(a.x, -160, a.z, foot); v(b.x, -160, b.z, foot); v(a.x, a.y, a.z, lit)
+      v(b.x, -160, b.z, foot); v(b.x, b.y, b.z, lit); v(a.x, a.y, a.z, lit)
+      // Snow cap on the higher points.
+      const top = i % 2 ? a : b
+      const low = i % 2 ? b : a
+      if (top.y > base + height * 0.42) {
+        const k = 0.42
+        v(top.x, top.y + 1, top.z, cap)
+        v(top.x, top.y - height * 0.2, top.z, cap)
+        v(top.x + (low.x - top.x) * k, top.y + (low.y - top.y) * k, top.z + (low.z - top.z) * k, cap)
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+    const ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: false }))
+    ring.renderOrder = -9 + (radius < 1100 ? 1 : 0)
+    ring.frustumCulled = false
+    group.add(ring)
+  }
+  return group
+}
