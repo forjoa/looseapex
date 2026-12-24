@@ -22,7 +22,7 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 - drift arena + scoring
 - v1.1.1 on the way: the sense of speed
 
-## v1.3: the board
+## v1.3: the board (shipped)
 
 - leaderboard for the daily stage. needs a server and a database; the server replays the submitted inputs instead of trusting a time
 

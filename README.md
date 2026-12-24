@@ -46,6 +46,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | handbrake | space | A or RB | drift pad (keeps the gas on) |
 | last checkpoint (+5 s) | C | Y | flag button |
 | restart | R | menu | arrow button |
+| leaderboard | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
 | change stage: the pass, today, the bowl (before or after a run) | T | X | buttons |
 | change car: crossover, hatch (before or after a run) | V | LB | buttons |
@@ -62,10 +63,11 @@ npm run dev      # local server
 npm test         # handling matrix, race rules, determinism, bots of three skill levels
 npm run lab      # handling numbers per surface on a flat pad
 npm run build && npm run size
+node server/dev.ts   # the leaderboard on localhost:8787, database in memory. VITE_BOARD points the game at it
 ```
 
 car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the route in [src/config/stage.ts](src/config/stage.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 
-v1.2: two cars, the pass, a new stage every day, a drift arena, and challenge links that carry your run. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v1.3: two cars, the pass, a new stage every day, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

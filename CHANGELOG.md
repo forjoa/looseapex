@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v1.3.0 — the board
+
+- **leaderboards** for every daily stage, the pass and the bowl. open them with L or the chart button, before, during or after a run
+- times cannot be made up: you send what your hands did, the server drives it again and writes down what comes out
+- pick anyone on the board to race their ghost
+- no account. type a name the first time; after that your new bests post themselves. nothing leaves your device before you choose a name, and settings has a button that takes all your runs down
+- a day's board stays open until the end of the next day (utc), then it is history: still there to read and race
+- without a connection the game plays exactly as before
+
 ## v1.2.0 — more to drive
 
 - **the hatch**: a second car, light and short, with its own low-poly body. it turns in sooner, slides 7 to 10 degrees wider than the crossover and takes a little longer to come back. same helpers, weaker: it expects you to catch it

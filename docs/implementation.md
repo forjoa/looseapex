@@ -102,6 +102,30 @@ what bots make of it (`node tools/arena-run.ts`): driving straight 0, donuts in 
 
 a config next to `hatch.ts`, an entry in `cars.ts`, a `CarShape` in `src/render`. the start screen, ghosts and links pick it up. then: `CAR=id node tools/lab.ts`, `CAR=id node tools/sweep.ts '{}' 8`, `CAR=id node tools/check-days.ts`. a new car does not touch `game.physics`; changing an existing one does.
 
+## leaderboard
+
+```mermaid
+sequenceDiagram
+    participant G as game (github pages)
+    participant F as function (vercel, frankfurt)
+    participant D as postgres (neon)
+    G->>F: board, name, key, inputs of the run
+    F->>F: same src/sim: drive the inputs, about half a second
+    Note over F: does not finish in the claimed ticks? refused
+    F->>D: keep it if it beats this player's best
+    F->>G: top ten and your place
+```
+
+the server never reads a time from the request; it reads one from its own simulation. what this proves is that the inputs give that time, not that a human pressed the keys: a bot can still post an honest run.
+
+- **who you are**: a random key made in the browser. the database holds only its hash, which also marks your row. lose the browser's storage and you are a new player
+- **what is stored**: name, car, result, inputs, date. no accounts, no email, no addresses (the limit of 20 posts a minute counts them in memory only)
+- **boards**: `pass:1`, `bowl:1`, `day-2027-01-05:1`. a new stage version is a new board. days accept runs until the end of the next day
+- **a stolen run**: posting inputs that are already on that board is refused
+- **physics version**: the function and the game deploy from the same push. during the minute in between, the server answers `version` and the game asks for a reload
+
+`server/handler.ts` takes a request and a query function, so tests run it against postgres in memory (pglite). `server/build.mjs` bundles it for vercel; the one setting is `DATABASE_URL`. a new database needs `server/schema.sql` once. removing a name by hand: `delete from runs where name = '...'`.
+
 ## tuning table
 
 numbers from `npm run lab` and `npm test`. keep this up to date when `car.ts` changes.
@@ -165,6 +189,7 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/play.mjs [url]`: a full run in chromium with real key events, frame times, ghost after reload
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
+- `node tools/board.mjs`: the leaderboard end to end with its own server: post, get beaten, race the leader, leave
 - `node tools/tour.mjs [url]`: screenshots of every place, car and screen, desktop and phone
 - `node tools/arena-run.ts [seeds]`: what bots score in the bowl, per car
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
