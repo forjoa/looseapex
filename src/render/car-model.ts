@@ -65,8 +65,8 @@ function greenhouse() {
   const [c, d] = [cut(-1.5, 0.87, 0.6), cut(-1.93, 0.39, 0.72)]
   // Side profile extruded across the width as two rings (left, right).
   return loft([
-    [d[0], c[0], b[0], a[0]],
-    [d[1], c[1], b[1], a[1]],
+    [a[0], b[0], c[0], d[0]],
+    [a[1], b[1], c[1], d[1]],
   ])
 }
 

@@ -3,6 +3,7 @@ import { Quaternion, Vector3 } from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { surfaces, type SurfaceId } from '../config/surfaces.ts'
 import type { Controls } from '../input/controls.ts'
+import { Arcade } from './arcade.ts'
 import { GROUP_CAR, GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
 import { approach, clamp, lerp, table } from './util.ts'
 
@@ -46,6 +47,7 @@ export class Vehicle {
   impact = 0
   braking = false
   handbrake = false
+  readonly arcade = new Arcade()
 
   readonly position = new Vector3()
   readonly rotation = new Quaternion()
@@ -135,7 +137,7 @@ export class Vehicle {
     const speed = Math.abs(vf)
 
     this.smoothSteering(controls, dt)
-    const wheelAngle = this.steer * table(cfg.steering.lock, speed)
+    const steerAngle = this.steer * table(cfg.steering.lock, speed)
 
     // Brake pedal doubles as reverse once stopped; throttle brakes a reversing car.
     let throttle = controls.throttle
@@ -151,27 +153,64 @@ export class Vehicle {
     this.braking = brake > 0.05
     this.handbrake = controls.handbrake
 
-    const engineForce = this.engine(throttle, reverse, dt)
+    let grip = 0
+    let driftAngle = 0
+    for (const w of wheels) {
+      grip += surfaces[w.surface].grip / 4
+      driftAngle += surfaces[w.surface].driftAngle / 4
+    }
+    const a = cfg.arcade
+    const arcade = this.arcade
+    arcade.update(
+      a,
+      {
+        steer: this.steer,
+        throttle,
+        brake,
+        handbrake: controls.handbrake,
+        forwardSpeed: vf,
+        sideSpeed: this.sideSpeed,
+        yawRate: this.yawRate,
+        wheelAngle: steerAngle,
+        wheelbase: cfg.wheels.frontZ - cfg.wheels.rearZ,
+        grip,
+        driftAngle,
+        contact: this.grounded / 4,
+      },
+      Math.atan2(this.velocity.x, this.velocity.z),
+      dt,
+    )
+    const drift = arcade.drift
+    const wheelAngle = clamp(steerAngle + arcade.counterSteer, -0.62, 0.62)
+    const engineForce = this.engine(throttle, reverse, dt) * lerp(1, a.drift.throttleBoost, drift)
 
     for (let i = 0; i < 4; i++) {
       const w = wheels[i]
       const front = i < 2
       const s = surfaces[w.surface]
 
-      const grip = s.grip * (front ? cfg.tyres.gripFront : cfg.tyres.gripRear)
-      const stiffness = s.lateralStiffness
+      let grip = s.grip * (front ? cfg.tyres.gripFront : cfg.tyres.gripRear)
+      let stiffness = s.lateralStiffness
+      if (!front) {
+        const pulled = controls.handbrake
+        grip *= pulled ? a.drift.handbrakeGrip : lerp(1, a.drift.rearGrip, drift)
+        stiffness *= pulled ? a.drift.handbrakeStiffness : lerp(1, a.drift.rearStiffness, drift)
+      }
       const limit = grip * w.load
 
       const share = (front ? cfg.drivetrain.frontShare : 1 - cfg.drivetrain.frontShare) / 2
       // Rapier under-weights drive force in its friction ellipse, so wheelspin is limited here.
-      const drive = clamp(engineForce * share, -limit * 0.9, limit * 0.9)
+      const drive = clamp(engineForce * share, -limit * a.traction, limit * a.traction)
 
       const brakeShare = (front ? cfg.drivetrain.brakeFront : 1 - cfg.drivetrain.brakeFront) / 2
       let brakeForce = Math.min(brake * cfg.drivetrain.brakeForce * brakeShare, limit)
       if (throttle === 0 && reverse === 0) brakeForce += (cfg.body.mass * cfg.drivetrain.engineBraking) / 4
       if (controls.handbrake && !front) brakeForce = limit
 
-      const braked = brake > 0 || (controls.handbrake && !front) || engineForce === 0
+      const stabilise = i === arcade.outerWheel && arcade.outerBrake > 0
+      if (stabilise) brakeForce = Math.max(brakeForce, Math.min(arcade.outerBrake, limit * 0.6))
+
+      const braked = brake > 0 || (controls.handbrake && !front) || engineForce === 0 || stabilise
       controller.setWheelEngineForce(i, braked ? 0 : drive)
       controller.setWheelBrake(i, braked ? brakeForce * dt : 0)
       controller.setWheelFrictionSlip(i, grip)
@@ -189,6 +228,47 @@ export class Vehicle {
     this.readWheels()
     this.applyRollMoment()
     this.applyResistance(dt)
+    this.applyAssists(throttle, brake, grip, dt)
+  }
+
+  private applyAssists(throttle: number, brake: number, grip: number, dt: number) {
+    const { arcade, body, up, velocity } = this
+    const a = this.cfg.arcade
+    const [ix, iy, iz] = this.cfg.body.inertia
+
+    const yaw = arcade.yawAccel * iy * dt
+    body.applyTorqueImpulse({ x: up.x * yaw, y: up.y * yaw, z: up.z * yaw }, false)
+
+    // Brake assist: the pedal always feels decisive, even on snow.
+    const speed = velocity.length()
+    if (brake > 0 && this.grounded > 0 && speed > 0.5) {
+      const dv = Math.min(brake * a.brakeAssist * grip * G * (this.grounded / 4) * dt, speed)
+      const k = (-dv * this.cfg.body.mass) / speed
+      body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
+    }
+
+    // Mid-drift the sliding tyres eat drive force; throttle still has to carry speed.
+    if (arcade.drift > 0 && throttle > 0 && speed > 2 && speed < 30) {
+      const angle = Math.min(Math.abs(Math.sin(arcade.slip)) * 2, 1)
+      const push = throttle * arcade.drift * angle * a.drift.sustain * grip * G * (this.grounded / 4) * dt
+      const k = (push * this.cfg.body.mass) / speed
+      body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
+    }
+
+    // In the air: bleed spin and ease the car upright so jumps land on the wheels.
+    if (this.grounded === 0) {
+      const w = body.angvel()
+      const axis = this.tmp.crossVectors(up, UP)
+      const i = (ix + iz) / 2
+      body.applyTorqueImpulse(
+        {
+          x: (axis.x * a.airUpright - w.x * a.airDamping) * i * dt,
+          y: -w.y * a.airDamping * 0.5 * i * dt,
+          z: (axis.z * a.airUpright - w.z * a.airDamping) * i * dt,
+        },
+        false,
+      )
+    }
   }
 
   private smoothSteering(controls: Controls, dt: number) {

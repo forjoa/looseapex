@@ -74,4 +74,4 @@ renderer.setAnimationLoop(() => {
   sun.target.position.copy(position)
   renderer.render(scene, chase.camera)
 })
-if (import.meta.env.DEV) Object.assign(window, { sim, chase, car })
+if (import.meta.env.DEV) Object.assign(window, { sim, chase, car, renderer, scene, THREE })

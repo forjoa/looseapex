@@ -103,7 +103,48 @@ for (const surface of Object.keys(X) as (keyof typeof X)[]) {
     if (d > 2.5 && rescued < 0 && Math.abs(b) < 5) rescued = d - 2.5
     if (Math.round(d * 60) % 24 === 0 && d < 4.5) trace.push(`${b.toFixed(0)}/${kmh(Math.hypot(s.vehicle.forwardSpeed, s.vehicle.sideSpeed)).toFixed(0)}`)
   })
+  // Hold a drift: how long does speed last with the wheel and throttle pinned?
+  on = -1
+  const hold = run(surface, 16, (t, s) => {
+    if (on < 0 && kmh(s.vehicle.forwardSpeed) > 65) on = t
+    if (on < 0) return { throttle: 1 }
+    return { steer: 1, throttle: 1, handbrake: t - on > 0.2 && t - on < 0.7 }
+  })
+  console.log(`held drift: slip ${slipAngle(hold).toFixed(0)}deg at ${kmh(Math.hypot(hold.vehicle.forwardSpeed, hold.vehicle.sideSpeed)).toFixed(0)} km/h, yaw ${hold.vehicle.yawRate.toFixed(2)}`)
   console.log(`handbrake: peak ${peak.toFixed(0)}deg rescue ${rescued.toFixed(2)}s ${spin ? 'SPIN' : 'ok'}  [slip/kmh] ${trace.join(' ')}`)
+}
+
+// Clumsy player: random keys held for random times, throttle mostly down. Counts real spins.
+{
+  const { rng } = await import('../src/sim/util.ts')
+  for (const surface of Object.keys(X) as (keyof typeof X)[]) {
+    let spins = 0
+    let drifts = 0
+    let worst = 0
+    let was = false
+    let out = false
+    for (let seed = 1; seed <= 4; seed++) {
+      const r = rng(seed)
+      let next = 0
+      let c: Partial<Controls> = {}
+      run(surface, 60, (t) => {
+        if (t >= next) {
+          next = t + 0.15 + r() * 0.9
+          const k = r()
+          c = { throttle: r() < 0.8 ? 1 : 0, brake: r() < 0.12 ? 1 : 0, steer: k < 0.35 ? 1 : k < 0.7 ? -1 : 0, handbrake: r() < 0.12 }
+        }
+        return c
+      }, (_t, s) => {
+        const b = Math.abs(slipAngle(s))
+        worst = Math.max(worst, b)
+        if (b > 100 && !out) { spins++; out = true }
+        if (b < 30) out = false
+        if (s.vehicle.arcade.drifting && !was) drifts++
+        was = s.vehicle.arcade.drifting
+      })
+    }
+    console.log(`clumsy ${surface}: 4 min, ${drifts} drifts, ${spins} spins, worst slip ${worst.toFixed(0)}deg`)
+  }
 }
 
 // Rest pose and settle

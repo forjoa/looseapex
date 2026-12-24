@@ -79,6 +79,67 @@ export const crossover = {
     /** Steering gets this much slower at 45 m/s. */
     rateSpeedLoss: 0.45,
   },
+
+  /**
+   * The arcade layer: invisible help on top of the tyres. See docs/physics.md, section 3.
+   * If a first-time player spins in the first corner, this block is too weak.
+   */
+  arcade: {
+    /** Wheels steer into a slide by this share of the slip angle. */
+    counterSteer: 0.45,
+    counterSteerDrift: 0.85,
+
+    /** Turn assist: chase the yaw rate the steering asks for. 1/s, then a cap in rad/s^2. */
+    turnGain: 6,
+    turnMaxAccel: 5.5,
+    /** Never ask for more cornering than this share of the available grip. */
+    turnGripShare: 1.0,
+
+    /** Stability: pull the nose back to the direction of travel once slip passes the free angle (rad). */
+    slipFree: 0.07,
+    slipGain: 14,
+    /** Brake force on the outer front wheel per rad/s of excess yaw, N. */
+    outerBrake: 2600,
+
+    /** Extra braking on top of the tyres, as a share of surface grip. */
+    brakeAssist: 0.35,
+
+    /** Traction control: share of the grip limit the engine may use. */
+    traction: 0.92,
+
+    drift: {
+      /** Minimum speed to start and to keep a drift, m/s. */
+      enterSpeed: 7,
+      holdSpeed: 4.5,
+      /** Steering needed together with the handbrake to start one. */
+      enterSteer: 0.2,
+      /** Target drift angles (rad): countersteering, neutral, steering into it. */
+      angleCounter: 0.0,
+      angleNeutral: 0.08,
+      angleFull: 0.68,
+      /** Heading controller: angle error to yaw rate (1/s), then yaw error to torque (1/s). */
+      angleGain: 3.4,
+      yawGain: 7,
+      maxAccel: 9,
+      /** Rear tyre while drifting / while the handbrake is pulled. */
+      rearGrip: 0.8,
+      rearStiffness: 0.5,
+      handbrakeGrip: 0.42,
+      handbrakeStiffness: 0.35,
+      /** Drive multiplier while sliding, so throttle sustains speed. */
+      throttleBoost: 1.25,
+      /** Push along the direction of travel at full throttle, as a share of surface grip. */
+      sustain: 0.3,
+      /** Below this angle (rad) without handbrake the drift ends and grip returns. */
+      exitAngle: 0.13,
+      /** Seconds to blend rear grip in and out. */
+      blend: 0.22,
+    },
+
+    /** Upright help in the air, 1/s^2, and air spin damping, 1/s. */
+    airUpright: 5,
+    airDamping: 1.6,
+  },
 } as const
 
 export type CarConfig = typeof crossover
