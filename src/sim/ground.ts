@@ -25,7 +25,7 @@ export interface Ground {
   start: Pose
 }
 
-/** Flat tuning pad with one strip per surface along +Z. Open with ?ground=flat. */
+/** Flat tuning pad with one strip per surface along +Z. Used by the lab and the tests. */
 export const flatGround: Ground = {
   surfaceAt: (x) => (x > 60 ? 'dirt' : x < -60 ? 'snow' : 'asphalt'),
   heightAt: () => 0,

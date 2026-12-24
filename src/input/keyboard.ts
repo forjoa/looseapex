@@ -14,6 +14,8 @@ export class Keyboard {
   constructor(onKey: (code: string) => void) {
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
+      // Inside a panel the keys belong to its slider, list and buttons.
+      if (e.code !== 'Escape' && (e.target as Element).closest?.('.panel')) return
       if (DRIVING.has(e.code)) e.preventDefault()
       if (e.repeat) return
       this.down.add(e.code)
