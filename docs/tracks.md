@@ -40,6 +40,25 @@ flowchart LR
 - share link encodes the day; a friend opens it and is driving the same stage in seconds
 - streaks and weekly totals for retention; no energy systems, no pay-to-retry, ever
 
+## open world: not v1, semi-open instead
+
+decision: no true open world in v1. a full open world multiplies terrain streaming, collision, props, respawn and performance problems before the car even feels good, and it dilutes the daily-stage loop that makes people come back.
+
+instead, stages are **semi-open corridors**: the road is the racing line, but the terrain around it is drivable, shortcuts and off-road lines exist where the terrain allows, and checkpoints (not walls) define a valid run. the drift arena and offroad climb are fully open bowls. it feels free without paying open-world costs.
+
+open world becomes a v2 question only if the daily loop proves people return; then it is built as streamed terrain chunks around the car, reusing the same stage pieces, never as one giant loaded map (that breaks the low-end promise).
+
+## real roads
+
+decision: real terrain, real road geometry where public data allows, fictional names and branding.
+
+- elevation from public terrain datasets; road centreline from openstreetmap geometry for hero stages (a real pyrenean pass is the dream stage)
+- the stage is presented as inspired-by, with invented name and signage; no real place branding, no copied maps artwork
+- geometry is simplified and widened where gameplay needs it: a real 4 m road is miserable at game speed, so hairpins get room, braking references get added, surfaces can change where the real road does not
+- attribution for open data sources lives in the repo and in-game credits, per their licences (odbl for osm)
+
+real data is a starting point for beauty and believable corners, never a constraint that makes the driving worse.
+
 ## fairness and integrity
 
 - fixed-timestep deterministic physics makes times comparable across devices
