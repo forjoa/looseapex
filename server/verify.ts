@@ -5,21 +5,25 @@ import type { StageConfig } from '../src/config/stage.ts'
 import { allStages } from '../src/config/stages.ts'
 import { boardOf } from '../src/sim/board-id.ts'
 import { dailyStage, isDay, today } from '../src/sim/daily.ts'
+import { rushStage } from '../src/sim/rush.ts'
 import { Replay } from '../src/sim/replay.ts'
 import { decodeTrace } from '../src/sim/trace.ts'
+
+/** Boards that last a day, by the start of their name. */
+const daily: Record<string, (day: string) => StageConfig> = { day: dailyStage, rush: rushStage }
+const dayOf = (board: string) => board.match(/^(day|rush)-(.{10}):/)
 
 /** The stage behind a board name, or null. */
 export function stageOf(board: string): StageConfig | null {
   for (const fixed of allStages) if (board === boardOf(fixed)) return fixed
-  const day = board.slice(4, 14)
-  if (!board.startsWith('day-') || !isDay(day) || day > today()) return null
-  const stage = dailyStage(day)
+  const [, kind, day] = dayOf(board) ?? []
+  if (!kind || !isDay(day) || day > today()) return null
+  const stage = daily[kind](day)
   return board === boardOf(stage) ? stage : null
 }
 
 /** A day's board takes runs that day and the next: someone is always mid-run at midnight. */
-export const isOpen = (board: string, now = Date.now()) =>
-  !board.startsWith('day-') || board.slice(4, 14) >= today(now - 86_400_000)
+export const isOpen = (board: string, now = Date.now()) => (dayOf(board)?.[2] ?? '9') >= today(now - 86_400_000)
 
 export type Verdict = { ok: true; car: string; ticks: number; score: number | null } | { ok: false; why: 'version' | 'invalid' }
 

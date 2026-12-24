@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.1.0 — rush hour
+
+- **rush hour**: one highway a day. the same bends and the same cars for everyone, starting somewhere else every day: the city at night, the desert at noon. it has a leaderboard of its own that closes when the day is over, and its links bring a friend to the same traffic
+- **streaks** now count either of the two: today's stage or a kilometre of today's rush hour
+- **paint**: eleven colours for every car, earned by reaching highway goals or by driving several days in a row. they change nothing but the looks, and what you have earned stays yours
+- the result fits on low screens
+
+your times, ghosts, links and boards stay valid.
+
 ## v3.0.0 — the highway
 
 - **the highway**: four lanes, traffic, and no finish line. it goes on until you hit someone. pass close for points, shave a car for more, slip between two for the most; every pass builds a chain that multiplies the next, up to x12, and fills the boost

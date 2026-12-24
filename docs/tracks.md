@@ -34,6 +34,7 @@ flowchart LR
 6. **forest rally** — narrow dirt between trees, fog, pace-note style corner indicators.
 
 7. **the highway** (v3.0) — four lanes of traffic without an end. not a stage against the clock but one life for points.
+8. **rush hour** (v3.1) — the highway of the day, the same for everyone.
 
 ## daily stage system
 

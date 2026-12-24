@@ -361,3 +361,13 @@ on a simulated phone with a cpu six times slower it holds 60 fps.
 **first person.** `render/cockpit.ts` has a seat per car: where the eye is, the dashboard, the wheel, the mirrors. it cuts the roof and the inside of the doors out of the car's own model instead of loading another one. the view never touches the simulation.
 
 **the front page** (`ui/home.ts`) is drawn over the real game with the chosen car on the road, at half the frame rate. a link with a stage, a day or a run in it skips the page.
+
+## rush hour and paint (v3.1)
+
+`sim/rush.ts` makes a `StageConfig` out of a date (utc): seed of the road, where on it the run starts, and `cars`, the number that decides the traffic. everything else is the ordinary highway.
+
+- on the highway one random source decides who turns up and what they do, and the controls stir it. in the rush hour the arrivals have a source per lane that nobody can stir: the same cars in the same order, whatever you do. when they change lane still depends on how you drive
+- it starts as busy as an ordinary run is after 2.5 km
+- the board is called `rush-2026-12-25:1`. like the daily stage it takes runs that day and the next
+- `src/days.ts` keeps the best result per day for both modes. a streak needs either of them. the longest one is worked out from the days, so it cannot get lost
+- `src/paints.ts` lists the paints and what they cost. a paint replaces the main colour of a car (and its darker sister) when the model is built: no extra material, no extra draw call. it is stored on the device and never sent anywhere: rivals are ghosts and have no colour
