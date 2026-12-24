@@ -79,6 +79,7 @@ const NOSE = 2.16
 const TAIL = -2.1
 
 export const boxerShape: CarShape = {
+  coat: [WHITE],
   wheelY: WHEEL_Y,
   wheel: 'twotone',
   tail: { x: 0.57, y: 0.275, z: TAIL - 0.01, w: 0.3, h: 0.045 },

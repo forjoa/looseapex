@@ -93,6 +93,8 @@ export type Add = (color: string, ...g: THREE.BufferGeometry[]) => void
 
 /** What differs from car to car. Wheels, lights and materials are shared. */
 export interface CarShape {
+  /** The colour a new coat of paint replaces, and its darker sister. */
+  coat: [string, string?]
   body(add: Add, cfg: CarConfig): void
   /** Whoever sits on top, in the way of a first-person view. */
   rider?(add: Add): void
@@ -107,6 +109,7 @@ export interface CarShape {
 }
 
 const crossover: CarShape = {
+  coat: [P.paint],
   wheelY: WHEEL_Y,
   tail: { x: 0.66, y: 0.16, z: -2.035, w: 0.26, h: 0.13 },
   plate: { x: 0.906, y: 0.13, z: 0.22, size: 0.42, number: '7' },
@@ -173,10 +176,13 @@ const crossover: CarShape = {
 
 const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape, bike: bikeShape }
 
-export function buildCar(cfg: CarConfig, ghost = false): CarModel {
+export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = null): CarModel {
   const shape = shapes[cfg.id]
+  const [main, dark] = shape.coat
+  const deep = paint && `#${new THREE.Color(paint).multiplyScalar(0.42).getHexString()}`
+  const coat = (c: string) => (paint && deep ? (c === main ? paint : c === dark ? deep : c) : c)
   const parts: THREE.BufferGeometry[] = []
-  shape.body((color, ...g) => g.forEach((x) => parts.push(tint(x, color))), cfg)
+  shape.body((color, ...g) => g.forEach((x) => parts.push(tint(x, coat(color)))), cfg)
   const { frontZ, rearZ } = cfg.wheels
 
   const root = new THREE.Group()
@@ -202,7 +208,7 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   let rider: THREE.Mesh | null = null
   if (shape.rider) {
     const worn: THREE.BufferGeometry[] = []
-    shape.rider((color, ...g) => g.forEach((x) => worn.push(tint(x, color))))
+    shape.rider((color, ...g) => g.forEach((x) => worn.push(tint(x, coat(color)))))
     rider = new THREE.Mesh(merge(worn), bodyMat)
     rider.castShadow = !ghost
     body.add(rider)

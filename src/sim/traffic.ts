@@ -31,14 +31,21 @@ export interface Car {
 /** Everyone else on the road. Lives in road coordinates: metres along and metres to the left. */
 export class Traffic {
   cars: Car[] = []
+  /** Who turns up, one source per lane, and what they do when they are here. */
+  private arrivals: (() => number)[] | null = null
   private random = rng(1)
+  /** Where the road starts to fill up. */
+  private zero = 0
   private seed = 1
   private ids = 0
   private gaps: number[] = []
 
-  reset(seed: number, from: number) {
+  /** fixed: the same cars in the same order whatever the player does, for a day that everyone shares. */
+  reset(seed: number, from: number, zero = 0, fixed = false) {
     this.seed = seed >>> 0
     this.random = rng(this.seed)
+    this.zero = zero
+    this.arrivals = fixed ? Array.from({ length: LANES }, (_, lane) => rng(Math.imul(this.seed + lane, 0x9e3779b1) >>> 0)) : null
     this.ids = 0
     this.cars = []
     this.gaps = Array.from({ length: LANES }, () => 90 + this.random() * 90)
@@ -51,10 +58,15 @@ export class Traffic {
     this.random = rng(this.seed)
   }
 
-  static hardness = (s: number) => clamp(s / T.worst, 0, 1)
+  private hardness(s: number) {
+    return clamp((s - this.zero) / T.worst, 0, 1)
+  }
+  private dice(lane: number) {
+    return this.arrivals?.[lane] ?? this.random
+  }
 
   private fill(s: number, start: number) {
-    const hard = Traffic.hardness(s)
+    const hard = this.hardness(s)
     for (let lane = 0; lane < LANES; lane++) {
       for (let guard = 0; guard < 30; guard++) {
         let last = start
@@ -63,13 +75,13 @@ export class Traffic {
         if (at > s + T.ahead) break
         // Newcomers appear at the far end, never in the middle of the view.
         this.spawn(lane, this.cars.length < 8 || start === s ? at : Math.max(at, s + T.ahead - 30))
-        this.gaps[lane] = lerp(T.spacing[0], T.spacing[1], hard) * (0.35 + this.random() * 1.3)
+        this.gaps[lane] = lerp(T.spacing[0], T.spacing[1], hard) * (0.35 + this.dice(lane)() * 1.3)
       }
     }
   }
 
   private spawn(lane: number, s: number) {
-    const r = this.random
+    const r = this.dice(lane)
     let roll = r() * 100
     let kind: Kind = 'sedan'
     for (const [k, { share }] of Object.entries(kinds)) {
@@ -93,7 +105,7 @@ export class Traffic {
   /** player: where they are, how fast, how long. */
   step(player: { s: number; lateral: number; speed: number; length: number; width: number }) {
     const { cars } = this
-    const hard = Traffic.hardness(player.s)
+    const hard = this.hardness(player.s)
     const restless = lerp(T.restless[0], T.restless[1], hard) * STEP
     for (const c of cars) {
       if (c.spin !== 0) {

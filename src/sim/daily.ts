@@ -22,7 +22,7 @@ const pick = <T>(r: R, list: readonly T[]) => list[Math.floor(r() * list.length)
 export const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10)
 export const isDay = (s: string) => /^20\d\d-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && today(Date.parse(s)) === s
 
-function hash(text: string) {
+export function hash(text: string) {
   let h = 2166136261
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
   return h >>> 0

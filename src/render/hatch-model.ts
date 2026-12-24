@@ -47,6 +47,7 @@ const cabin = () => {
 }
 
 export const hatchShape: CarShape = {
+  coat: [TEAL, DARK],
   wheelY: WHEEL_Y,
   tail: { x: 0.64, y: 0.22, z: -1.72, w: 0.2, h: 0.24 },
   plate: { x: 0.856, y: 0.1, z: 0.12, size: 0.44, number: '23' },

@@ -4,17 +4,20 @@ import { Audio } from './audio/audio.ts'
 import { Board, explain, type Standings } from './board.ts'
 import { carById, cars } from './config/cars.ts'
 import { game } from './config/game.ts'
+import { rush } from './config/highway.ts'
 import { weathers, type Weather } from './config/weather.ts'
 import { applyMood } from './config/moods.ts'
 import { changeable } from './config/stages.ts'
 import { surfaces } from './config/surfaces.ts'
+import { Feats } from './feats.ts'
 import type { Controls } from './input/controls.ts'
 import { GamepadInput } from './input/gamepad.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { POLE_SPACING } from './render/roadside.ts'
 import { firstTier, Quality } from './render/quality.ts'
-import { loadDays, saveDay, streak } from './days.ts'
+import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
+import { newPaints, paintOf } from './paints.ts'
 import { chooseCar, homeUrl, places, prettyDay, readRoute, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
 import { today } from './sim/daily.ts'
@@ -41,9 +44,10 @@ async function start() {
   const first = firstTier(settings.quality)
   // Smooth edges cannot be switched off later, and weak GPUs pay dearly for them.
   const smooth = first.tier === 'medium' || first.tier === 'high'
-  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth)
+  const paint = paintOf(car.id)
+  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth, paint.color)
   view.showGhost = settings.ghost
-  const seat = place === 'highway' ? 'highway' : 'stages'
+  const seat = stage.endless ? 'highway' : 'stages'
   view.inside = settings.inside[seat]
   view.snap()
   const quality = new Quality(view, settings.quality, first)
@@ -72,7 +76,7 @@ async function start() {
   }
 
   const info = (): StageInfo => ({
-    title: !race.terrain ? 'pass close, chain it, do not touch anyone' : day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
+    title: !race.terrain ? (day ? `rush hour, ${prettyDay(day)}: the same cars for everyone` : 'pass close, chain it, do not touch anyone') : day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
     board: day ? `${stage.name}, ${prettyDay(day)}` : stage.name,
   })
   /** Without a name, the next one round. */
@@ -196,7 +200,7 @@ async function start() {
   const play = (c: Choice) => {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
-    if (c.place === place && c.car === car.id && (sky ?? 'dry') === (weather ?? 'dry')) {
+    if (c.place === place && c.car === car.id && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry')) {
       home?.close()
       home = null
       document.body.classList.remove('home-open')
@@ -245,11 +249,11 @@ async function start() {
     if (home && !paused) {
       if (code === 'Enter' || code === 'Space') {
         // A button with the focus gets the key itself.
-        if (!document.activeElement?.closest('.home')) play(home.choice)
+        if (!document.activeElement?.closest('.home, .paints')) play(home.choice)
       } else if (code === 'ArrowRight' || code === 'ArrowDown' || code === 'KeyT') home.turnPlace(1)
       else if (code === 'ArrowLeft' || code === 'ArrowUp') home.turnPlace(-1)
       else if (code === 'KeyV') home.turnCar(1)
-      else if (code === 'Escape') setPaused(true)
+      else if (code === 'Escape' && !home.closePaints()) setPaused(true)
     } else if (code === 'KeyF') toggleCamera()
     else if (code === 'KeyM' && idle()) goHome()
     else if (code === 'KeyL') void toggleBoard()
@@ -353,13 +357,13 @@ async function start() {
         if (e.best && race.best) saveGhost(stage, car.id, race.best)
         if (arcade) {
           arcade.after((summary) => {
-            hud.finish(e, [], summary)
+            hud.finish(e, day ? rushNotes(day) : news(), summary)
             if (e.best) for (const [i, f] of [523, 659, 784, 1046].entries()) audio.beep(f, 0.3, i * 0.11)
           })
           if (e.best && board.name) void post(board.name)
           break
         }
-        hud.finish(e, day ? dayNotes(day, e.ticks) : [])
+        hud.finish(e, day ? dayNotes(day, e.ticks) : news())
         if (e.best && board.name) void post(board.name)
         for (const [i, f] of (e.best ? [523, 659, 784, 1046] : [523, 659, 523]).entries()) audio.beep(f, 0.3, i * 0.11)
         break
@@ -370,12 +374,27 @@ async function start() {
   hud.setPhase('waiting')
   hud.canLeave(!!board.name)
 
+  /** What the run has earned. */
+  const news = () => {
+    const fresh = newPaints(arcade?.feats.done.size ?? new Feats().done.size, longestStreak(loadDays()))
+    return fresh.length ? [`new paint: ${fresh.join(', ')}`] : []
+  }
   const dayNotes = (d: string, ticks: number) => {
+    // Only the day itself counts: nobody mends a streak afterwards.
     saveDay(d, ticks)
-    if (d !== today()) return []
+    return inARow(d, 'stage')
+  }
+  const rushNotes = (d: string) => {
+    if (race.terrain) return []
+    if (race.distance >= rush.counts) saveRush(d, Math.floor(race.points))
+    else if (d === today() && loadDays()[d] === undefined) return ['drive 1 km and today counts for your streak']
+    return inARow(d, 'rush hour')
+  }
+  const inARow = (d: string, what: string) => {
+    if (d !== today()) return news()
     const n = streak(loadDays())
     const hours = Math.ceil((Date.parse(`${d}T00:00:00Z`) + 86_400_000 - Date.now()) / 3_600_000)
-    return [...(n > 1 ? [`${n} days in a row`] : []), `next stage in ${hours} h`]
+    return [...news(), ...(n > 1 ? [`${n} days in a row`] : []), `next ${what} in ${hours} h`]
   }
 
   let replay: Replay | null = null
@@ -510,7 +529,7 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, { play, car: (cfg) => view.preview(cfg), change: () => saveSettings(settings) })
+    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, { play, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
     view.show = true
   } else if (startsNow()) restart()
   boot.remove()

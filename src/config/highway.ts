@@ -47,6 +47,8 @@ export const traffic = {
   restless: [0.02, 0.085],
   /** Metres of road until it is as bad as it gets. */
   worst: 12000,
+  /** The rush hour is that many metres ahead of an ordinary run. */
+  rush: 2500,
   /** Seconds of indicator before a car moves, and how fast it moves, m/s. */
   warning: 1.1,
   sidle: 1.75,
@@ -82,6 +84,8 @@ export const rush = {
   wall: 12.5,
   /** Softer than this into a car, m/s, is a nudge. */
   nudge: 4,
+  /** Metres that make a rush hour count for the streak. */
+  counts: 1000,
   /** Runs longer than this cannot be driven again by the server, ticks. */
   longest: 60 * 900,
   medals: { bronze: 3_000, silver: 15_000, gold: 60_000, legend: 200_000 },

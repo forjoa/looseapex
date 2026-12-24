@@ -1,11 +1,13 @@
 import type { CarConfig } from '../config/car.ts'
 import { cars } from '../config/cars.ts'
-import { changeable, stageIn } from '../config/stages.ts'
+import { changeable } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
-import { loadDays, streak } from '../days.ts'
-import type { Place } from '../route.ts'
+import { loadDays, longestStreak, streak } from '../days.ts'
+import { Feats } from '../feats.ts'
+import { choosePaint, earned, howTo, paintOf, paints } from '../paints.ts'
+import { stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
-import { dailyStage, today } from '../sim/daily.ts'
+import { today } from '../sim/daily.ts'
 import { bestRun } from '../sim/ghost.ts'
 import { formatRun } from './hud.ts'
 
@@ -17,6 +19,7 @@ export interface Choice {
 
 const cards: [Place, string, string][] = [
   ['highway', 'Highway', 'Weave through traffic. One life.'],
+  ['rush', 'Rush hour', 'New every day, same cars for all'],
   ['daily', 'Today', 'A new stage every day'],
   ['pass', 'Pass', 'Asphalt, dirt and snow'],
   ['coast', 'Coast', 'Fast road by the sea'],
@@ -40,10 +43,14 @@ export class Home {
   choice: Choice
   private root = document.createElement('main')
   private settings: Settings
-  private onCar: (cfg: CarConfig) => void
+  private onCar: (cfg: CarConfig, paint: string | null) => void
+  private colours = document.createElement('section')
+  /** What the player has done so far, for the paints. */
+  private goals = new Feats().done.size
+  private days = longestStreak(loadDays())
   private onChange: () => void
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, actions: { play(c: Choice): void; car(cfg: CarConfig): void; change(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, actions: { play(c: Choice): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
     this.choice = choice
     this.settings = settings
     this.onCar = actions.car
@@ -57,7 +64,7 @@ export class Home {
       <div class="garage">
         <div class="car" role="group" aria-label="Car">
           <button data-turn="-1" aria-label="Previous car">${arrow('M15 5l-7 7 7 7')}</button>
-          <p aria-live="polite"><b></b><span></span></p>
+          <div><p aria-live="polite"><b></b><span></span></p><button class="paint" data-paints aria-haspopup="dialog"><i></i><em></em></button></div>
           <button data-turn="1" aria-label="Next car">${arrow('M9 5l7 7-7 7')}</button>
         </div>
         <div class="choices">
@@ -66,8 +73,22 @@ export class Home {
         </div>
         <button class="play">Play</button>
       </div>`
-    parent.append(this.root)
+    this.colours.className = 'panel paints'
+    this.colours.hidden = true
+    this.colours.setAttribute('role', 'dialog')
+    this.colours.setAttribute('aria-label', 'Paint')
+    this.colours.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button')
+      if (b?.dataset.paint) {
+        choosePaint(this.choice.car, b.dataset.paint)
+        this.showCar()
+        this.draw()
+      } else if (b) this.closePaints()
+    })
+    parent.append(this.root, this.colours)
     this.root.addEventListener('click', (e) => {
+      // A touch beside the colours only puts them away.
+      if (this.closePaints()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
       const { place, turn, inside, sky } = b.dataset
@@ -75,6 +96,7 @@ export class Home {
       // A second tap on the chosen card means go.
       else if (place && place === this.choice.place && e.detail > 1) actions.play(this.choice)
       else if (place) this.pick(place as Place)
+      else if (b.dataset.paints !== undefined) this.openPaints()
       else if (turn) this.turnCar(Number(turn))
       else if (sky) this.set({ weather: sky as Weather })
       else if (inside !== undefined) this.look(!!inside)
@@ -83,7 +105,7 @@ export class Home {
   }
 
   private get group() {
-    return this.choice.place === 'highway' ? 'highway' : 'stages'
+    return this.choice.place === 'highway' || this.choice.place === 'rush' ? 'highway' : 'stages'
   }
   private look(inside: boolean) {
     this.settings.inside[this.group] = inside
@@ -101,7 +123,22 @@ export class Home {
     const ids = Object.keys(cars)
     const car = ids[(ids.indexOf(this.choice.car) + by + ids.length) % ids.length]
     this.set({ car })
-    this.onCar(Object.values(cars).find((c) => c.id === car)!)
+    this.showCar()
+  }
+  private showCar() {
+    const { car } = this.choice
+    this.onCar(Object.values(cars).find((c) => c.id === car)!, paintOf(car).color)
+  }
+  private openPaints() {
+    this.colours.hidden = false
+    this.draw()
+    this.colours.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({ preventScroll: true })
+  }
+  /** Says whether there was anything to close. */
+  closePaints() {
+    const open = !this.colours.hidden
+    this.colours.hidden = true
+    return open
   }
   turnPlace(by: number) {
     const i = cards.findIndex(([id]) => id === this.choice.place)
@@ -111,22 +148,38 @@ export class Home {
   private draw() {
     const { place, car, weather } = this.choice
     const { root } = this
-    const n = streak(loadDays())
+    const played = loadDays()
+    const n = streak(played)
+    const mine = paintOf(car)
+    const got = paints.filter((p) => earned(p, this.goals, this.days))
     for (const b of root.querySelectorAll<HTMLElement>('[data-place]')) {
       const id = b.dataset.place as Place
       b.setAttribute('aria-pressed', String(id === place))
-      const best = bestRun(id === 'daily' ? dailyStage(today()) : stageIn(id, changeable.includes(id) ? weather : 'dry'), car)
-      b.querySelector('em')!.textContent = best ? formatRun(best) : id === 'daily' && n > 1 ? `${n} days in a row` : ''
+      const best = bestRun(stageAt(id, today(), weather), car)
+      b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
     }
     const cfg = Object.values(cars).find((c) => c.id === car)!
     root.querySelector('.car b')!.textContent = title(cfg.name)
     root.querySelector('.car span')!.textContent = about[car] ?? ''
+    root.querySelector('.paint em')!.textContent = `paints ${got.length}/${paints.length}`
+    root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
+    if (!this.colours.hidden) this.drawPaints(car)
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)
     for (const b of root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-pressed', String(b.dataset.sky === weather))
     for (const b of root.querySelectorAll<HTMLElement>('[data-inside]')) b.setAttribute('aria-pressed', String(!!b.dataset.inside === this.settings.inside[this.group]))
   }
 
+  private drawPaints(car: string) {
+    const now = paintOf(car)
+    this.colours.innerHTML = `<h2>Paint</h2><p class="sub">Earned by driving: ${this.goals} highway goals so far, longest streak ${this.days} ${this.days === 1 ? 'day' : 'days'}.</p>
+      <div class="coats">${paints.map((p) => {
+        const mine = earned(p, this.goals, this.days)
+        return `<button data-paint="${p.id}" aria-pressed="${p === now}" ${mine ? '' : 'disabled'}><i style="${p.color ? `background:${p.color}` : ''}"></i><b>${p.name}</b><span>${mine ? '' : howTo(p)}</span></button>`
+      }).join('')}</div><button class="main">Done</button>`
+  }
+
   close() {
+    this.colours.remove()
     this.root.remove()
   }
 }

@@ -16,6 +16,7 @@ const PALE = '#f4efe2'
 const slab = (corners: [number, number, number][]) => loft([1, -1].map((s) => corners.map(([z, y, w]): THREE.Vector3Tuple => [s * w, y, z])))
 
 export const bikeShape: CarShape = {
+  coat: [SUN],
   wheelY: WHEEL_Y,
   tail: { x: 0.03, y: 0.4, z: -0.97, w: 0.1, h: 0.05 },
   plate: { x: 0.142, y: 0.27, z: -0.56, size: 0.24, number: '12' },

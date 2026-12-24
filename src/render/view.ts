@@ -57,8 +57,11 @@ export class View {
   /** Fog end, metres. The main lever on how much world gets drawn. */
   drawDistance = 480
 
-  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId }, antialias = true) {
+  private paint: string | null
+
+  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId }, antialias = true, paint: string | null = null) {
     this.race = race
+    this.paint = paint
     this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
     this.sun.intensity = moods[stage.mood].sunPower
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
@@ -79,7 +82,7 @@ export class View {
     s.far = 160
     this.sun.shadow.normalBias = 0.05
 
-    this.car = new CarView(cfg)
+    this.car = new CarView(cfg, paint)
     this.chase.calm = this.calm
     this.blob = new THREE.Mesh(
       blobGeometry(),
@@ -128,12 +131,13 @@ export class View {
     this.seat()
     this.resize(innerWidth, innerHeight, this.renderer.getPixelRatio())
   }
-  preview(cfg: CarConfig) {
+  /** Another car, or this one in another colour. */
+  preview(cfg: CarConfig, paint: string | null) {
     if (this.guest) this.scene.remove(this.guest.root)
     this.guest = null
-    this.car.model.root.visible = cfg.id === this.race.vehicle.cfg.id
+    this.car.model.root.visible = cfg.id === this.race.vehicle.cfg.id && paint === this.paint
     if (this.car.model.root.visible) return
-    const { root, wheels } = buildCar(cfg)
+    const { root, wheels } = buildCar(cfg, false, paint)
     const { suspension: s, wheels: w } = cfg
     for (const wheel of wheels) wheel.position.y = w.mountY - s.restLength + 9.81 / (4 * s.stiffness)
     this.guest = { root, up: standing(cfg) - standing(this.race.vehicle.cfg) }

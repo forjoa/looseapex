@@ -44,6 +44,8 @@ export interface StageConfig {
   sea?: SeaConfig
   /** No route and no finish: a motorway made up as it goes, until the player hits something. */
   endless?: boolean
+  /** On such a road, where everyone is to meet the same traffic: the number that decides it. */
+  cars?: number
   /** Present where trees line the road from start to finish. */
   woods?: WoodsConfig
 }

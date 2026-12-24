@@ -50,9 +50,9 @@ export class CarView {
   /** The body from outside, and opened up for the view from inside. */
   private shells: [THREE.BufferGeometry, THREE.BufferGeometry] | null = null
 
-  constructor(cfg: CarConfig) {
+  constructor(cfg: CarConfig, paint: string | null = null) {
     this.cfg = cfg
-    this.model = buildCar(cfg)
+    this.model = buildCar(cfg, false, paint)
   }
 
   /** From the driver's seat: what they see of the car, or the car as others see it. */

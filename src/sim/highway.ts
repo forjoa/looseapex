@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { CarConfig } from '../config/car.ts'
 import { game } from '../config/game.ts'
-import { onHighway, rush as R, WALL_LEFT, WALL_RIGHT } from '../config/highway.ts'
+import { onHighway, rush as R, traffic as T, WALL_LEFT, WALL_RIGHT } from '../config/highway.ts'
 import type { StageConfig } from '../config/stage.ts'
 import { neutral, type Controls } from '../input/controls.ts'
 import { atan2, cos, sin } from './dmath.ts'
@@ -65,6 +65,10 @@ export class Highway {
   /** Speed across the road, m/s to the left. */
   sideways = 0
 
+  /** Metres into the road, and into the day, at which this one starts. */
+  readonly from: number
+  /** Set where everyone meets the same cars. */
+  private cars: number | null
   private origin = 0
   private nonce = 0
   private car: CarConfig
@@ -80,7 +84,9 @@ export class Highway {
   constructor(rapier: Rapier, stage: StageConfig, car: CarConfig) {
     this.car = onHighway(car)
     this.path = new HighwayPath(stage.seed)
-    this.origin = 150
+    this.from = stage.startAt
+    this.cars = stage.cars ?? null
+    this.origin = 150 + this.from
     this.sim = new Simulation(rapier, {
       start: this.pose(this.origin, -1.85),
       surfaceAt: () => 'asphalt',
@@ -121,10 +127,11 @@ export class Highway {
     this.lastPass = -1e9
     this.code = 0
     this.trace.reset()
-    this.floorAt = 0
-    this.floor.setTranslation({ x: 0, y: -1, z: 0 })
-    this.sim.place(this.pose(this.origin, -1.85))
-    this.traffic.reset(this.nonce + 1, this.origin + 60)
+    const start = this.pose(this.origin, -1.85)
+    this.floorAt = this.from
+    this.floor.setTranslation(this.from ? { x: start.x, y: -1, z: start.z } : { x: 0, y: -1, z: 0 })
+    this.sim.place(start)
+    this.traffic.reset(this.nonce + 1, this.origin + 60, this.cars === null ? 0 : this.from - T.rush, this.cars !== null)
     this.locate(this.origin)
     const { yaw } = this.spot
     this.vehicle.body.setLinvel({ x: sin(yaw) * R.start, y: 0, z: cos(yaw) * R.start }, true)
@@ -133,7 +140,7 @@ export class Highway {
   /** nonce: 14 bits that decide what the traffic is like. The replay takes it from the run. */
   restart(nonce = Math.floor(Math.random() * 0x4000)) {
     // Only codes that survive the trip through the trace.
-    this.nonce = pack(unpack(nonce & 0x3fff))
+    this.nonce = pack(unpack((this.cars ?? nonce) & 0x3fff))
     this.reset()
     this.phase = 'countdown'
     this.countdown = BEAT * game.countdownBeats

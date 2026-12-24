@@ -115,7 +115,7 @@ export class HighwayWorld {
     const { s } = run.spot
     const start = run.spot.s - run.distance
     this.covered += ((inTunnel(s + 6) ? 1 : 0) - this.covered) * (this.fresh ? 1 : 1 - Math.exp(-5 * dt))
-    this.sky.update(run.distance, sun, ambient, this.covered)
+    this.sky.update(run.from + run.distance, sun, ambient, this.covered)
     const { night } = this.sky
     this.land.glow.color.setScalar(Math.max(0.35 + night * 0.95, this.covered))
     this.land.update(s, reach, this.fresh)
