@@ -11,6 +11,8 @@ const damp = (a: number, b: number, rate: number, dt: number) => lerp(a, b, 1 - 
 export class ChaseCamera {
   readonly camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1600)
   heightAt: (x: number, z: number) => number = () => -Infinity
+  /** Reduced motion: no shake, and a gentler zoom. */
+  calm = false
   private yaw = 0
   private distance = 5.6
   private y = 0
@@ -64,8 +66,10 @@ export class ChaseCamera {
     const angle = clamp((Math.abs(v.arcade.slip) - 0.12) / 0.5, 0, 1) * clamp((speed - 5) / 8, 0, 1) * (v.grounded > 0 ? 1 : 0)
     this.slide = damp(this.slide, angle, angle > this.slide ? 3.5 : 2.2, dt)
     this.roll = damp(this.roll, -Math.sign(v.arcade.slip) * angle * 0.045, 3, dt)
+    /** 0 standing .. 1 flat out. Most of it arrives by 100 km/h, where people actually drive. */
+    const rush = 1 - (1 - clamp(speed / 46, 0, 1)) ** 1.7
     // A slide opens the picture up: a little further back, a little wider.
-    const wanted = 5.7 + this.slide * 0.75 - clamp(speed / 45, 0, 1) * 0.7 + clamp(this.accel, -10, 8) * 0.085
+    const wanted = 5.7 + this.slide * 0.75 - rush * 0.95 + clamp(this.accel, -10, 8) * 0.085
     this.distance = damp(this.distance, wanted, 4, dt)
     this.y = damp(this.y, carPos.y, 11, dt)
 
@@ -73,7 +77,7 @@ export class ChaseCamera {
     // Narrow (portrait) screens need more distance to keep the road visible.
     const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
     const d = this.distance * narrow
-    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + 2.05 * narrow, carPos.z - Math.cos(this.yaw) * d)
+    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + (2.1 - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
     const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
     if (cam.position.y < floor) cam.position.y = floor
 
@@ -84,14 +88,15 @@ export class ChaseCamera {
       this.dipSpeed += (-190 * this.dip - 17 * this.dipSpeed) * h
       this.dip += this.dipSpeed * h
     }
-    const jitter = this.shake * 0.16 + roughness * clamp(speed / 25, 0, 1) * 1.1
+    const buzz = clamp((speed - 14) / 28, 0, 1)
+    const jitter = this.calm ? 0 : this.shake * 0.16 + roughness * clamp(speed / 25, 0, 1) * 1.3 + buzz * buzz * 0.014
     cam.position.y += this.dip + Math.sin(this.time * 61) * jitter
     cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
 
     this.target.set(carPos.x + Math.sin(this.yaw) * 5, this.y + 0.8, carPos.z + Math.cos(this.yaw) * 5)
     cam.lookAt(this.target)
     cam.rotateZ(this.roll)
-    const fov = 60 + this.slide * 7 + 20 * clamp(speed / 44, 0, 1) ** 1.3
+    const fov = 56 + this.slide * 7 + (this.calm ? 12 : 31) * rush
     if (Math.abs(fov - cam.fov) > 0.02) {
       cam.fov = damp(cam.fov, fov, 5, dt)
       cam.updateProjectionMatrix()

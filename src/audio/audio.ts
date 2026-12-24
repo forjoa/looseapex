@@ -164,8 +164,35 @@ export class Audio {
       this.nextPing = now + 0.025
       this.ping(0.05 + Math.random() * 0.13)
     }
-    to(t.wind.gain.gain, pace * pace * 0.22)
-    to(t.wind.filter.frequency, 350 + pace * 700)
+    const air = clamp(speed / 36, 0, 1.2)
+    to(t.wind.gain.gain, air * air * 0.5)
+    to(t.wind.filter.frequency, 320 + air * 950 + Math.sin(now * 1.7) * 60 * air)
+  }
+
+  /** Something beside the road going by. side: 1 left, -1 right; near: 0..1. */
+  whoosh(speed: number, side: number, near: number) {
+    const ctx = this.ctx
+    const pace = clamp((speed - 14) / 24, 0, 1)
+    if (!ctx || pace * near < 0.02) return
+    const t = ctx.currentTime
+    const length = 0.24 - pace * 0.12
+    const src = ctx.createBufferSource()
+    src.buffer = this.noise
+    const f = ctx.createBiquadFilter()
+    f.type = 'bandpass'
+    f.Q.value = 1.1
+    // Falling pitch: it came towards you and now it is behind.
+    f.frequency.setValueAtTime(900 + pace * 900, t)
+    f.frequency.exponentialRampToValueAtTime(330, t + length)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.02 + pace * near * 0.42, t + length * 0.35)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + length)
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = -side * 0.85
+    src.connect(f).connect(g).connect(pan).connect(this.master)
+    src.start(t, Math.random())
+    src.stop(t + length)
   }
 
   private ping(level: number) {

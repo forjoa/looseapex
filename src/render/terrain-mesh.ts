@@ -3,6 +3,7 @@ import { palette as P } from '../config/palette.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { CELL, type Terrain } from '../sim/terrain.ts'
 import { clamp, lerp, smoothstep } from '../sim/util.ts'
+import { addGroundDetail } from './ground-detail.ts'
 
 const CHUNK = 32
 
@@ -23,6 +24,7 @@ export class TerrainMesh {
 
   constructor(t: Terrain) {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    addGroundDetail(material, 0.3)
     for (let cx = 0; cx < t.nx / CHUNK; cx++)
       for (let cz = 0; cz < t.nz / CHUNK; cz++) {
         const mesh = new THREE.Mesh(chunkGeometry(t, cx * CHUNK, cz * CHUNK), material)
@@ -30,6 +32,7 @@ export class TerrainMesh {
         this.add(mesh)
       }
     const road = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    addGroundDetail(road, 0.2)
     for (let i = 0; i < t.road.count - 1; i += 40) {
       const mesh = new THREE.Mesh(roadGeometry(t, i, Math.min(i + 40, t.road.count - 1)), road)
       mesh.receiveShadow = true

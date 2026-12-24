@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v1.1.1 — sense of speed
+
+- 100 km/h no longer looks like 20. the road had no detail, so nothing rushed past: now asphalt, dirt, snow and grass have patches and stains, the verge has grass, stones and twice the marker poles
+- the lens opens much more with speed (56 to 87 degrees) and the camera comes down and closer
+- streaks of air from 65 km/h, a fine vibration at the top end
+- the wind really blows, and poles go past with a rush on their own side
+- measured: at 100 km/h the asphalt changes 15 times more per frame than before, at the same 60 fps
+- if your system asks for reduced motion: no streaks, no shake, a gentler zoom
+
+only pictures and sound. the car drives exactly as before: times, ghosts and links stay valid.
+
 ## v1.1.0 — a road a day
 
 - today's stage: a new road every day at midnight utc, the same for everyone, with its own name, surfaces and light. unlimited attempts, best time counts, streaks for coming back

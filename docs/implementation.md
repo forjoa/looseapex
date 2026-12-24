@@ -113,6 +113,17 @@ what changed during tuning, and why:
 | off-road grip up about 6 % | leaving the road costs time, not the run |
 | `surfacePull` | the turn assist was cancelling the pull of one side on dirt; now you feel it and one small correction holds it |
 
+## sense of speed
+
+speed is optical flow: things of a known size crossing the edges of the picture. a clean low-poly road has none, however fast the car goes. `node tools/speed-feel.mjs` measures it as the mean change per pixel between frames on the lower half of the picture.
+
+| asphalt | 20 km/h | 60 | 100 | 140 |
+| --- | --- | --- | --- | --- |
+| v1.1.0 | 0.2 | 0.3 | 0.5 | 0.6 |
+| v1.1.1 | 2.4 | 5.4 | 7.3 | 8.5 |
+
+where it comes from: ground marks (`ground-detail.ts`), verge (`roadside.ts`), lens and height (`chase-camera.ts`), streaks (`speed-lines.ts`), wind and passing poles (`audio.ts`). marks stay one to three metres long: smaller ones move further than their own size per frame and flicker instead of flowing.
+
 ## performance
 
 | device | result |
@@ -133,6 +144,7 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `tools/release.sh`: tag, push and publish the changelog section as a github release
+- `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h
 - `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
 - `node tools/sound.mjs [url]`: the master bus is audible and follows the car
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding

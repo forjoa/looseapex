@@ -8,6 +8,7 @@ import type { Controls } from './input/controls.ts'
 import { GamepadInput } from './input/gamepad.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
+import { POLE_SPACING } from './render/roadside.ts'
 import { Quality } from './render/quality.ts'
 import { loadDays, saveDay, streak } from './days.ts'
 import { prettyDay, readRoute, stageUrl } from './route.ts'
@@ -15,6 +16,7 @@ import { loadSettings, saveSettings } from './settings.ts'
 import { today } from './sim/daily.ts'
 import { FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { Race } from './sim/race.ts'
+import { ROAD_STEP } from './sim/road.ts'
 import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
 import { decodeTrace, encodeTrace } from './sim/trace.ts'
@@ -224,6 +226,7 @@ async function start() {
   })
 
   let wrongWay = 0
+  let poles = 0
   let knock = 0
   const afterStep = () => {
     const v = race.vehicle
@@ -245,6 +248,17 @@ async function start() {
       audio.thump(lost / 5, true)
       pad.rumble(lost / 5, 180)
       if (device === 'touch') navigator.vibrate?.(45)
+    }
+    // Poles stand in pairs beside the road: each pair passes with a rush of air.
+    const passed = Math.floor((race.roadIndex * ROAD_STEP) / POLE_SPACING)
+    if (passed !== poles) {
+      poles = passed
+      const p = v.body.translation()
+      const hit = race.terrain.locate(p.x, p.z)
+      if (hit) {
+        const half = race.terrain.at(race.terrain.road.half, hit.index) + 0.9
+        for (const side of [1, -1]) audio.whoosh(v.forwardSpeed, side, Math.max(0, 1 - Math.abs(side * half - hit.lateral) / 9))
+      }
     }
     const slip = Math.max(...v.wheels.map((w) => w.slip))
     if (slip > 0.35) pad.rumble(slip * 0.22, 60)

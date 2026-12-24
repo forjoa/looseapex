@@ -8,6 +8,8 @@ import { ChaseCamera } from './chase-camera.ts'
 import { Particles } from './particles.ts'
 import { GhostView } from './ghost-view.ts'
 import { PropsMesh } from './props-mesh.ts'
+import { Roadside } from './roadside.ts'
+import { SpeedLines } from './speed-lines.ts'
 import { buildSky } from './sky.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
@@ -39,6 +41,9 @@ export class View {
   readonly marks = new SkidMarks()
   showGhost = true
   private blob: THREE.Mesh
+  private roadside: Roadside
+  private lines = new SpeedLines()
+  private calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   private terrain: TerrainMesh
   private sky: THREE.Group
   /** Towards the sun. */
@@ -72,7 +77,10 @@ export class View {
 
     this.terrain = new TerrainMesh(race.terrain)
     this.props = new PropsMesh(race.props, stage.name)
+    this.roadside = new Roadside(race.terrain)
     this.car = new CarView(cfg)
+    this.chase.calm = this.calm
+    scene.add(this.roadside.group, this.lines.mesh)
     this.ghost = new GhostView(cfg)
     this.rival = new GhostView(cfg, '#ffc24a')
     this.blob = new THREE.Mesh(
@@ -145,6 +153,10 @@ export class View {
     fog.near = this.drawDistance * 0.12
     this.terrain.cull(cam.position.x, cam.position.z, this.drawDistance)
     this.props.cull(cam.position.x, cam.position.z, this.drawDistance / 480)
+
+    this.roadside.cull(cam.position.x, cam.position.z, this.drawDistance / 480)
+    if (!this.calm) this.lines.update(cam, race.vehicle.velocity)
+    else this.lines.mesh.visible = false
 
     this.particles.update(dt, this.renderer.domElement.height, Math.tan((cam.fov * Math.PI) / 360))
     this.renderer.render(this.scene, cam)
