@@ -2,6 +2,19 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.0.0 — the highway
+
+- **the highway**: four lanes, traffic, and no finish line. it goes on until you hit someone. pass close for points, shave a car for more, slip between two for the most; every pass builds a chain that multiplies the next, up to x12, and fills the boost
+- it bends like a real motorway and never repeats a run: dusk turns to night and back, through hills, a city, woods, desert and tunnels. a crash and one key, and you are driving again
+- bronze, silver, gold and legend, and three small goals at a time to chase
+- **first person** in every mode and every car, bike included, with a dashboard whose needle and steering wheel move. F, the right stick on a gamepad or the eye on screen changes the view, and the game remembers it. the highway starts inside, the stages behind the car
+- **a front page**: pick a road, a car, a view and the weather, and press play. links to a stage or a challenge still go straight there
+- music that builds with your chain; it can be turned off on its own
+- the highway has a leaderboard and challenge links like everything else: the server drives the whole run again, traffic included
+- the highway is the lightest road in the game: on a simulated laptop without a graphics chip it runs at 34 frames a second, where the pass runs at 20
+
+a plain link to the game now opens the front page. your times, ghosts, links and boards stay valid.
+
 ## v2.5.0 — the bike
 
 - **the bike**: a rally motorcycle and its rider. quick off the line, happy over jumps and sand, and it leans into every corner. in good hands it is about as fast as the cars; in clumsy ones it leaves the road more often than any of them

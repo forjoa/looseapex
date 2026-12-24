@@ -50,6 +50,10 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - motorcycle. the gate for the prototype was: no falls on flat ground at full lock, and expert times within eight seconds of the hatch on every stage
 
+## v3.0: the highway (shipped)
+
+- endless highway with traffic, chains, boost and goals; first person in every mode; a front page
+
 nothing else is planned. what comes next should come from people playing it.
 
 ## explicitly out

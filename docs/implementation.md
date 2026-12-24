@@ -210,8 +210,10 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `tools/release.sh`: tag, push and publish the changelog section as a github release
 - `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h
+- `node tools/highway-run.ts [runs] [minutes]`: how far bots of three skills get on the highway and what they score. `CAR=bike` picks the car
+- `node tools/cards.mjs [url]`: takes the pictures on the front page again. build afterwards
 - `node tools/slow.mjs url rate [phone|laptop] [n|software]`: frame rate on a simulated weak machine: slower cpu, every frame drawn n times, or no gpu
-- `node tools/perf.mjs [url] [size] [stages] [tiers] [parts]`: what a frame costs, and which part of the picture costs it
+- `node tools/perf.mjs [url] [size] [stages] [tiers] [parts]`: what a frame costs, and which part of the picture costs it. `VIEW=inside` measures first person
 - `node tools/sound.mjs [url]`: the master bus is audible and follows the car
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding
 - `node tools/map.ts out.svg`: the route from above, and how close its legs get
@@ -332,3 +334,30 @@ expert bot, seconds: the pass 88 to 91, the coast 79 to 81, the forest 85, the m
 
 - novice bots put it back on the road two to nine times a stage, and two of three did not finish the forest in five minutes
 - daily roads are checked with the crossover. on 24 of them the bike finished every one, but four were outside the limits: an expert respawn, or over two minutes
+
+## the highway (v3.0)
+
+`src/config/highway.ts` holds every number: lanes, traffic, points, boost, medals.
+
+- `sim/highway-path.ts` grows the road as you go, from a seed: straights and long bends, radius 630 m or more, never turning back on itself. the simulation is flat; hills are only drawn (`lift` in `render/highway-land.ts`)
+- `sim/traffic.ts` moves the other cars. they keep their distance, signal before changing lane, and never close all four lanes: one that would complete a wall hangs back
+- `sim/highway.ts` is the run itself. it has the same shape as a `Race`, and `sim/run.ts` picks one or the other; `race.terrain` is null on the highway
+- steering sets a sideways speed instead of an angle, so a lane change takes about a second at any speed and a key press is enough. all cars are levelled: the choice is taste, not an advantage
+
+**fair and repeatable.** the first tick of a run carries a random number that seeds the traffic, and every change of the controls stirs it. so no two runs meet the same cars, but the inputs alone replay a run to the last bit, in chromium, firefox and on the server. a run ends after 15 minutes at the latest.
+
+**points.** a pass under 1.25 m is close, under 0.5 m a shave, and passing cars on both sides within 0.9 s threads the needle. exact values are in `rush`.
+
+**cost.** the land comes in chunks of 120 m written into buffers that are used again, a slice per frame, so there is no moment when a slow phone has to build a whole chunk. cars, lamps and glows are instanced.
+
+| 1366x768 | highway | the forest | the pass |
+| --- | --- | --- | --- |
+| gpu per frame, high | 0.9 ms | 1.2 ms | 1.0 ms (first person) |
+| draw calls, high | 57 | 102 | 214 (first person) |
+| no gpu, cpu 4x slower | 34 fps | | 20 fps |
+
+on a simulated phone with a cpu six times slower it holds 60 fps.
+
+**first person.** `render/cockpit.ts` has a seat per car: where the eye is, the dashboard, the wheel, the mirrors. it cuts the roof and the inside of the doors out of the car's own model instead of loading another one. the view never touches the simulation.
+
+**the front page** (`ui/home.ts`) is drawn over the real game with the chosen car on the road, at half the frame rate. a link with a stage, a day or a run in it skips the page.

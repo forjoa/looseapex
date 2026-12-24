@@ -33,6 +33,8 @@ flowchart LR
 5. **coastal road** — fast asphalt sweepers, sea on one side, golden hour. the speed stage.
 6. **forest rally** — narrow dirt between trees, fog, pace-note style corner indicators.
 
+7. **the highway** (v3.0) — four lanes of traffic without an end. not a stage against the clock but one life for points.
+
 ## daily stage system
 
 - one stage per day, same for everyone, seeded so it is identical on every device

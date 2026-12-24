@@ -2,7 +2,7 @@
 
 one browser game. every loose surface.
 
-rally, drift, offroad and snow in a single link. no download, no install, no gaming pc required. open it, drive, chase the daily stage time, send the link to a friend and make them beat it.
+rally, drift, offroad, snow and an endless highway in a single link. no download, no install, no gaming pc required. open it, drive, chase the daily stage time, send the link to a friend and make them beat it.
 
 ## the idea
 
@@ -37,20 +37,24 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 ## play
 
-**[forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/)** — press any key, drive.
+**[forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/)** — pick a road, press play.
 
 | | keyboard | gamepad | touch |
 | --- | --- | --- | --- |
 | steer | A D / left right | left stick | slide left thumb |
 | gas / brake, reverse | W S / up down | RT / LT | gas / brake pads |
-| handbrake | space | A or RB | drift pad (keeps the gas on) |
+| handbrake; boost on the highway | space | A or RB | drift or boost pad (keeps the gas on) |
+| first person or behind | F | right stick | eye button |
 | last checkpoint (+5 s) | C | Y | flag button |
 | restart | R | menu | arrow button |
 | leaderboard | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
-| change stage: the pass, today, the coast, the forest, the mesa, the bowl (before or after a run) | T | X | buttons |
+| back to the menu | M | on screen | on screen |
+| change stage: the highway, the pass, today, the coast, the forest, the mesa, the bowl (before or after a run) | T | X | buttons |
 | change car: crossover, boxer, hatch, coupe, truck, bike (before or after a run) | V | LB | buttons |
 | change weather on the pass, the coast and the forest: dry, rain, snow (before or after a run) | B | d-pad up | buttons |
+
+**the highway** never ends, you do. pass close to build the chain and fill the boost, and keep out of everyone's boot. on a phone the gas is always on: steer with the left thumb, boost and brake with the right.
 
 **the coast** is for going fast. the sea is on your left and there is not always a wall.
 
@@ -77,8 +81,8 @@ npm run build && npm run size
 node server/dev.ts   # the leaderboard on localhost:8787, database in memory. VITE_BOARD points the game at it
 ```
 
-car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts) and [bike.ts](src/config/bike.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) , [coast.ts](src/config/coast.ts), [forest.ts](src/config/forest.ts) and [mesa.ts](src/config/mesa.ts), rain and snow in [weather.ts](src/config/weather.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
+car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts) and [bike.ts](src/config/bike.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), the highway, its traffic and its points in [highway.ts](src/config/highway.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) , [coast.ts](src/config/coast.ts), [forest.ts](src/config/forest.ts) and [mesa.ts](src/config/mesa.ts), rain and snow in [weather.ts](src/config/weather.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 
-v2.3: five cars, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v3.0: six vehicles, first person everywhere, an endless highway through traffic, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
