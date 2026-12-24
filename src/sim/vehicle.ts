@@ -57,6 +57,7 @@ export class Vehicle {
   private world: RAPIER.World
   private ground: Ground
   private shiftTimer = 0
+  private mounts: { x: number; y: number; z: number }[] = []
   private lastVerticalSpeed = 0
   private forward = new Vector3()
   private left = new Vector3()
@@ -99,7 +100,8 @@ export class Vehicle {
     for (let i = 0; i < 4; i++) {
       const x = i % 2 === 0 ? halfTrack : -halfTrack
       const z = i < 2 ? frontZ : rearZ
-      this.controller.addWheel({ x, y: mountY, z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, restLength, radius)
+      this.mounts.push({ x, y: mountY, z })
+      this.controller.addWheel(this.mounts[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, restLength, radius)
       this.controller.setWheelMaxSuspensionTravel(i, travel)
       this.controller.setWheelSuspensionCompression(i, compression)
       this.controller.setWheelSuspensionRelaxation(i, rebound)
@@ -216,6 +218,12 @@ export class Vehicle {
       controller.setWheelFrictionSlip(i, grip)
       controller.setWheelSideFrictionStiffness(i, stiffness)
       controller.setWheelSteering(i, front ? wheelAngle : 0)
+
+      // Loose surfaces are not smooth: nudge the mount with a fixed pattern of the ground.
+      const rough = s.roughness * Math.sin(w.point.x * 2.3 + w.point.z * 0.9) * Math.sin(w.point.z * 2.1 - w.point.x * 0.7)
+      const mount = this.mounts[i]
+      mount.y = cfg.wheels.mountY + rough
+      controller.setWheelChassisConnectionPointCs(i, mount)
 
       // Progressive bump stop.
       const { restLength, travel, stiffness: k, bumpStop } = cfg.suspension
