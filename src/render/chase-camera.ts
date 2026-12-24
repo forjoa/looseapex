@@ -57,7 +57,7 @@ export class ChaseCamera {
     // Narrow (portrait) screens need more distance to keep the road visible.
     const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
     const d = this.distance * narrow
-    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + 1.75 * narrow, carPos.z - Math.cos(this.yaw) * d)
+    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + 2.05 * narrow, carPos.z - Math.cos(this.yaw) * d)
     const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
     if (cam.position.y < floor) cam.position.y = floor
 
@@ -66,7 +66,7 @@ export class ChaseCamera {
     cam.position.y += Math.sin(this.time * 61) * jitter
     cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
 
-    this.target.set(carPos.x + Math.sin(this.yaw) * 5, this.y + 0.75, carPos.z + Math.cos(this.yaw) * 5)
+    this.target.set(carPos.x + Math.sin(this.yaw) * 5, this.y + 0.8, carPos.z + Math.cos(this.yaw) * 5)
     cam.lookAt(this.target)
     const fov = 60 + 20 * clamp(speed / 44, 0, 1) ** 1.3
     if (Math.abs(fov - cam.fov) > 0.02) {

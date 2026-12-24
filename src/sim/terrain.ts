@@ -67,7 +67,7 @@ export class Terrain implements Ground {
 
     this.stampRoad()
     this.shape()
-    this.start = this.poseAt(road.gates[0] - 3)
+    this.start = this.poseAt(road.gates[0] - 7)
   }
 
   private stampRoad() {

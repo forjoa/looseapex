@@ -85,7 +85,7 @@ export class Race {
   /** Back to the last gate passed, for a price. */
   respawn() {
     if (this.phase !== 'racing') return
-    this.sim.place(this.terrain.poseAt(this.gates[this.next - 1] + (this.next === 1 ? -3 : 1)))
+    this.sim.place(this.terrain.poseAt(this.gates[this.next - 1] + (this.next === 1 ? -7 : 1)))
     const penalty = game.respawnPenalty * TICKS
     this.recorder.push(this.vehicle, penalty)
     this.clock += penalty

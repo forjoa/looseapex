@@ -5,8 +5,10 @@ import type { Race } from '../sim/race.ts'
 import { CarView } from './car-view.ts'
 import { ChaseCamera } from './chase-camera.ts'
 import { Particles } from './particles.ts'
+import { GhostView } from './ghost-view.ts'
 import { PropsMesh } from './props-mesh.ts'
 import { buildSky, SUN } from './sky.ts'
+import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
 import { WheelEffects } from './wheel-effects.ts'
 
@@ -20,6 +22,10 @@ export class View {
   readonly effects = new WheelEffects(this.particles)
   readonly sun = new THREE.DirectionalLight(P.sun, 3.4)
   readonly props: PropsMesh
+  readonly ghost: GhostView
+  readonly marks = new SkidMarks()
+  showGhost = true
+  private blob: THREE.Mesh
   private terrain: TerrainMesh
   private sky = buildSky()
   private race: Race
@@ -49,15 +55,38 @@ export class View {
     this.terrain = new TerrainMesh(race.terrain)
     this.props = new PropsMesh(race.props)
     this.car = new CarView(cfg)
+    this.ghost = new GhostView(cfg)
+    this.blob = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 20).rotateX(-Math.PI / 2).scale(1.25, 1, 2.5),
+      new THREE.MeshBasicMaterial({ color: '#1b1826', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
+    )
+    this.blob.renderOrder = 2
+    scene.add(this.blob, this.marks.mesh, this.ghost.model.root)
     scene.add(this.terrain.group, this.props.group, this.car.model.root, this.particles.points)
     this.chase.heightAt = (x, z) => race.terrain.heightAt(x, z)
   }
 
   snap() {
     this.car.snap(this.race.vehicle)
+    this.marks.break()
     this.car.update(1, false)
     const { x, z } = new THREE.Vector3(0, 0, 1).applyQuaternion(this.car.model.root.quaternion)
     this.chase.snap(this.car.model.root.position, Math.atan2(x, z))
+  }
+
+  /** 0 turns the shadow map off; a blob under the car takes over. */
+  setShadows(size: number) {
+    const on = size > 0
+    if (this.renderer.shadowMap.enabled !== on) {
+      this.renderer.shadowMap.enabled = on
+      this.sun.castShadow = on
+    }
+    this.blob.visible = !on
+    if (on && this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size)
+      this.sun.shadow.map?.dispose()
+      this.sun.shadow.map = null
+    }
   }
 
   resize(width: number, height: number, pixelRatio: number) {
@@ -73,6 +102,16 @@ export class View {
     const { position, quaternion } = this.car.model.root
     chase.update(dt, position, quaternion, race.vehicle, roughness)
     const cam = chase.camera
+
+    const racing = race.phase === 'racing' || race.phase === 'countdown'
+    this.ghost.update(this.showGhost && racing ? race.best : null, race.clock, alpha, position)
+
+    if (this.blob.visible) {
+      const ground = race.terrain.heightAt(position.x, position.z)
+      this.blob.position.set(position.x, ground + 0.06, position.z)
+      this.blob.quaternion.copy(quaternion)
+      ;(this.blob.material as THREE.MeshBasicMaterial).opacity = 0.42 * THREE.MathUtils.clamp(1.6 - (position.y - ground), 0.15, 1)
+    }
 
     // Keep the one small shadow map centred just ahead of the car, snapped to its texels.
     const texel = 52 / this.sun.shadow.mapSize.x
