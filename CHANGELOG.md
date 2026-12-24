@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.1.1 — slow laptops
+
+- the same picture for half the work: a frame takes 2.1 ms on the gpu instead of 4.1 (integrated radeon, 1920x1080)
+- fixed: a machine too slow to draw 8 frames a second never lowered its quality. without a gpu the game sat at 7 fps; now it runs at about 22
+- slow machines reach their level in two or three seconds instead of seven, and start there on the next visit
+- a new lowest level, and no edge smoothing on weak graphics chips
+- common weak chips are recognised by name: intel hd 500, hd 520, uhd 600, uhd 620 and friends
+- about a fifth less work for the processor per frame
+
+nothing about how the cars drive has changed: times, ghosts, links and boards stay valid.
+
 ## v2.1.0 — the coast
 
 - **the coast**: the speed stage. 2.6 km of wide asphalt between green hills and the sea, in the last light of the day. a good run averages 120 km/h. nearly every corner is faster than it looks; the two at the cove are not

@@ -112,12 +112,18 @@ async function pauseAndQuality() {
     quality.frame = () => {}
     const trace = []
     let ms = 30
-    for (let i = 0; i < 40 * 5; i++) { real(ms); if (i % 40 === 39) { trace.push(`${quality.tier}@${quality.scale.toFixed(2)}`); ms *= 0.93 } }
+// A machine that needs 40 ms for the full picture, and less for fewer pixels.
+    for (let i = 0; i < 40 * 5; i++) { real(Math.max(16.7, 40 * (0.2 + 0.8 * quality.scale ** 2))); if (i % 40 === 39) trace.push(`${quality.tier}@${quality.scale.toFixed(2)}`) }
     const lowest = { tier: quality.tier, scale: quality.scale }
     for (let i = 0; i < 40 * 120; i++) real(16.6)
     return { trace, lowest, after: quality.scale, width: document.querySelector('canvas').width }
   })
   check('slow frames lower resolution, fast frames restore it', q.lowest.scale <= 0.61 && q.after === 1, JSON.stringify(q))
+  await page.evaluate(() => localStorage.setItem('looseapex:tier', JSON.stringify({ tier: 'low', scale: 0.7, at: Date.now() })))
+  await page.reload()
+  await page.waitForFunction(() => window.looseapex)
+  const back = await page.evaluate(() => ({ tier: looseapex.quality.tier, scale: looseapex.quality.scale, smooth: looseapex.view.renderer.getContext().getContextAttributes().antialias }))
+  check('starts at what this machine settled on last time', back.tier === 'low' && back.scale === 0.7 && !back.smooth, JSON.stringify(back))
   check('pause and quality: console clean', !problems.length, problems.join('; '))
   await browser.close()
 }

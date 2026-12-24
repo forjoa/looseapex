@@ -10,7 +10,7 @@ import { GamepadInput } from './input/gamepad.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { POLE_SPACING } from './render/roadside.ts'
-import { Quality } from './render/quality.ts'
+import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, saveDay, streak } from './days.ts'
 import { chooseCar, places, prettyDay, readRoute, stageUrl, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
@@ -34,10 +34,13 @@ async function start() {
   const race = new Race(RAPIER, stage, car)
   race.best = loadGhost(stage, car.id)
 
-  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage)
+  const first = firstTier(settings.quality)
+  // Smooth edges cannot be switched off later, and weak GPUs pay dearly for them.
+  const smooth = first.tier === 'medium' || first.tier === 'high'
+  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth)
   view.showGhost = settings.ghost
   view.snap()
-  const quality = new Quality(view, settings.quality)
+  const quality = new Quality(view, settings.quality, first)
   const audio = new Audio()
   audio.setVolume(settings.volume)
 

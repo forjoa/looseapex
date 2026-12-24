@@ -27,7 +27,7 @@ export class TerrainMesh {
 
   constructor(t: Terrain) {
     const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
-    addGroundDetail(material, 0.3)
+    addGroundDetail(material)
     for (let cx = 0; cx < t.nx / CHUNK; cx++)
       for (let cz = 0; cz < t.nz / CHUNK; cz++) {
         if (t.sea && drowned(t, cx * CHUNK, cz * CHUNK)) continue
@@ -36,10 +36,12 @@ export class TerrainMesh {
         this.add(mesh)
       }
     const road = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-    addGroundDetail(road, 0.2)
+    addGroundDetail(road)
     for (let i = 0; !t.wild && i < t.road.count - 1; i += 40) {
       const mesh = new THREE.Mesh(roadGeometry(t, i, Math.min(i + 40, t.road.count - 1)), road)
       mesh.receiveShadow = true
+      // Before the ground it covers.
+      mesh.renderOrder = -1
       this.add(mesh)
     }
   }

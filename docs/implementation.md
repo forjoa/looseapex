@@ -173,15 +173,29 @@ where it comes from: ground marks (`ground-detail.ts`), verge (`roadside.ts`), l
 
 ## performance
 
-| device | result |
-| --- | --- |
-| ryzen 5 5500u, integrated radeon, chromium, 1920x1080, full run | 60 fps, p99 16.8 ms |
-| same machine, cpu throttled 4x, 1366x768 | 60 fps |
-| same machine, cpu throttled 6x, phone emulation | 56 fps, low tier, scale 0.6 |
+measured on a ryzen 5 5500u with integrated radeon, chromium. slower machines are simulated on it: no real one has been tried yet.
 
-phone figures are emulation, not hardware: the throttle slows the cpu, not the gpu.
+| simulated machine, 1366x768, the pass | v2.1.0 | v2.1.1 |
+| --- | --- | --- |
+| cpu 6x slower | 57 fps, scale 0.6 | 60 fps, full picture |
+| gpu asked to draw every frame 30 times | 30 fps | 51 fps |
+| no gpu at all (swiftshader) | 7 fps, never adapts | 22 fps |
 
-order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, draw distance and particles, one tier at a time. if none of it helps (a 30 hz display), the pixels are given back. below 12 fps the game runs in slow motion rather than changing how the car handles.
+| gpu time per frame, 1920x1080 | v2.1.0 | v2.1.1 |
+| --- | --- | --- |
+| the pass, high | 4.1 ms | 2.1 ms |
+| the coast, high | 3.7 ms | 1.9 ms |
+
+what made the difference:
+
+- the ground marks worked out eight random numbers per pixel. they are now a 128x128 texture (`ground-detail.ts`)
+- near things are drawn first (`renderOrder` in `view.ts`): car, props, verge, road, ground, peaks, sky. what is covered is skipped instead of painted over
+- the clock and speed change 30 times a second, not 60: each change makes the browser lay out text
+- static groups are placed once; three no longer walks through them every frame
+
+`src/render/governor.ts` decides what to give up, from frame times alone. first render scale (1.0 to 0.5), then a tier: shadows, draw distance, particles. over twice the budget it does both at once. if none of it helps (a 30 hz display) everything is given back. a level that held for 15 s is remembered for 14 days, then guessed again. below 12 fps the game runs in slow motion rather than changing how the car handles.
+
+when measuring: compare two builds in turns, never against an old number. an idle gpu lowers its clock and makes everything look equally expensive, so `tools/perf.mjs` draws 20 frames per sample. materials that share a shader hook share the program too: a constant baked into it comes from whichever is drawn first.
 
 ## checks
 
@@ -196,7 +210,8 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `tools/release.sh`: tag, push and publish the changelog section as a github release
 - `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h
-- `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
+- `node tools/slow.mjs url rate [phone|laptop] [n|software]`: frame rate on a simulated weak machine: slower cpu, every frame drawn n times, or no gpu
+- `node tools/perf.mjs [url] [size] [stages] [tiers] [parts]`: what a frame costs, and which part of the picture costs it
 - `node tools/sound.mjs [url]`: the master bus is audible and follows the car
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding
 - `node tools/map.ts out.svg`: the route from above, and how close its legs get

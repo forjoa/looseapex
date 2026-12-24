@@ -56,12 +56,12 @@ export class View {
   /** Fog end, metres. The main lever on how much world gets drawn. */
   drawDistance = 480
 
-  constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; mood: MoodId }) {
+  constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; mood: MoodId }, antialias = true) {
     this.race = race
     this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
     this.sky = buildSky(this.sunDir, !!race.terrain.sea)
     this.sun.intensity = moods[stage.mood].sunPower
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false })
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -94,8 +94,16 @@ export class View {
     this.blob.renderOrder = 2
     scene.add(this.blob, this.marks.mesh, this.ghost.model.root)
     scene.add(this.terrain.group, this.props.group, this.car.model.root, this.particles.points)
+    // Near things first: what they cover is then skipped, not painted over.
+    for (const [o, order] of [[this.car.model.root, -4], [this.props.group, -3], [this.roadside.group, -2]] as const)
+      o.traverse((m) => { if (m instanceof THREE.Mesh && !(m.material as THREE.Material).transparent) m.renderOrder = order })
     const { sea } = race.terrain
     if (sea) scene.add((this.sea = new Sea(race.terrain, this.sunDir)).group)
+    // Placed once and never moved: no need to walk through all of it every frame.
+    for (const g of [this.terrain.group, this.props.group, this.roadside.group]) {
+      g.updateMatrixWorld(true)
+      g.updateMatrixWorld = () => {}
+    }
     this.chase.heightAt = (x, z) => Math.max(race.terrain.heightAt(x, z), sea?.level ?? -Infinity)
   }
 

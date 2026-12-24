@@ -323,9 +323,14 @@ export class Hud {
     this.el.settings.hidden = !open
   }
 
+  private shownAt = 0
   /** Once per frame. ghostIndex: road sample the ghost is at, or null. */
   update(ghostIndex: number | null) {
     const { race } = this
+    // Every change makes the browser lay out text again: 30 times a second is plenty.
+    const now = performance.now()
+    if (race.phase === 'racing' && now - this.shownAt < 30) return
+    this.shownAt = now
     this.text('time', formatTime(race.drift ? Math.max(0, race.limit - race.clock) : race.clock))
     const v = race.vehicle
     this.text('speed', String(Math.round(Math.hypot(v.forwardSpeed, v.sideSpeed) * 3.6)))

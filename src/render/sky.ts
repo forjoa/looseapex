@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
 
-/** Gradient dome plus a ring of far peaks. Both follow the camera, neither costs fill twice. */
+/** Gradient dome plus a ring of far peaks. Drawn after the land, so only the pixels that show cost anything. */
 export function buildSky(sun: THREE.Vector3, sea = false): THREE.Group {
   const group = new THREE.Group()
   const dome = new THREE.Mesh(
@@ -34,7 +34,7 @@ export function buildSky(sun: THREE.Vector3, sea = false): THREE.Group {
         }`,
     }),
   )
-  dome.renderOrder = -10
+  dome.renderOrder = 12
   dome.frustumCulled = false
   group.add(dome)
 
@@ -68,16 +68,18 @@ export function buildSky(sun: THREE.Vector3, sea = false): THREE.Group {
       const low = i % 2 ? b : a
       if (top.y > base + height * 0.42) {
         const k = 0.42
-        v(top.x, top.y + 1, top.z, cap)
-        v(top.x, top.y - height * 0.2, top.z, cap)
-        v(top.x + (low.x - top.x) * k, top.y + (low.y - top.y) * k, top.z + (low.z - top.z) * k, cap)
+        // A touch nearer than the rock, or the two would fight for the same pixels.
+        const snow = (x: number, y: number, z: number) => v(x * 0.985, y, z * 0.985, cap)
+        snow(top.x, top.y + 1, top.z)
+        snow(top.x, top.y - height * 0.2, top.z)
+        snow(top.x + (low.x - top.x) * k, top.y + (low.y - top.y) * k, top.z + (low.z - top.z) * k)
       }
     }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-    const ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, depthWrite: false }))
-    ring.renderOrder = -9 + (radius < 1100 ? 1 : 0)
+    const ring = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }))
+    ring.renderOrder = radius < 1100 ? 10 : 11
     ring.frustumCulled = false
     group.add(ring)
   }
