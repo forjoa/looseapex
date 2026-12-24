@@ -1,5 +1,6 @@
 import { scoring } from '../config/arena.ts'
 import type { Race, RaceEvent } from '../sim/race.ts'
+import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
 import { cars } from '../config/cars.ts'
 import type { Standings } from '../board.ts'
 import type { Place } from '../route.ts'
@@ -48,6 +49,20 @@ const callToAction: Record<Device, string> = {
 const icon = (path: string) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
+/** An arrow that bends as much as the corner does. */
+function noteIcon(n: Note) {
+  if (n.kind === 'jump') return icon('M3 17c4 0 6-9 9-9s5 9 9 9M12 3v0')
+  if (n.kind === 'mud') return icon('M3 9c3-3 6 3 9 0s6 3 9 0M3 16c3-3 6 3 9 0s6 3 9 0')
+  const s = -n.side
+  if (n.grade === 1) return icon(`M${12 - s * 5} 21V10a5 5 0 0 1 ${s * 10} 0v8M${12 + s * 1.5} 14.5L${12 + s * 5} 18.5L${12 + s * 8.5} 14.5`)
+  const a = [0, 0, 100, 78, 58, 40, 24][n.grade] * (Math.PI / 180)
+  const at = (r: number, w: number) => `${(12 - s * 3 + s * Math.sin(w) * r).toFixed(1)} ${(13 - Math.cos(w) * r).toFixed(1)}`
+  const [ex, ey] = [12 - s * 3 + s * Math.sin(a) * 10, 13 - Math.cos(a) * 10]
+  const barb = (w: number) => `${(ex - s * Math.sin(a + w) * 5).toFixed(1)} ${(ey + Math.cos(a + w) * 5).toFixed(1)}`
+  return icon(`M${12 - s * 3} 22V16Q${at(0, 0)} ${ex.toFixed(1)} ${ey.toFixed(1)}M${barb(0.7)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${barb(-0.7)}`)
+}
+const noteText = (n: Note) => (n.kind !== 'corner' ? n.kind : n.grade === 1 ? 'hairpin' : String(n.grade))
+
 /** What the HUD says about where you are. */
 export interface StageInfo {
   /** One line under the banner: which stage, which day. */
@@ -73,7 +88,7 @@ export interface HudActions {
   change(s: Settings): void
 }
 
-const placeNames: Record<Place, string> = { pass: 'Pass', daily: 'Today', coast: 'Coast', mesa: 'Mesa', bowl: 'Bowl' }
+const placeNames: Record<Place, string> = { pass: 'Pass', daily: 'Today', coast: 'Coast', forest: 'Forest', mesa: 'Mesa', bowl: 'Bowl' }
 /** Where to drive and in what. Stands on the start screen and on the result. */
 const pickers = () => `
   <div class="pickers">
@@ -88,9 +103,14 @@ export class Hud {
   private shown = new Map<HTMLElement, string>()
   private messageTimer = 0
   private race: Race
+  private notes: Note[]
+  private calling = ''
+  private settings: Settings
 
   constructor(race: Race, settings: Settings, stage: StageInfo, actions: HudActions) {
     this.race = race
+    this.settings = settings
+    this.notes = race.drift || race.terrain.wild ? [] : paceNotes(race.terrain.road)
     document.body.classList.toggle('arena', !!race.drift)
     const { road, gates } = { road: race.terrain.road, gates: race.gates }
     const span = gates[gates.length - 1] - gates[0]
@@ -113,6 +133,7 @@ export class Hud {
         <button data-act="board" title="Leaderboard (L)">${icon('M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M3 20h18')}<span class="sr">Leaderboard</span></button>
         <button data-act="settings" title="Settings (Esc)">${icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5')}<span class="sr">Settings</span></button>
       </div>
+      <div class="note-call" data-el="call" aria-hidden="true"></div>
       <div class="message" data-el="message" role="status"></div>
       <div class="count" data-el="count"></div>
       <div class="speed"><span data-el="speed">0</span><small>km/h</small><em data-el="gear">1</em><div class="revs"><i data-el="revs"></i></div></div>
@@ -152,6 +173,7 @@ export class Hud {
           <select data-set="quality">${(['auto', 'low', 'medium', 'high'] as QualityChoice[]).map((q) => `<option ${q === settings.quality ? 'selected' : ''}>${q}</option>`).join('')}</select>
         </label>
         <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
+        <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
         <button class="second" data-act="leave" data-el="leave" hidden>Remove my runs from the boards</button>
         <button class="main" data-act="settings">Back to driving</button>
       </section>`
@@ -184,6 +206,7 @@ export class Hud {
       if (t.dataset.set === 'volume') settings.volume = Number(t.value)
       if (t.dataset.set === 'quality') settings.quality = t.value as QualityChoice
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
+      if (t.dataset.set === 'notes') settings.notes = t.checked
       actions.change(settings)
     })
     this.setDevice(matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard')
@@ -323,6 +346,16 @@ export class Hud {
     this.el.settings.hidden = !open
   }
 
+  /** The co-driver. Redrawn only when there is something new to say. */
+  private call() {
+    const { race } = this
+    const now = this.settings.notes && race.phase === 'racing' ? currentNotes(this.notes, race.roadIndex, race.vehicle.forwardSpeed) : []
+    const key = now.map((n) => n.from).join()
+    if (key === this.calling) return
+    this.calling = key
+    this.el.call.innerHTML = now.map((n) => `<span data-grade="${n.grade}">${noteIcon(n)}<b>${noteText(n)}</b>${n.extra && `<i>${n.extra}</i>`}</span>`).join('')
+  }
+
   private shownAt = 0
   /** Once per frame. ghostIndex: road sample the ghost is at, or null. */
   update(ghostIndex: number | null) {
@@ -348,6 +381,7 @@ export class Hud {
     const g = race.gates
     const at = (i: number) => `${(Math.min(1, Math.max(0, (i - g[0]) / (g[g.length - 1] - g[0]))) * 100).toFixed(2)}%`
     this.el.mark.style.left = at(race.roadIndex)
+    this.call()
     this.el.ghostMark.hidden = ghostIndex === null
     if (ghostIndex !== null) this.el.ghostMark.style.left = at(ghostIndex)
   }

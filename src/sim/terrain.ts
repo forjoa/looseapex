@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { ArenaConfig } from '../config/arena.ts'
 import { game } from '../config/game.ts'
-import type { SeaConfig, StageConfig, WildConfig } from '../config/stage.ts'
+import type { SeaConfig, StageConfig, WildConfig, WoodsConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
 import { makeNoise } from './noise.ts'
@@ -49,12 +49,14 @@ export class Terrain implements Ground {
   readonly arena: ArenaConfig | null
   readonly wild: WildConfig | null
   readonly sea: SeaConfig | null
+  readonly woods: WoodsConfig | null
 
   constructor(stage: StageConfig) {
     const road = (this.road = buildRoad(stage))
     this.arena = stage.arena ?? null
     this.wild = stage.wild ?? null
     this.sea = stage.sea ?? null
+    this.woods = stage.woods ?? null
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
     for (let i = 0; i < road.count; i++) {
@@ -210,7 +212,7 @@ export class Terrain implements Ground {
           h = lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
         }
         this.heights[k] = h
-        this.snow[k] = this.wild || this.sea ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
+        this.snow[k] = this.wild || this.sea || this.woods ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
       }
   }
 
@@ -340,9 +342,9 @@ export class Terrain implements Ground {
     return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
   }
 
-  /** Half the width of a gate. Faster roads get wider ones. */
+  /** Half the width of a gate. Faster roads and hidden corners get wider ones. */
   gateHalf(g: number) {
-    return this.road.half[g] + game.gateMargin + (this.sea ? 3 : 0)
+    return this.road.half[g] + game.gateMargin + (this.sea || this.woods ? 3 : 0)
   }
 
   poseAt(index: number): Pose {

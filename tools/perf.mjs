@@ -6,7 +6,7 @@ import { launch } from './browser.mjs'
 
 const url = process.argv[2] ?? 'http://localhost:4173/'
 const [width, height] = (process.argv[3] ?? '1366x768').split('x').map(Number)
-const stages = (process.argv[4] ?? 'pass,coast,mesa,bowl').split(',')
+const stages = (process.argv[4] ?? 'pass,coast,forest,mesa,bowl').split(',')
 const tiers = (process.argv[5] ?? 'low,medium,high').split(',')
 const parts = process.argv[6] === 'parts'
 const software = process.argv[7] === 'software'

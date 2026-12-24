@@ -76,6 +76,23 @@ export function keyboardBot(race: Race, skill: Skill, seed = 1) {
     return current
   }
 }
+/** What anyone does with their nose against a tree: back off a little, wheel the other way, and on. */
+export function backingOff(race: Race, bot: () => Controls) {
+  let [still, back, side] = [0, 0, 1]
+  return (): Controls => {
+    const c = bot()
+    if (race.phase !== 'racing') return c
+    const slow = Math.abs(race.vehicle.forwardSpeed) < 1
+    still = slow && !back ? still + 1 : 0
+    if (still > 40) {
+      back = 80
+      side = c.steer ? -Math.sign(c.steer) : 1
+    }
+    if (!back) return c
+    back--
+    return { ...neutral(), brake: 1, steer: side }
+  }
+}
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** Arena driver: heads for the live zone and slides around its barrel. Keys only. */

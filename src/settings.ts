@@ -3,9 +3,10 @@ export interface Settings {
   volume: number
   quality: QualityChoice
   ghost: boolean
+  notes: boolean
 }
 const KEY = 'looseapex:settings'
-const defaults: Settings = { volume: 0.8, quality: 'auto', ghost: true }
+const defaults: Settings = { volume: 0.8, quality: 'auto', ghost: true, notes: true }
 
 export function loadSettings(): Settings {
   try {

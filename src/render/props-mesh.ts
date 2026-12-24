@@ -17,6 +17,16 @@ const pine = (frosted: boolean) => {
   ])
 }
 
+/** Forest tree: tall, bare at eye level, so one looks between the trunks and not over the tops. */
+const fir = () => {
+  const cone = (r: number, h: number, y: number, c: string) => tint(new THREE.ConeGeometry(r, h, 6, 1, true).rotateY(y).translate(0, y, 0), c)
+  return merge([
+    tint(new THREE.CylinderGeometry(0.12, 0.27, 6, 5, 1, true).translate(0, 2.8, 0), '#5f4a3a'),
+    tint(beam([0, 2.3, 0], [0.7, 2.1, 0.3], 0.06), '#5f4a3a'),
+    cone(2.0, 4.2, 5.6, '#34482f'), cone(1.55, 3.8, 8.0, '#3f5636'), cone(0.95, 3.2, 10.4, '#4d6740'),
+  ])
+}
+
 /** Saguaro: a trunk and two arms that never match. */
 const cactus = () => {
   const g = '#5f7d4a'
@@ -137,7 +147,7 @@ function banner(text: string, bg: string, fg: string) {
   return t
 }
 
-export type Country = 'mountain' | 'desert' | 'coast'
+export type Country = 'mountain' | 'desert' | 'coast' | 'forest'
 
 export class PropsMesh {
   readonly group = new THREE.Group()
@@ -154,7 +164,7 @@ export class PropsMesh {
       m.scale.setScalar(p.scale)
     }
     const shade = (p: Prop, c: THREE.Color) => c.setScalar(0.84 + p.tone * 0.3)
-    this.instance(props.trees.filter((t) => t.frost < 0.5), { mountain: () => pine(false), desert: cactus, coast: stonePine }[country](), lambert, 420, place, shade, true)
+    this.instance(props.trees.filter((t) => t.frost < 0.5), { mountain: () => pine(false), desert: cactus, coast: stonePine, forest: fir }[country](), lambert, 420, place, shade, true)
     this.instance(props.trees.filter((t) => t.frost >= 0.5), pine(true), lambert, 420, place, shade, true)
     this.instance(props.rocks.filter((t) => !t.snowy), boulder(false), lambert, 260, place, shade, true)
     this.instance(props.rocks.filter((t) => t.snowy), boulder(true), lambert, 260, place, shade, true)

@@ -59,7 +59,7 @@ export class View {
   constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; mood: MoodId }, antialias = true) {
     this.race = race
     this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
-    this.sky = buildSky(this.sunDir, !!race.terrain.sea)
+    this.sky = buildSky(this.sunDir, !!race.terrain.sea, !race.terrain.woods)
     this.sun.intensity = moods[stage.mood].sunPower
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
@@ -80,7 +80,7 @@ export class View {
     this.sun.shadow.normalBias = 0.05
 
     this.terrain = new TerrainMesh(race.terrain)
-    this.props = new PropsMesh(race.props, stage.name, race.terrain.wild ? 'desert' : race.terrain.sea ? 'coast' : 'mountain')
+    this.props = new PropsMesh(race.props, stage.name, race.terrain.wild ? 'desert' : race.terrain.sea ? 'coast' : race.terrain.woods ? 'forest' : 'mountain')
     this.roadside = new Roadside(race.terrain)
     this.car = new CarView(cfg)
     this.chase.calm = this.calm
@@ -171,12 +171,15 @@ export class View {
     this.sky.position.copy(cam.position)
     this.sea?.update(dt, cam.position)
     const fog = this.scene.fog as THREE.Fog
-    fog.far = this.drawDistance
-    fog.near = this.drawDistance * 0.12
-    this.terrain.cull(cam.position.x, cam.position.z, this.drawDistance)
-    this.props.cull(cam.position.x, cam.position.z, this.drawDistance / 480)
+    // Mist hides, but never so much that a slow machine sees less than a driver needs.
+    const { woods } = race.terrain
+    const reach = woods ? Math.max(130, this.drawDistance * woods.mist) : this.drawDistance
+    fog.far = reach
+    fog.near = reach * (woods ? 0 : 0.12)
+    this.terrain.cull(cam.position.x, cam.position.z, reach)
+    this.props.cull(cam.position.x, cam.position.z, reach / 480)
 
-    this.roadside.cull(cam.position.x, cam.position.z, this.drawDistance / 480)
+    this.roadside.cull(cam.position.x, cam.position.z, reach / 480)
     if (!this.calm) this.lines.update(cam, race.vehicle.velocity)
     else this.lines.mesh.visible = false
 

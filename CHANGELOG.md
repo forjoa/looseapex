@@ -2,6 +2,16 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.2.0 — the forest
+
+- **the forest**: 2 km of dirt track between ten thousand trees, in the mist. corners that tighten, a hairpin, a big jump, and mud that takes your speed and your grip. a good run is just under 90 seconds
+- **corner notes**: a co-driver at the top of the screen. an arrow and a number from 1 (hairpin) to 6 (barely a corner), with "tightens", "opens", "long", "jump" and "mud". they are worked out from the road, so the pass, the coast and every daily stage have them too. they can be turned off in the settings
+- **the boxer**: a white crossover straight from the car park, on two-tone wheels. a little less power than the others on asphalt, more grip and less drag off it, and calm when things get rough
+- the forest costs a graphics chip no more than the pass does
+- fixed: a very slow machine tried full quality again every few seconds
+
+your times, ghosts, links and boards from the other stages stay valid.
+
 ## v2.1.1 — slow laptops
 
 - the same picture for half the work: a frame takes 2.1 ms on the gpu instead of 4.1 (integrated radeon, 1920x1080)

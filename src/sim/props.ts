@@ -67,6 +67,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   }
 
   if (stage.wild) return placeWild(t, props, r)
+  if (stage.woods) return placeWoods(t, props, r, stage.woods.room)
 
   // Rails on the outside of tight corners, chevrons behind them as the braking reference.
   // By the sea every right-hander has a wall on the water side. On the left ones, cutting is at your own risk.
@@ -180,11 +181,52 @@ function placeWild(t: Terrain, props: Props, r: () => number): Props {
   return props
 }
 
+/** A wall of trees on both sides. Corners get a little more room where people arrive too fast. */
+function placeWoods(t: Terrain, props: Props, r: () => number, room: number): Props {
+  const { road } = t
+  const at = (i: number, d: number) => {
+    const x = road.x[i] + cos(road.yaw[i]) * d
+    const z = road.z[i] - sin(road.yaw[i]) * d
+    return { x, z, y: t.heightAt(x, z) }
+  }
+  const clearOfGates = (x: number, z: number) => props.gates.every((g) => near(g, x, z) > (g.half + 1.5) * (g.half + 1.5))
+  for (let i = 4; i < road.count - 4; i += 12)
+    for (const side of [1, -1]) props.poles.push({ ...at(i, side * (road.half[i] + 0.9)), yaw: road.yaw[i], scale: 1, tone: r() })
+  for (let i = 6; i < road.count - 8; i++) {
+    const k = road.curvature[i]
+    if (Math.abs(k) > 1 / 50 && i % 7 === 6) props.chevrons.push({ ...at(i, -Math.sign(k) * (road.half[i] + 2)), yaw: road.yaw[i], scale: 1, tone: r(), left: k > 0 })
+  }
+  for (let i = 0; i < road.count; i++)
+    for (const side of [1, -1])
+      for (let n = 0; n < 2; n++) {
+        const [a, b, tone, kind] = [r(), r(), r(), r()]
+        const k = road.curvature[i]
+        const outside = Math.sign(k) !== side
+        const gap = room + (outside ? Math.min(Math.abs(k) * 200, 6) : 0)
+        const p = at(i, side * (road.half[i] + gap + a * (n ? 26 : 9)))
+        // Another leg of the road may pass here.
+        if (t.sample(t.edge, p.x, p.z) < gap - 0.4 || !clearOfGates(p.x, p.z)) continue
+        if (kind < 0.06) {
+          const scale = 0.5 + b * 0.9
+          props.rocks.push({ ...p, y: p.y - scale * 0.3, yaw: tone * 6.28, scale, tone, snowy: false })
+        } else props.trees.push({ ...p, y: p.y - 0.3, yaw: b * 6.28, scale: 0.75 + tone * 0.6, tone: b, frost: 0 })
+      }
+  // What stands behind them, thinner: it only has to close the gaps.
+  for (let n = 0; n < 7000; n++) {
+    const x = t.x0 + r() * t.nx * CELL
+    const z = t.z0 + r() * t.nz * CELL
+    const [b, tone] = [r(), r()]
+    if (t.sample(t.edge, x, z) < 25) continue
+    props.trees.push({ x, y: t.heightAt(x, z) - 0.3, z, yaw: b * 6.28, scale: 0.9 + tone * 0.6, tone: b, frost: 0 })
+  }
+  return props
+}
+
 /** Simple shapes only, and only where a car can plausibly get to. */
 export function addPropColliders(rapier: Rapier, world: RAPIER.World, t: Terrain, props: Props) {
   const g = groups(GROUP_PROP, GROUP_CAR)
   const add = (d: RAPIER.ColliderDesc) => world.createCollider(d.setCollisionGroups(g))
-  const reachable = (p: Prop) => t.sample(t.edge, p.x, p.z) < 25.5
+  const reachable = (p: Prop) => t.sample(t.edge, p.x, p.z) < (t.woods ? 15 : 25.5)
   for (const p of props.trees)
     if (reachable(p)) add(rapier.ColliderDesc.cylinder(2, 0.28 * p.scale).setTranslation(p.x, p.y + 1.8, p.z).setFriction(0.1))
   for (const p of props.rocks)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { crossover } from '../src/config/car.ts'
-import { keyboardBot, skills } from '../tools/bot.ts'
+import { backingOff, keyboardBot, skills } from '../tools/bot.ts'
 import { thePass } from '../src/config/stage.ts'
 import { neutral, type Controls } from '../src/input/controls.ts'
 import { flatGround } from '../src/sim/ground.ts'
@@ -33,10 +33,11 @@ export const speed = (s: Simulation) => Math.hypot(s.vehicle.forwardSpeed, s.veh
 export const slip = (s: Simulation) => (speed(s) < 7 ? 0 : deg(Math.atan2(s.vehicle.sideSpeed, s.vehicle.forwardSpeed)))
 
 /** A whole run with a key-only bot, seconds. Goes back to the gate when lost, as people do. */
-export const run = (race: Race, skill: string, seed = 1, limit = 240) => {
+export const run = (race: Race, skill: string, seed = 1, limit = 240, reverses = false) => {
   race.best = null
   race.restart()
-  const bot = keyboardBot(race, skills[skill], seed)
+  const keys = keyboardBot(race, skills[skill], seed)
+  const bot = reverses ? backingOff(race, keys) : keys
   let [missed, idle] = [false, 0]
   race.onEvent = (e) => { if (e.type === 'missed') missed = true }
   for (let i = 0; i < limit * 60 && race.phase !== 'finished'; i++) {

@@ -3,7 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { cars } from '../src/config/cars.ts'
 import { stages } from '../src/config/stages.ts'
 import { Race } from '../src/sim/race.ts'
-import { keyboardBot, skills } from './bot.ts'
+import { backingOff, keyboardBot, skills } from './bot.ts'
 
 const stage = stages[(process.env.STAGE ?? 'pass') as keyof typeof stages]
 
@@ -19,7 +19,7 @@ for (const [name, skill] of Object.entries(skills)) {
   for (let n = 1; n <= runs; n++) {
     race.best = null
     race.restart()
-    const bot = keyboardBot(race, skill, n + Number(process.env.SEED ?? 0))
+    const bot = backingOff(race, keyboardBot(race, skill, n + Number(process.env.SEED ?? 0)))
     const log: string[] = []
     let [spins, spun, top, off, air, maxAir, worst, contact, idle] = [0, false, 0, 0, 0, 0, 0, 0, 0]
     let missed = 0
@@ -40,7 +40,7 @@ for (const [name, skill] of Object.entries(skills)) {
       if (slip < 0.5) spun = false
       const surf = v.wheels[3].surface
       ;(sums[surf] ??= []).push(speed)
-      if (!['asphalt', 'dirt', 'snow', 'sand', 'rock'].includes(surf)) off++
+      if (!['asphalt', 'dirt', 'snow', 'sand', 'rock', 'mud'].includes(surf)) off++
       air = v.grounded === 0 ? air + 1 : 0
       maxAir = Math.max(maxAir, air)
       idle = speed < 1 ? idle + 1 : 0

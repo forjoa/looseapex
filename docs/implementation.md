@@ -252,3 +252,19 @@ a stage with a `sea` block (`src/config/coast.ts`) has water on the left of its 
 - walls stand on the water side of every bend to the right wider than 1/260. they use the same colliders as the rails of the pass
 
 expert bot: 79 s in the crossover, 78 s in the hatch, 83 s in the truck.
+
+## the forest and the notes (v2.2)
+
+a stage with a `woods` block (`src/config/forest.ts`) has trees along both sides. `room` is the distance to the first trunks, with up to 6 m more on the outside of corners. `mist` shortens the view, but never below 130 m: a slow machine must not see less of the road than it needs.
+
+- `placeWoods` in `props.ts` lines the road first and fills the hills behind thinly. only trunks within 15 m of the road collide
+- mist is what pays for the trees: 1.3 ms of gpu time at 1366x768 on high, the same as the pass
+- mud is a surface like any other: grip 0.64, rolling 0.16
+
+`src/sim/pace-notes.ts` reads the notes off the curvature and the slope of the road. a note shows 2.8 seconds ahead (40 m at least) and goes half way round the corner. a second one shows smaller when it follows within 30 m.
+
+| grade | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| tightest radius up to | 26 m | 40 | 55 | 78 | 120 | more |
+
+the bots used to stand against a tree with the throttle open until the clock ran out, which made the stage look much harder than it is. `backingOff` in `tools/bot.ts` lets them reverse. expert bots need about 87 s in all four cars; novices finish most runs, in 150 to 280 s.

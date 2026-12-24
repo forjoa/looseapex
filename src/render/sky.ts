@@ -3,7 +3,7 @@ import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
 
 /** Gradient dome plus a ring of far peaks. Drawn after the land, so only the pixels that show cost anything. */
-export function buildSky(sun: THREE.Vector3, sea = false): THREE.Group {
+export function buildSky(sun: THREE.Vector3, sea = false, peaks = true): THREE.Group {
   const group = new THREE.Group()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1400, 24, 12),
@@ -41,7 +41,7 @@ export function buildSky(sun: THREE.Vector3, sea = false): THREE.Group {
   // Two layers of peaks, already hazed: distance is painted on, not rendered.
   const { fbm } = makeNoise(31)
   const haze = new THREE.Color(P.fog)
-  for (const [radius, height, base, tint, fade] of [[1250, 330, 60, P.peakFar, 0.45], [1000, 210, 20, P.peakNear, 0.3]] as const) {
+  if (peaks) for (const [radius, height, base, tint, fade] of [[1250, 330, 60, P.peakFar, 0.45], [1000, 210, 20, P.peakNear, 0.3]] as const) {
     const pos: number[] = []
     const col: number[] = []
     const n = 72

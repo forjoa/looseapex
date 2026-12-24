@@ -5,7 +5,7 @@ import type { MoodId } from './moods.ts'
 import type { SurfaceId } from './surfaces.ts'
 
 export interface Section {
-  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow' | 'sand' | 'rock'>
+  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow' | 'sand' | 'rock' | 'mud'>
   width: number
   pieces: Piece[]
 }
@@ -38,6 +38,15 @@ export interface StageConfig {
   wild?: WildConfig
   /** Present where the left side of the road is water. */
   sea?: SeaConfig
+  /** Present where trees line the road from start to finish. */
+  woods?: WoodsConfig
+}
+
+export interface WoodsConfig {
+  /** How far one can see, as a share of a clear day. */
+  mist: number
+  /** Metres between the edge of the road and the first trunks. */
+  room: number
 }
 
 export interface SeaConfig {

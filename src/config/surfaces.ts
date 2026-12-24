@@ -17,7 +17,7 @@ export interface Surface {
   offroad?: boolean
 }
 
-export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow', 'sand', 'rock'] as const
+export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow', 'sand', 'rock', 'mud'] as const
 export type SurfaceId = (typeof SURFACE_IDS)[number]
 
 export const surfaces: Record<SurfaceId, Surface> = {
@@ -31,4 +31,6 @@ export const surfaces: Record<SurfaceId, Surface> = {
   // Where there is no road. Sand is slow and vague, rock grips and shakes.
   sand: { name: 'sand', grip: 0.7, lateralStiffness: 0.16, rolling: 0.17, driftAngle: 1.12, roughness: 0.008, offroad: true },
   rock: { name: 'rock', grip: 1.0, lateralStiffness: 0.45, rolling: 0.04, driftAngle: 0.9, roughness: 0.03, offroad: true },
+  // Pulls at the wheels and lets go sideways.
+  mud: { name: 'mud', grip: 0.64, lateralStiffness: 0.15, rolling: 0.16, driftAngle: 1.12, roughness: 0.012, offroad: true },
 }

@@ -45,6 +45,19 @@ test('a screen that only does 30 or 50 gets its pixels back', () => {
   }
 })
 
+test('giving the pixels back is tried once, not over and over', () => {
+  // Hardly any faster with fewer pixels, much slower with all of them back.
+  const g = new Governor('high', true)
+  let changes = 0
+  for (let ms = 0; ms < 60_000;) {
+    const frame = g.scale === 1 && ms > 4000 ? 90 : g.scale === 1 ? 52 : 50
+    if (g.frame(frame)) changes++
+    ms += frame
+  }
+  assert.ok(changes < 9, `${changes} changes`)
+  assert.equal(g.scale, 0.5)
+})
+
 test('a tier the player chose stays', () => {
   const g = new Governor('high', false)
   drive(g, 10, gpu(60))

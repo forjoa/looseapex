@@ -48,9 +48,8 @@ const cabin = () => {
 
 export const hatchShape: CarShape = {
   wheelY: WHEEL_Y,
-  number: '23',
   tail: { x: 0.64, y: 0.22, z: -1.72, w: 0.2, h: 0.24 },
-  plate: { x: 0.856, y: 0.1, z: 0.12, size: 0.44 },
+  plate: { x: 0.856, y: 0.1, z: 0.12, size: 0.44, number: '23' },
   lamps: () => [
     ...[1, -1].map((s) => tint(box(0.26, 0.13, 0.08, s * 0.56, 0.08, 1.85, 0, s * 0.18), '#fff3cf')),
     ...[1, -1].map((s) => tint(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 10).rotateX(Math.PI / 2).translate(s * 0.2, -0.1, 1.95), '#fff3cf')),

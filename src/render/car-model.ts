@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
+import { boxerShape } from './boxer-model.ts'
 import { hatchShape } from './hatch-model.ts'
 import { truckShape } from './truck-model.ts'
 import { beam, box, loft, merge, ring, tint } from './geo.ts'
@@ -87,16 +88,17 @@ export interface CarShape {
   /** Lit lamp glass, already tinted. */
   lamps(): THREE.BufferGeometry[]
   tail: { x: number; y: number; z: number; w: number; h: number }
-  plate: { x: number; y: number; z: number; size: number }
-  number: string
+  /** Start number on the doors. Cars without one are just cars. */
+  plate: { x: number; y: number; z: number; size: number; number: string } | null
+  /** Black wheels with bright faces instead of plain ones. */
+  wheel?: 'twotone'
   wheelY: number
 }
 
 const crossover: CarShape = {
   wheelY: WHEEL_Y,
-  number: '7',
   tail: { x: 0.66, y: 0.16, z: -2.035, w: 0.26, h: 0.13 },
-  plate: { x: 0.906, y: 0.13, z: 0.22, size: 0.42 },
+  plate: { x: 0.906, y: 0.13, z: 0.22, size: 0.42, number: '7' },
   lamps: () => [
     ...[-0.42, -0.15, 0.15, 0.42].map((x) => tint(new THREE.CylinderGeometry(0.095, 0.095, 0.02, 10).rotateX(Math.PI / 2).translate(x, 0.33, 2.09), '#fff3cf')),
     ...[1, -1].map((s) => tint(box(0.3, 0.09, 0.08, s * 0.6, 0.09, 2.04, 0, s * 0.16), '#fff3cf')),
@@ -158,7 +160,7 @@ const crossover: CarShape = {
   },
 }
 
-const shapes: Record<string, CarShape> = { crossover, hatch: hatchShape, truck: truckShape }
+const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, truck: truckShape }
 
 export function buildCar(cfg: CarConfig, ghost = false): CarModel {
   const shape = shapes[cfg.id]
@@ -183,16 +185,17 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
     const tail = merge([1, -1].map((s) => tint(box(shape.tail.w, shape.tail.h, 0.06, s * shape.tail.x, shape.tail.y, shape.tail.z), '#fff')))
     root.add(new THREE.Mesh(tail, brakeLights))
 
-    const plateMat = new THREE.MeshLambertMaterial({ map: numberPlate(shape.number) })
-    for (const s of [1, -1]) {
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(shape.plate.size, shape.plate.size * 0.8), plateMat)
-      plate.position.set(s * shape.plate.x, shape.plate.y, shape.plate.z)
+    const { plate: door } = shape
+    const plateMat = door && new THREE.MeshLambertMaterial({ map: numberPlate(door.number) })
+    if (door && plateMat) for (const s of [1, -1]) {
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(door.size, door.size * 0.8), plateMat)
+      plate.position.set(s * door.x, door.y, door.z)
       plate.rotation.y = (s * Math.PI) / 2
       root.add(plate)
     }
   }
 
-  const wheelGeo = buildWheel(cfg.wheels.radius)
+  const wheelGeo = buildWheel(cfg.wheels.radius, shape.wheel)
   for (let i = 0; i < 4; i++) {
     const pivot = new THREE.Group()
     const wheel = new THREE.Mesh(wheelGeo, bodyMat)
@@ -209,7 +212,7 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
 }
 
 /** Axle along X, outer face towards +X. */
-function buildWheel(r: number) {
+function buildWheel(r: number, style?: 'twotone') {
   const w = r > 0.42 ? 0.17 : 0.13
   const profile = [
     [r * 0.62, -w],
@@ -222,6 +225,19 @@ function buildWheel(r: number) {
   ].map(([x, y]) => new THREE.Vector2(x, y))
   const parts = [tint(new THREE.LatheGeometry(profile, 16).rotateZ(-Math.PI / 2), P.tyre)]
   parts.push(tint(new THREE.CylinderGeometry(r * 0.64, r * 0.64, 0.05, 16).rotateZ(Math.PI / 2).translate(0.02, 0, 0), P.cladding))
+  if (style) {
+    // Five black spokes, each with a bright V cut into its face, inside a bright lip.
+    const black = '#17171b'
+    const bright = '#d9dde3'
+    parts.push(tint(new THREE.TorusGeometry(r * 0.63, 0.012, 4, 20).rotateY(Math.PI / 2).translate(0.09, 0, 0), bright))
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2
+      parts.push(tint(box(0.05, r * 0.6, 0.12, 0.07, r * 0.32, 0).rotateX(a), black))
+      for (const s of [1, -1]) parts.push(tint(box(0.012, r * 0.56, 0.03, 0.101, r * 0.35, s * 0.045, s * 0.13).rotateX(a), bright))
+    }
+    parts.push(tint(new THREE.CylinderGeometry(0.05, 0.06, 0.05, 8).rotateZ(-Math.PI / 2).translate(0.09, 0, 0), black))
+    return merge(parts)
+  }
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2
     const spoke = box(0.05, r * 0.6, 0.085, 0.085, r * 0.32, 0)

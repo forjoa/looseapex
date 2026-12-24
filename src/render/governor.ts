@@ -33,6 +33,8 @@ export class Governor {
   private beforeDrop = 0
   /** Set when nothing helped: the frame time to live with. */
   private futile = 0
+  /** Giving everything back was tried and made it worse: it is a slow GPU after all. */
+  private proven = false
 
   constructor(tier: Tier, auto: boolean, scale = 1) {
     this.tier = this.start = tier
@@ -68,6 +70,7 @@ export class Governor {
     if (this.futile) {
       if (this.frameMs < this.futile * 1.25) return false
       this.futile = this.beforeDrop = 0
+      this.proven = true
     }
     if (this.frameMs > SLOW) {
       this.calm = this.steady = 0
@@ -94,7 +97,7 @@ export class Governor {
     const canDrop = this.auto && this.tier !== 'minimal'
     const canShrink = this.scale > MIN_SCALE + 0.01
     if (!canDrop && !canShrink) {
-      if (this.frameMs <= this.beforeDrop * 0.92) return false
+      if (this.proven || this.frameMs <= this.beforeDrop * 0.92) return false
       // Nothing helped: a 30 Hz display or battery saver, not a slow GPU. Give it all back.
       this.futile = this.frameMs
       this.scale = 1

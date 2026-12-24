@@ -135,7 +135,7 @@ export class Audio {
 
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)
     const pace = clamp(speed / 40, 0, 1)
-    const on: Record<SurfaceId, number> = { asphalt: 0, dirt: 0, snow: 0, gravel: 0, grass: 0, deepSnow: 0, sand: 0, rock: 0 }
+    const on: Record<SurfaceId, number> = { asphalt: 0, dirt: 0, snow: 0, gravel: 0, grass: 0, deepSnow: 0, sand: 0, rock: 0, mud: 0 }
     const slide = { ...on }
     for (const w of v.wheels) {
       if (!w.contact) continue
@@ -145,8 +145,8 @@ export class Audio {
     const loose = on.dirt + on.gravel + on.grass + on.rock
     const looseSlide = slide.dirt + slide.gravel + slide.grass + slide.rock
     // Sand hisses like snow does, only drier.
-    const snow = on.snow + on.deepSnow + on.sand
-    const snowSlide = slide.snow + slide.deepSnow + slide.sand
+    const snow = on.snow + on.deepSnow + on.sand + on.mud
+    const snowSlide = slide.snow + slide.deepSnow + slide.sand + slide.mud
     const moving = clamp(speed / 5, 0, 1)
     const t = this.tyres
     to(t.rumble.gain.gain, (on.asphalt * 0.2 + loose * 0.55 + snow * 0.25) * pace)
@@ -216,7 +216,7 @@ export class Audio {
     const ctx = this.ctx
     if (!ctx) return
     this.thump(strength * 1.3)
-    const snowy = surface === 'snow' || surface === 'deepSnow' || surface === 'sand'
+    const snowy = surface === 'snow' || surface === 'deepSnow' || surface === 'sand' || surface === 'mud'
     const t = ctx.currentTime
     const src = ctx.createBufferSource()
     src.buffer = this.noise

@@ -169,7 +169,7 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
     }
   } else if (edge < 5) {
     const near = t.locate(t.x0 + x, t.z0 + z)
-    const loose = near && t.road.surface[Math.round(near.index)] === 'dirt' ? dirt : gravel
+    const loose = near && ['dirt', 'mud'].includes(t.road.surface[Math.round(near.index)]) ? dirt : gravel
     out.lerp(loose, 0.75 * smoothstep(4.5, 1.5, edge + grain))
   }
   if (t.sea) {
@@ -196,6 +196,9 @@ const sections: Partial<Record<SurfaceId, Strip[]>> = {
   ],
   dirt: [
     [-1, -0.62, '#a98a69'], [-0.62, -0.26, '#957453'], [-0.26, 0.2, '#b09170'], [0.2, 0.58, '#987756'], [0.58, 1, '#a98a69'],
+  ],
+  mud: [
+    [-1, -0.62, '#6a5340'], [-0.62, -0.26, '#46362a'], [-0.26, 0.2, '#5f4a39'], [0.2, 0.58, '#433428'], [0.58, 1, '#6a5340'],
   ],
   snow: [
     [-1, -0.6, '#e9ecf4'], [-0.6, -0.24, '#c3cbdf'], [-0.24, 0.22, '#e3e7f1'], [0.22, 0.58, '#c5cde0'], [0.58, 1, '#e9ecf4'],
@@ -228,10 +231,12 @@ function roadGeometry(t: Terrain, from: number, to: number) {
     for (const [a, b, hex, dashed] of sections[s]!) {
       // Wheel tracks wander; painted lines do not.
       const drift = (k: number, f: number) => (s === 'asphalt' || Math.abs(f) === 1 ? f : f + 0.09 * t.noise.noise(k / 7, f * 9))
-      color.set(dashed && i % 6 >= 3 ? P.asphalt : hex).multiplyScalar(wear)
+      // Standing water shows the sky.
+      const wet = s === 'mud' && Math.abs(a + b) < 1.4 && t.noise.noise(i / 3, a * 4) > 0.34
+      color.set(wet ? '#8d9088' : dashed && i % 6 >= 3 ? P.asphalt : hex).multiplyScalar(wear)
       quad(i, drift(i, a) * h0, drift(i, b) * h0, drift(i + 1, a) * h1, drift(i + 1, b) * h1, 0.035, 0.035)
     }
-    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? '#927556' : P.gravel).multiplyScalar(wear)
+    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? (t.woods ? '#6f5a42' : '#927556') : P.gravel).multiplyScalar(wear)
     const rim = s === 'snow' ? 0.16 : 0.035
     const out = 1.4 + 0.5 * t.noise.noise(i / 2.3, 1)
     const out1 = 1.4 + 0.5 * t.noise.noise((i + 1) / 2.3, 1)

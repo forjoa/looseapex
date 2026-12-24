@@ -36,6 +36,7 @@ body {
 .strip b.snow { background: #f4f6fb; }
 .strip b.sand { background: #ecc98f; }
 .strip b.rock { background: #7d4433; }
+.strip b.mud { background: #5a4433; }
 .strip b:last-of-type { border-radius: 0 3px 3px 0; }
 .strip u { position: absolute; top: -2px; width: 2px; height: 10px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
 .mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--paint); border: 2.5px solid var(--paper); }
@@ -52,7 +53,21 @@ body {
 .buttons svg { display: block; width: 24px; height: 24px; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--paint); outline-offset: 2px; }
 
-.message { position: absolute; top: 17%; left: 50%; font-size: clamp(24px, 4.4vw, 40px); line-height: 1.05; text-align: center; opacity: 0; transform: translate(-50%, -8px); transition: opacity 0.18s, transform 0.18s; white-space: nowrap; }
+/* The co-driver: the corner to act on, and smaller, the one right behind it. */
+.note-call { position: absolute; top: max(34px, calc(env(safe-area-inset-top) + 22px)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.note-call span { display: flex; align-items: center; gap: 7px; padding: 5px 14px 5px 9px; border-radius: 12px; background: rgb(35 31 43 / 0.72); color: var(--paper); text-shadow: none; }
+.note-call svg { width: 38px; height: 38px; display: block; }
+.note-call b { font: italic 900 30px/1 system-ui, sans-serif; letter-spacing: -0.03em; }
+.note-call i { font: 700 15px/1 system-ui, sans-serif; }
+.note-call [data-grade='1'], .note-call [data-grade='2'] { background: var(--paint); }
+.note-call [data-grade='3'] { background: #ffc24a; color: var(--ink); }
+.note-call span + span { padding: 3px 10px 3px 6px; opacity: 0.85; }
+.note-call span + span svg { width: 24px; height: 24px; }
+.note-call span + span b { font-size: 18px; }
+.note-call span + span i { display: none; }
+@media (max-height: 460px) { .note-call svg { width: 28px; height: 28px; } .note-call b { font-size: 23px; } }
+
+.message { position: absolute; top: max(17%, 90px); left: 50%; font-size: clamp(24px, 4.4vw, 40px); line-height: 1.05; text-align: center; opacity: 0; transform: translate(-50%, -8px); transition: opacity 0.18s, transform 0.18s; white-space: nowrap; }
 .message.on { opacity: 1; transform: translate(-50%, 0); }
 .message.good { color: var(--good); }
 .message.bad { color: var(--bad); }
@@ -167,5 +182,6 @@ body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, e
 }
 @media (prefers-reduced-motion: reduce) { .count.on { animation: fade 0.55s both; } @keyframes fade { from, 60% { opacity: 1; } to { opacity: 0; } } }
 
-@media (max-width: 460px) { .intro .picker button { min-width: 0; padding: 0 11px; font-size: 15px; } .panel .picker button { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } }
-@media (max-height: 460px) { .intro .picker button { min-width: 0; padding: 0 12px; } }
+@media (max-width: 460px) { .intro .picker button { min-width: 0; padding: 0 8px; font-size: 14px; } .panel .picker button { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } }
+@media (max-height: 460px) { .intro .picker button { min-width: 0; padding: 0 7px; font-size: 14px; } }
+@media (max-width: 370px) { .intro .picker button { padding: 0 5px; font-size: 13px; } }

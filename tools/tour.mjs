@@ -21,7 +21,7 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
   }
   await open('?stage=pass&car=hatch')
   await page.screenshot({ path: `${out}/${name}-hatch.png` })
-  if (name === 'desktop') for (const car of ['hatch', 'crossover', 'truck']) {
+  if (name === 'desktop') for (const car of ['hatch', 'crossover', 'boxer', 'truck']) {
     await open(`?stage=pass&car=${car}`)
     for (const [n, a] of [['front', 0.6], ['side', 1.57], ['back', 3.6]]) {
       await page.evaluate((angle) => {
@@ -42,7 +42,7 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
   await open('?stage=mesa&car=truck')
   await page.screenshot({ path: `${out}/${name}-mesa.png` })
   // Look at the courses from every part of them.
-  const looks = { mesa: [70, 150, 260, 400, 520, 640, 780, 850], coast: [90, 210, 330, 430, 560, 650, 730, 800, 930, 1050, 1150, 1260] }
+  const looks = { forest: [60, 140, 220, 300, 350, 430, 510, 630, 690, 760, 900], mesa: [70, 150, 260, 400, 520, 640, 780, 850], coast: [90, 210, 330, 430, 560, 650, 730, 800, 930, 1050, 1150, 1260] }
   if (name === 'desktop') for (const [where, spots] of Object.entries(looks)) for (const at of spots) {
     if (at === spots[0]) await open(`?stage=${where}&car=${where === 'mesa' ? 'truck' : 'hatch'}`)
     await page.evaluate((i) => {
@@ -55,6 +55,8 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
     await page.waitForTimeout(350)
     await page.screenshot({ path: `${out}/${where}-${at}.png` })
   }
+  await open('?stage=forest&car=boxer')
+  await page.screenshot({ path: `${out}/${name}-forest.png` })
   await open('?stage=coast&car=crossover')
   await page.screenshot({ path: `${out}/${name}-coast.png` })
   await open('?stage=bowl')

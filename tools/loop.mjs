@@ -54,8 +54,8 @@ check('the best time is still there', (await a.page.evaluate(() => looseapex.rac
 await a.page.goto(`${url}?stage=bowl`)
 await ready(a.page)
 await a.page.keyboard.press('KeyV')
-await a.page.waitForFunction(() => window.looseapex?.race.vehicle.cfg.id === 'hatch', null, { timeout: 30000 })
-check('V changes the car and it is remembered', (await a.page.locator('.intro [aria-pressed=true]').allInnerTexts()).join() === 'Bowl,Hatch')
+await a.page.waitForFunction(() => window.looseapex?.race.vehicle.cfg.id === 'boxer', null, { timeout: 30000 })
+check('V changes the car and it is remembered', (await a.page.locator('.intro [aria-pressed=true]').allInnerTexts()).join() === 'Bowl,Boxer')
 await a.page.addScriptTag({ content: bot })
 const points = await a.page.evaluate(() => {
   const { race } = looseapex
@@ -67,13 +67,13 @@ const points = await a.page.evaluate(() => {
 await a.page.click('[data-act=share]')
 await a.page.waitForFunction(() => document.querySelector('[data-el=share]').textContent === 'Link copied')
 const arenaText = await a.page.evaluate(() => navigator.clipboard.readText())
-check('the arena shares points', arenaText.includes('points in the hatch') && points > 0, arenaText.slice(0, 80))
+check('the arena shares points', arenaText.includes('points in the boxer') && points > 0, arenaText.slice(0, 80))
 await a.page.goto(url)
 await ready(a.page)
 check('a bare link returns to the bowl with its best', (await a.page.evaluate(() => looseapex.race.best?.score)) === points)
 // One run on each of the other stages, to be driven again by another engine.
 const others = []
-for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch']]) {
+for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer']]) {
   await a.page.goto(`${url}?stage=${stage}&car=${car}`)
   await ready(a.page)
   await a.page.addScriptTag({ content: bot })
@@ -125,7 +125,7 @@ await c.goto(arenaLink)
 await ready(c)
 await c.waitForFunction(() => looseapex.race.rival, null, { timeout: 40000 })
 const theirs = await c.evaluate(() => ({ score: looseapex.race.rival.score, me: looseapex.race.vehicle.cfg.id, best: document.querySelector('.best').textContent }))
-check('firefox: a hatch challenge in the arena scores the same, driven in the crossover', theirs.score === points && theirs.me === 'crossover', theirs.best)
+check('firefox: a boxer challenge in the arena scores the same, driven in the crossover', theirs.score === points && theirs.me === 'crossover', theirs.best)
 for (const { stage, run, address } of others) {
   await c.goto('about:blank')
   await c.goto(address)

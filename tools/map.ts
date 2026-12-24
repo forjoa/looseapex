@@ -19,7 +19,7 @@ console.log(`height ${Math.min(...r.y).toFixed(0)}..${Math.max(...r.y).toFixed(0
 const [x0, x1, z0, z1] = [Math.min(...r.x), Math.max(...r.x), Math.min(...r.z), Math.max(...r.z)]
 console.log(`bounds ${(x1 - x0).toFixed(0)} x ${(z1 - z0).toFixed(0)}`)
 if (process.argv[2]) {
-  const c = { asphalt: '#555', dirt: '#a8744a', snow: '#8af', sand: '#ec9', rock: '#843' } as Record<string, string>
+  const c = { asphalt: '#555', dirt: '#a8744a', snow: '#8af', sand: '#ec9', rock: '#843', mud: '#432' } as Record<string, string>
   let s = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="${-x1 - 30} ${-z1 - 30} ${x1 - x0 + 60} ${z1 - z0 + 60}"><rect x="-2000" y="-2000" width="4000" height="4000" fill="#fff"/>`
   for (let i = 1; i < r.count; i++) s += `<line x1="${-r.x[i - 1]}" y1="${-r.z[i - 1]}" x2="${-r.x[i]}" y2="${-r.z[i]}" stroke="${c[r.surface[i]]}" stroke-width="${r.half[i] * 2}"/>`
   r.gates.forEach((g, i) => (s += `<circle cx="${-r.x[g]}" cy="${-r.z[g]}" r="5" fill="red"/><text x="${-r.x[g] + 9}" y="${-r.z[g]}" font-size="14">${i} (${r.y[g].toFixed(0)}m)</text>`))
