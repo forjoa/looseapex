@@ -1,0 +1,39 @@
+# roadmap
+
+## v1: one car, one stage, excellent
+
+- three.js webgl2 + rapier, bundle under 3 mb gzip, adaptive resolution
+- the crossover (awd), raycast vehicle + arcade layer, keyboard/gamepad/touch
+- the pass: one mountain stage, asphalt/dirt/snow, 60–120 second runs
+- clock, checkpoints, respawn with penalty, best-run ghost
+- camera, engine/tyre sound, particles, skid marks — the feedback layer is in v1, not after it
+- runs at 60 fps on integrated graphics, playable at 30 fps on an old phone
+
+v1 is done when a first-time player opens the link, drives within ten seconds, finishes a run, and immediately restarts to beat their ghost. not before, and nothing else ships before that is true.
+
+## v1.1: the loop
+
+- daily stage (seeded variants), leaderboard, share link per day
+- drift arena + scoring
+- second car (rally hatch)
+
+## v2: breadth
+
+- offroad climb + baja truck, coastal road, forest rally
+- drift coupe
+- weather variants (rain, dusk, fog) as stage parameters
+- motorcycle exploration, only with fresh energy and its own prototype gate
+
+## explicitly out
+
+- real-time multiplayer (ghost/leaderboard instead)
+- destruction / soft-body deformation
+- licensed cars or brands
+- installs, accounts required to play, energy systems, pay-to-retry
+- webgpu as a requirement
+
+## kill / pivot criteria
+
+- if the car does not feel good after a focused tuning phase on the v1 stage, stop adding content and fix feel or stop; content cannot rescue handling
+- if low-end performance cannot hold a playable floor with adaptive resolution, cut visual scope before cutting physics quality
+- if nobody replays the daily stage after sharing it with real friends, the loop is wrong; change the loop before building more stages
