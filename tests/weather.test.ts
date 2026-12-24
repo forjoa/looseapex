@@ -12,7 +12,7 @@ import { run } from './helpers.ts'
 
 test('every weather has a board of its own, and dry stages keep theirs', () => {
   const boards = allStages.map(boardOf)
-  assert.equal(new Set(boards).size, 3 * changeable.length + 2)
+  assert.equal(new Set(boards).size, 3 * changeable.length + 3)
   for (const stage of allStages) assert.equal(stageOf(boardOf(stage)), stage)
   assert.equal(stageIn('pass', 'dry'), stages.pass)
   assert.equal(stageIn('mesa', 'rain'), stages.mesa)

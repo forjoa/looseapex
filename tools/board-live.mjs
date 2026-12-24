@@ -12,8 +12,8 @@ await page.addScriptTag({ content: bot })
 const mine = await page.evaluate(() => {
   const { race } = looseapex
   race.restart()
-  const next = race.drift ? Bot.arenaBot(race, Bot.skills.average, 2) : Bot.keyboardBot(race, Bot.skills.expert, 1)
-  for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(next())
+  const next = !race.terrain ? Bot.highwayBot(race, 1, 9, 1) : race.drift ? Bot.arenaBot(race, Bot.skills.average, 2) : Bot.keyboardBot(race, Bot.skills.expert, 1)
+  for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(!race.terrain && race.clock > 5400 ? { steer: 0, throttle: 1, brake: 0, handbrake: false, digital: true } : next())
   return { ticks: race.best.ticks, score: race.best.score ?? null }
 })
 try {

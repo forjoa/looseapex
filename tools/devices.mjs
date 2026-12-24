@@ -4,6 +4,7 @@ import { mkdirSync } from 'node:fs'
 import { launch } from './browser.mjs'
 
 const url = process.argv[2] ?? 'http://localhost:4173/'
+const stage = `${url}?stage=pass`
 const out = process.argv[3] ?? 'tools/out/devices'
 mkdirSync(out, { recursive: true })
 const kmh = (page) => page.evaluate(() => Math.round(Math.hypot(looseapex.race.vehicle.forwardSpeed, looseapex.race.vehicle.sideSpeed) * 3.6))
@@ -16,7 +17,7 @@ const check = (name, ok, detail = '') => {
 }
 
 async function touch(name, size) {
-  const { browser, context, page, problems } = await launch({ url, ...size, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
+  const { browser, context, page, problems } = await launch({ url: stage, ...size, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
   await ready(page)
   await page.waitForTimeout(300)
   await page.screenshot({ path: `${out}/${name}-start.png` })
@@ -53,7 +54,7 @@ async function touch(name, size) {
 }
 
 async function gamepad() {
-  const { browser, page, problems } = await launch({ url, width: 960, height: 540 })
+  const { browser, page, problems } = await launch({ url: stage, width: 960, height: 540 })
   await ready(page)
   await page.evaluate(() => {
     const pad = { connected: true, mapping: 'standard', id: 'test pad', index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), timestamp: 0 }
@@ -80,7 +81,7 @@ async function gamepad() {
 }
 
 async function pauseAndQuality() {
-  const { browser, page, problems } = await launch({ url, width: 1280, height: 720 })
+  const { browser, page, problems } = await launch({ url: stage, width: 1280, height: 720 })
   await ready(page)
   await page.keyboard.press('ArrowUp')
   await racing(page)
@@ -128,10 +129,80 @@ async function pauseAndQuality() {
   await browser.close()
 }
 
+/** Thumbs on the highway: no gas pad to hold, one pad to boost, first person, and a tap to go again. */
+async function highway(name, size) {
+  const { browser, context, page, problems } = await launch({ url: `${url}?stage=highway`, ...size, hasTouch: true, isMobile: true, deviceScaleFactor: 3 })
+  await ready(page)
+  check(`${name}: starts in first person`, await page.evaluate(() => looseapex.view.inside))
+  await page.touchscreen.tap(size.width / 2, size.height * 0.3)
+  await racing(page)
+  await page.evaluate(() => { looseapex.race.traffic.step = () => {}; looseapex.race.traffic.cars = [] })
+  const cdp = await context.newCDPSession(page)
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  await page.waitForTimeout(1500)
+  const cruise = await kmh(page)
+  check(`${name}: drives without holding anything`, cruise > 115, `${cruise} km/h`)
+  const b = await page.locator('[data-pad=gas]').boundingBox()
+  const boost = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 2 }
+  const left = { x: size.width * 0.2, y: size.height * 0.7, id: 1 }
+  await send('touchStart', [boost])
+  await page.waitForTimeout(400)
+  check(`${name}: the big pad boosts`, await page.evaluate(() => looseapex.race.boosting))
+  const from = await page.evaluate(() => looseapex.race.spot.lateral)
+  await send('touchStart', [boost, left])
+  await send('touchMove', [boost, { ...left, x: left.x - 50 }])
+  await page.waitForTimeout(400)
+  const moved = (await page.evaluate(() => looseapex.race.spot.lateral)) - from
+  check(`${name}: slide left changes lane to the left`, moved > 1, `${moved.toFixed(1)} m`)
+  await send('touchEnd', [])
+  await page.locator('.buttons [data-act=camera]').tap()
+  check(`${name}: the eye looks from behind`, !(await page.evaluate(() => looseapex.view.inside)))
+  await page.evaluate(() => { const { race } = looseapex; race.traffic.reset(1, race.spot.s); race.crash(race.traffic.cars[0]) })
+  await page.locator('.result').waitFor()
+  await page.screenshot({ path: `${out}/${name}-crash.png` })
+  const fits = await page.evaluate(() => { const r = document.querySelector('.result').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth })
+  check(`${name}: the result fits`, fits)
+  await page.locator('.result .main').tap()
+  check(`${name}: go again in one tap`, (await page.evaluate(() => looseapex.race.phase)) === 'countdown')
+  check(`${name}: console clean`, !problems.length, problems.join('; '))
+  await browser.close()
+}
+
+/** The menu on every screen: everything in sight, nothing on top of anything, and Play plays. */
+async function home([width, height]) {
+  const touchy = width < 1000
+  const { browser, page, problems } = await launch({ url, width, height, ...(touchy && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) })
+  await ready(page)
+  await page.click('[data-place=coast]')
+  await page.click('[data-sky=rain]')
+  await page.click('[data-turn="1"]')
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: `${out}/home-${width}x${height}.png` })
+  const bad = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('.home button, .buttons [data-act=settings]')].filter((e) => e.offsetParent).map((e) => ({ n: e.textContent.trim().slice(0, 12), r: e.getBoundingClientRect() }))
+    const out = all.filter(({ r }) => r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5).map((x) => `${x.n} outside`)
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.n} over ${b.n}`) }))
+    return out
+  })
+  check(`menu ${width}x${height}: everything fits`, !bad.length, bad.join('; '))
+  await page.click('.play')
+  await page.waitForFunction(() => window.looseapex?.race.phase === 'countdown', null, { timeout: 20000 })
+  const now = await page.evaluate(() => `${location.search} ${looseapex.race.vehicle.cfg.id}`)
+  check(`menu ${width}x${height}: Play goes there`, now === '?stage=coast&weather=rain boxer', now)
+  await page.goBack()
+  await page.waitForFunction(() => document.querySelector('.home'))
+  check(`menu ${width}x${height}: console clean`, !problems.length, problems.join('; '))
+  await browser.close()
+}
+
 await Promise.all([
+  highway('highway-landscape', { width: 844, height: 390 }),
+  highway('highway-portrait', { width: 390, height: 844 }),
   touch('phone-landscape', { width: 844, height: 390 }),
   touch('phone-portrait', { width: 390, height: 844 }),
   gamepad(),
   pauseAndQuality(),
 ])
+await Promise.all([[360, 740], [390, 844], [844, 390], [740, 360]].map(home))
+await Promise.all([[1280, 720], [1024, 768], [1920, 1080], [820, 1180]].map(home))
 process.exit(failed ? 1 : 0)

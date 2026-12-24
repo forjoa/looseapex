@@ -19,13 +19,16 @@ const day = new Date().toISOString().slice(0, 10)
 
 const a = await launch({ url, permissions: ['clipboard-read', 'clipboard-write'] })
 await ready(a.page)
-check('a first visit opens the pass', (await a.page.locator('.where').innerText()) === 'the pass')
-await a.page.screenshot({ path: `${out}/pass.png` })
-await a.page.keyboard.press('KeyT')
+const chosen = () => a.page.locator('.cards [aria-pressed=true] b').innerText()
+check('a first visit opens the menu, on the highway', (await chosen()) === 'Highway')
+await a.page.screenshot({ path: `${out}/home.png` })
+await a.page.click('[data-place=daily]')
+await a.page.click('.play')
 await a.page.waitForURL(`**/?day=${day}`)
 await ready(a.page)
+await a.page.waitForFunction(() => looseapex.race.phase !== 'waiting')
 const where = await a.page.locator('.where').innerText()
-check("T opens today's stage", where.includes("today's stage"), where)
+check("Play opens today's stage and starts it", where.includes("today's stage"), where)
 await a.page.waitForTimeout(400)
 await a.page.screenshot({ path: `${out}/daily.png` })
 await a.page.addScriptTag({ content: bot })
@@ -49,13 +52,13 @@ check('sharing copies a link with the run inside', link.includes('#r='), `${text
 await a.page.goto('about:blank')
 await a.page.goto(url)
 await ready(a.page)
-check('a bare link returns to the daily', (await a.page.locator('.where').innerText()).includes("today's stage"))
+check('a bare link returns to the menu, on the daily, with its best', (await chosen()) === 'Today' && /\d:\d\d/.test(await a.page.locator('[data-place=daily] em').innerText()))
 check('the best time is still there', (await a.page.evaluate(() => looseapex.race.best?.ticks)) === mine.ticks)
 await a.page.goto(`${url}?stage=bowl`)
 await ready(a.page)
 await a.page.keyboard.press('KeyV')
 await a.page.waitForFunction(() => window.looseapex?.race.vehicle.cfg.id === 'boxer', null, { timeout: 30000 })
-check('V changes the car and it is remembered', (await a.page.locator('.intro [aria-pressed=true]').allInnerTexts()).join() === 'Bowl,Boxer')
+check('V changes the car and it is remembered', (await a.page.evaluate(() => localStorage.getItem('looseapex:car'))) === 'boxer')
 await a.page.addScriptTag({ content: bot })
 const points = await a.page.evaluate(() => {
   const { race } = looseapex
@@ -73,16 +76,17 @@ await ready(a.page)
 check('a bare link returns to the bowl with its best', (await a.page.evaluate(() => looseapex.race.best?.score)) === points)
 // One run on each of the other stages, to be driven again by another engine.
 const others = []
-for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer'], ['pass', 'coupe'], ['pass&weather=rain', 'hatch'], ['mesa', 'bike']]) {
+for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer'], ['pass', 'coupe'], ['pass&weather=rain', 'hatch'], ['mesa', 'bike'], ['highway', 'coupe']]) {
   await a.page.goto(`${url}?stage=${stage}&car=${car}`)
   await ready(a.page)
   await a.page.addScriptTag({ content: bot })
   const run = await a.page.evaluate(() => {
     const { race } = looseapex
     race.restart()
-    const drive = Bot.keyboardBot(race, Bot.skills.expert, 1)
-    for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(drive())
-    return { ticks: race.best?.ticks, frames: Array.from(race.best?.frames.slice(-8) ?? []) }
+    const drive = race.terrain ? Bot.keyboardBot(race, Bot.skills.expert, 1) : Bot.highwayBot(race, 1, 9, 1)
+    // The highway only ends in a crash: after a minute and a half, foot down and eyes shut.
+    for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(!race.terrain && race.clock > 5400 ? { steer: 0, throttle: 1, brake: 0, handbrake: false, digital: true } : drive())
+    return { ticks: race.best?.ticks, score: race.best?.score ?? null, frames: Array.from(race.best?.frames.slice(-8) ?? []) }
   })
   await a.page.click('[data-act=share]')
   await a.page.waitForFunction(() => document.querySelector('[data-el=share]').textContent === 'Link copied')
@@ -131,7 +135,7 @@ for (const { stage, run, address } of others) {
   await c.goto(address)
   await ready(c)
   await c.waitForFunction(() => looseapex.race.rival, null, { timeout: 40000 })
-  const again = await c.evaluate(() => ({ ticks: looseapex.race.rival.ticks, frames: Array.from(looseapex.race.rival.frames.slice(-8)) }))
+  const again = await c.evaluate(() => ({ ticks: looseapex.race.rival.ticks, score: looseapex.race.rival.score ?? null, frames: Array.from(looseapex.race.rival.frames.slice(-8)) }))
   check(`firefox: the ${stage} to the last bit`, JSON.stringify(again) === JSON.stringify(run))
 }
 await Promise.all([a.browser.close(), b.browser.close(), fox.close()])

@@ -1,3 +1,5 @@
+import type { Highway } from '../src/sim/highway.ts'
+import { laneAt } from '../src/config/highway.ts'
 import { neutral, type Controls } from '../src/input/controls.ts'
 import type { Race } from '../src/sim/race.ts'
 import { ROAD_STEP } from '../src/sim/road.ts'
@@ -125,5 +127,52 @@ export function arenaBot(race: Race, skill: Skill, seed = 1) {
     }
     while (queue.length && queue[0].at <= t) current = queue.shift()!.c
     return current
+  }
+}
+
+/**
+ * Drives the highway with keys. `nerve` 0..1: how close it dares to pass and how much it
+ * boosts; `late`: ticks between looks at the road, as people have.
+ */
+export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) {
+  const r = rng(seed)
+  let keys: Controls = { ...neutral(), throttle: 1 }
+  let goal = run.spot.lateral
+  let wait = 0
+  return (): Controls => {
+    if (--wait > 0) return keys
+    wait = Math.max(1, Math.round(late * (0.6 + r() * 0.8)))
+    const { spot, width, length } = run
+    const speed = run.vehicle.forwardSpeed
+    let [best, least] = [goal, Infinity]
+    let clear = 0
+    for (let at = -9.2; at <= 7.6; at += 0.3) {
+      let cost = Math.abs(at - spot.lateral) * 0.35 + (at < -8 || at > 7 ? 1 : 0)
+      let open = 300
+      for (const c of run.traffic.cars) {
+        const away = c.s - spot.s
+        if (away < -length || away > 260) continue
+        // Where it will be by the time we are there.
+        const time = Math.max(0, away / Math.max(4, speed - c.speed))
+        const there = c.to !== c.lane && time > 0.6 ? laneAt(c.to) : c.lateral
+        for (const lateral of [c.lateral, there]) {
+          const gap = Math.abs(lateral - at) - (c.width + width) / 2
+          const reachable = Math.abs(at - spot.lateral) / 7
+          if (gap < 0.35 + (1 - nerve) * 0.7) {
+            cost += time < reachable + 0.5 ? 60 : 22 / (0.5 + time)
+            if (time < 4) open = Math.min(open, away)
+          } else if (gap < 1.2) cost -= nerve * 3 / (1 + time)
+          // The way across has to be clear as well.
+          if (time < reachable && Math.min(at, spot.lateral) - 1.6 < lateral && lateral < Math.max(at, spot.lateral) + 1.6 && Math.abs(away) < 30) cost += 40
+        }
+      }
+      if (cost < least) [best, least, clear] = [at, cost, open]
+    }
+    goal = best
+    const off = goal - spot.lateral - run.sideways * 0.3
+    const steer = Math.abs(off) < 0.25 ? 0 : Math.sign(off)
+    const danger = least > 25 || clear < 30
+    keys = { ...neutral(), steer, throttle: danger ? 0 : 1, brake: danger && speed > 30 ? 1 : 0, handbrake: !danger && nerve > 0.4 && run.boost > (run.boosting ? 0.05 : 0.6) }
+    return keys
   }
 }

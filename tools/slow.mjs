@@ -19,10 +19,10 @@ const s = await page.evaluate(async (gpu) => {
   const { race, quality, view } = looseapex
   const draw = view.renderer.render.bind(view.renderer)
   view.renderer.render = (...a) => { for (let i = 0; i < gpu; i++) draw(...a) }
-  const bot = Bot.keyboardBot(race, Bot.skills.expert, 2)
+  const bot = race.terrain ? Bot.keyboardBot(race, Bot.skills.expert, 2) : Bot.highwayBot(race, 0.7, 3, 2)
   const step = race.step.bind(race)
   race.step = () => step(race.phase === 'racing' ? bot() : { steer: 0, throttle: 0, brake: 0, handbrake: false, digital: true })
-  race.restart()
+  race.restart(11)
   const f = []
   const log = []
   let was = ''
@@ -35,7 +35,7 @@ const s = await page.evaluate(async (gpu) => {
   })
   const late = f.slice(f.length >> 1)
   const sorted = [...f].sort((a, b) => a - b)
-  return { log: log.join(' > '), settledFps: +(1000 * late.length / late.reduce((a, b) => a + b, 0)).toFixed(1), fps: +(1000 * f.length / f.reduce((a, b) => a + b, 0)).toFixed(1), p95ms: +sorted[Math.floor(f.length * 0.95)].toFixed(1), tier: quality.tier, scale: quality.scale, metres: Math.round(race.roadIndex * 2) }
+  return { log: log.join(' > '), settledFps: +(1000 * late.length / late.reduce((a, b) => a + b, 0)).toFixed(1), fps: +(1000 * f.length / f.reduce((a, b) => a + b, 0)).toFixed(1), p95ms: +sorted[Math.floor(f.length * 0.95)].toFixed(1), tier: quality.tier, scale: quality.scale, metres: Math.round(race.distance ?? race.roadIndex * 2) }
 }, gpu)
 console.log(`${rate}x slower CPU ${phone || 'laptop 1366x768'}, gpu ${software ? 'none' : `${gpu}x slower`}: drivable after ${load} ms`, s, problems)
 await browser.close()
