@@ -62,6 +62,8 @@ export class Race {
   private trace = new TraceRecorder()
   private sides: number[] = []
   private stuck = 0
+  /** Ticks under water. */
+  private wet = 0
   private warned = false
 
   constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, world?: Pick<Race, 'terrain' | 'props'>) {
@@ -195,6 +197,7 @@ export class Race {
     this.lastSpeed = 0
     this.drift?.drop()
     this.stuck = 0
+    this.wet = 0
     this.warned = false
     this.wrongWay = false
     this.sides = this.gates.map((g) => this.gateSide(g).ahead)
@@ -230,7 +233,7 @@ export class Race {
       const crossed = this.sides[i] < 0 && ahead >= 0
       this.sides[i] = ahead
       if (!crossed) continue
-      const inside = Math.abs(lateral) < this.terrain.road.half[gates[i]] + game.gateMargin
+      const inside = Math.abs(lateral) < this.terrain.gateHalf(gates[i])
       if (i === this.next && inside) {
         this.pass(i)
         return
@@ -270,6 +273,12 @@ export class Race {
     const upset = upY < 0.35 && hypot(v.velocity.x, v.velocity.y, v.velocity.z) < 4
     const fallen = p.y < this.terrain.heightAt(p.x, p.z) - 3
     this.stuck = upset ? this.stuck + STEP : 0
-    if (fallen || this.stuck > game.autoRespawn) this.putBack()
+    const { sea } = this.terrain
+    if (sea && p.y < sea.level - 0.4) {
+      // Water stops a car quickly. It goes under for a moment, then it is over.
+      this.wet++
+      v.body.setLinvel({ x: v.velocity.x * 0.93, y: Math.max(v.velocity.y, -9) * 0.95, z: v.velocity.z * 0.93 }, true)
+    } else this.wet = 0
+    if (fallen || this.wet > 50 || this.stuck > game.autoRespawn) this.putBack()
   }
 }

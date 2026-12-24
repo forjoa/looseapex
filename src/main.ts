@@ -335,11 +335,19 @@ async function start() {
   let poles = 0
   let knock = 0
   let multiplier = 1
+  let wet = false
   const afterStep = () => {
     const v = race.vehicle
+    const level = race.terrain.sea?.level ?? -Infinity
+    if (v.position.y < level + 0.4 && !wet) {
+      view.effects.splash(v, level)
+      audio.land(1, 'deepSnow')
+    }
+    wet = v.position.y < level + 0.4
     view.car.capture(v)
-    view.effects.step(v, STEP)
-    view.marks.step(v)
+    if (!wet) view.effects.step(v, STEP)
+    if (!wet) view.marks.step(v)
+    else view.marks.break()
     if (v.impact > 1.5) {
       view.chase.land(v.impact / 8)
       view.effects.landing(v, v.impact / 5)

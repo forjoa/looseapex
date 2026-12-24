@@ -55,7 +55,7 @@ await a.page.goto(`${url}?stage=bowl`)
 await ready(a.page)
 await a.page.keyboard.press('KeyV')
 await a.page.waitForFunction(() => window.looseapex?.race.vehicle.cfg.id === 'hatch', null, { timeout: 30000 })
-check('V changes the car and it is remembered', (await a.page.locator('.intro [aria-pressed=true]').allInnerTexts()).join() === 'The bowl,Hatch')
+check('V changes the car and it is remembered', (await a.page.locator('.intro [aria-pressed=true]').allInnerTexts()).join() === 'Bowl,Hatch')
 await a.page.addScriptTag({ content: bot })
 const points = await a.page.evaluate(() => {
   const { race } = looseapex
@@ -71,20 +71,25 @@ check('the arena shares points', arenaText.includes('points in the hatch') && po
 await a.page.goto(url)
 await ready(a.page)
 check('a bare link returns to the bowl with its best', (await a.page.evaluate(() => looseapex.race.best?.score)) === points)
-await a.page.goto(`${url}?stage=mesa&car=truck`)
-await ready(a.page)
-await a.page.addScriptTag({ content: bot })
-const climb = await a.page.evaluate(() => {
-  const { race } = looseapex
-  race.restart()
-  const drive = Bot.keyboardBot(race, Bot.skills.expert, 1)
-  for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(drive())
-  return { ticks: race.best?.ticks, frames: Array.from(race.best?.frames.slice(-8) ?? []) }
-})
-await a.page.click('[data-act=share]')
-await a.page.waitForFunction(() => document.querySelector('[data-el=share]').textContent === 'Link copied')
-const mesaLink = (await a.page.evaluate(() => navigator.clipboard.readText())).match(/https?:\S+/)[0]
-check('the truck climbs the mesa', climb.ticks > 0 && mesaLink.includes('stage=mesa'), `${(climb.ticks / 60).toFixed(2)} s`)
+// One run on each of the other stages, to be driven again by another engine.
+const others = []
+for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch']]) {
+  await a.page.goto(`${url}?stage=${stage}&car=${car}`)
+  await ready(a.page)
+  await a.page.addScriptTag({ content: bot })
+  const run = await a.page.evaluate(() => {
+    const { race } = looseapex
+    race.restart()
+    const drive = Bot.keyboardBot(race, Bot.skills.expert, 1)
+    for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(drive())
+    return { ticks: race.best?.ticks, frames: Array.from(race.best?.frames.slice(-8) ?? []) }
+  })
+  await a.page.click('[data-act=share]')
+  await a.page.waitForFunction(() => document.querySelector('[data-el=share]').textContent === 'Link copied')
+  const address = (await a.page.evaluate(() => navigator.clipboard.readText())).match(/https?:\S+/)[0]
+  check(`the ${stage} in the ${car}`, run.ticks > 0 && address.includes(`stage=${stage}`), `${(run.ticks / 60).toFixed(2)} s`)
+  others.push({ stage, run, address })
+}
 await a.page.close()
 check('chromium: console clean', !a.problems.length, a.problems.join('; '))
 
@@ -121,11 +126,13 @@ await ready(c)
 await c.waitForFunction(() => looseapex.race.rival, null, { timeout: 40000 })
 const theirs = await c.evaluate(() => ({ score: looseapex.race.rival.score, me: looseapex.race.vehicle.cfg.id, best: document.querySelector('.best').textContent }))
 check('firefox: a hatch challenge in the arena scores the same, driven in the crossover', theirs.score === points && theirs.me === 'crossover', theirs.best)
-await c.goto('about:blank')
-await c.goto(mesaLink)
-await ready(c)
-await c.waitForFunction(() => looseapex.race.rival, null, { timeout: 40000 })
-const top = await c.evaluate(() => ({ ticks: looseapex.race.rival.ticks, frames: Array.from(looseapex.race.rival.frames.slice(-8)) }))
-check('firefox: the truck climbs the mesa to the last bit', JSON.stringify(top) === JSON.stringify(climb))
+for (const { stage, run, address } of others) {
+  await c.goto('about:blank')
+  await c.goto(address)
+  await ready(c)
+  await c.waitForFunction(() => looseapex.race.rival, null, { timeout: 40000 })
+  const again = await c.evaluate(() => ({ ticks: looseapex.race.rival.ticks, frames: Array.from(looseapex.race.rival.frames.slice(-8)) }))
+  check(`firefox: the ${stage} to the last bit`, JSON.stringify(again) === JSON.stringify(run))
+}
 await Promise.all([a.browser.close(), b.browser.close(), fox.close()])
 process.exit(failed ? 1 : 0)

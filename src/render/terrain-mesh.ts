@@ -30,6 +30,7 @@ export class TerrainMesh {
     addGroundDetail(material, 0.3)
     for (let cx = 0; cx < t.nx / CHUNK; cx++)
       for (let cz = 0; cz < t.nz / CHUNK; cz++) {
+        if (t.sea && drowned(t, cx * CHUNK, cz * CHUNK)) continue
         const mesh = new THREE.Mesh(chunkGeometry(t, cx * CHUNK, cz * CHUNK), material)
         mesh.receiveShadow = true
         this.add(mesh)
@@ -56,6 +57,13 @@ export class TerrainMesh {
     const r = range + 46
     for (const k of this.chunks) k.mesh.visible = (k.x - x) ** 2 + (k.z - z) ** 2 < r * r
   }
+}
+
+/** Nothing of this chunk shows through the water. */
+function drowned(t: Terrain, ix0: number, iz0: number) {
+  for (let ix = ix0; ix <= ix0 + CHUNK; ix += 4)
+    for (let iz = iz0; iz <= iz0 + CHUNK; iz += 4) if (t.heights[ix * (t.nz + 1) + iz] > t.sea!.level - 5) return false
+  return true
 }
 
 const indexCache = new Map<string, THREE.BufferAttribute>()
@@ -161,6 +169,13 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
     const near = t.locate(t.x0 + x, t.z0 + z)
     const loose = near && t.road.surface[Math.round(near.index)] === 'dirt' ? dirt : gravel
     out.lerp(loose, 0.75 * smoothstep(4.5, 1.5, edge + grain))
+  }
+  if (t.sea) {
+    const above = y - t.sea.level
+    out.lerp(sand, 1 - smoothstep(1.8, 3.2, above + (grain - 0.5) * 1.4))
+    // Wet sand, and a line of foam where the water ends.
+    if (above < 0.7) out.multiplyScalar(0.78)
+    if (Math.abs(above) < 0.45) out.lerp(snow, 0.75)
   }
   const white = smoothstep(0.42, 0.56, t.snow[k] + (grain - 0.5) * 0.12) * (1 - 0.75 * smoothstep(0.95, 1.3, slope))
   if (white > 0) out.lerp(patch > 0.5 ? snow : snowShade, white)

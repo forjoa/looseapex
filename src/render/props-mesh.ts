@@ -29,6 +29,13 @@ const cactus = () => {
   ])
 }
 
+/** Umbrella pine: a bare trunk leaning from the wind, a flat crown. */
+const stonePine = () => merge([
+  tint(beam([0, -0.2, 0], [0.35, 4.4, 0], 0.3), '#7b553d'),
+  tint(new THREE.CylinderGeometry(2.1, 2.5, 0.75, 8).translate(0.4, 4.5, 0), '#4d6a3a'),
+  tint(new THREE.CylinderGeometry(0.9, 2.1, 0.7, 8).translate(0.4, 5.2, 0), '#678546'),
+])
+
 const boulder = (snowy: boolean) => {
   const g = new THREE.IcosahedronGeometry(1, 0)
   const r = rng(5)
@@ -57,6 +64,9 @@ const rail = () => merge([
   tint(box(0.08, 0.2, 1.04, -0.02, 0.78, 0), '#c9b294'),
   tint(box(0.08, 0.16, 1.04, -0.02, 0.45, 0), '#b39b7d'),
 ])
+
+/** Low whitewashed wall. Same length as a rail, so the collider fits. */
+const parapet = () => merge([tint(box(0.3, 0.95, 1.02, 0, 0.35, 0), '#efe6d4'), tint(box(0.38, 0.1, 1.02, 0, 0.86, 0), '#cbb698')])
 
 /** Stacked oil drums in rally colours. Unit radius at the base, so the collider fits. */
 const barrels = () => {
@@ -91,7 +101,7 @@ const chevron = () => {
   return merge(parts)
 }
 
-const hut = () => {
+const hut = (wall = '#b3a38f', roof = '#5a5263') => {
   const g = new THREE.BufferGeometry()
   const [w, d, y0, y1] = [3.1, 4.1, 2.9, 5.0]
   g.setAttribute('position', new THREE.Float32BufferAttribute([
@@ -100,8 +110,8 @@ const hut = () => {
     -w, y0, d, 0, y1, d, w, y0, d, -w, y0, -d, w, y0, -d, 0, y1, -d,
   ], 3))
   return merge([
-    tint(box(5.2, 4, 7.2, 0, 1, 0), '#b3a38f'),
-    tint(g, '#5a5263'),
+    tint(box(5.2, 4, 7.2, 0, 1, 0), wall),
+    tint(g, roof),
     tint(box(0.1, 1.9, 1.1, 2.6, 1.0, 0.6), '#5e4334'),
     tint(box(0.1, 0.8, 0.9, 2.6, 1.8, -1.9), '#ffcf7a'),
     tint(box(0.1, 0.8, 0.9, -2.6, 1.8, -1.4), '#ffcf7a'),
@@ -127,12 +137,14 @@ function banner(text: string, bg: string, fg: string) {
   return t
 }
 
+export type Country = 'mountain' | 'desert' | 'coast'
+
 export class PropsMesh {
   readonly group = new THREE.Group()
   private blocks: { mesh: THREE.InstancedMesh; x: number; z: number; range: number }[] = []
   private flags: THREE.MeshBasicMaterial[] = []
 
-  constructor(props: Props, stageName: string, wild: boolean) {
+  constructor(props: Props, stageName: string, country: Country) {
     const lambert = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     const both = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })
 
@@ -142,17 +154,17 @@ export class PropsMesh {
       m.scale.setScalar(p.scale)
     }
     const shade = (p: Prop, c: THREE.Color) => c.setScalar(0.84 + p.tone * 0.3)
-    this.instance(props.trees.filter((t) => t.frost < 0.5), wild ? cactus() : pine(false), lambert, 420, place, shade, true)
+    this.instance(props.trees.filter((t) => t.frost < 0.5), { mountain: () => pine(false), desert: cactus, coast: stonePine }[country](), lambert, 420, place, shade, true)
     this.instance(props.trees.filter((t) => t.frost >= 0.5), pine(true), lambert, 420, place, shade, true)
     this.instance(props.rocks.filter((t) => !t.snowy), boulder(false), lambert, 260, place, shade, true)
     this.instance(props.rocks.filter((t) => t.snowy), boulder(true), lambert, 260, place, shade, true)
     this.instance(props.barrels, barrels(), lambert, 400, place, undefined, true)
-    this.instance(props.huts, hut(), lambert, 500, place, undefined, true)
+    this.instance(props.huts, country === 'coast' ? hut('#f8f1e3', '#c4603c') : hut(), lambert, 500, place, undefined, true)
     this.instance(props.poles, pole(), lambert, 230, (m, p) => {
       place(m, p)
       m.scale.set(1, p.scale, 1)
     })
-    this.instance(props.rails, rail(), lambert, 300, (m, p) => {
+    this.instance(props.rails, country === 'coast' ? parapet() : rail(), lambert, 300, (m, p) => {
       m.position.set(p.x, p.y, p.z)
       m.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
       m.scale.set(1, 1, p.length)

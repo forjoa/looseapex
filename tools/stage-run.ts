@@ -19,7 +19,7 @@ for (const [name, skill] of Object.entries(skills)) {
   for (let n = 1; n <= runs; n++) {
     race.best = null
     race.restart()
-    const bot = keyboardBot(race, skill, n)
+    const bot = keyboardBot(race, skill, n + Number(process.env.SEED ?? 0))
     const log: string[] = []
     let [spins, spun, top, off, air, maxAir, worst, contact, idle] = [0, false, 0, 0, 0, 0, 0, 0, 0]
     let missed = 0

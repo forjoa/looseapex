@@ -11,23 +11,7 @@ import { Replay } from '../src/sim/replay.ts'
 import { ROAD_STEP } from '../src/sim/road.ts'
 import { Simulation } from '../src/sim/simulation.ts'
 import { decodeTrace, encodeTrace } from '../src/sim/trace.ts'
-import { keyboardBot, skills } from '../tools/bot.ts'
-import { PAD, drive, roll, slip, speed } from './helpers.ts'
-
-const run = (race: Race, skill: string, seed = 1, limit = 240) => {
-  race.best = null
-  race.restart()
-  const bot = keyboardBot(race, skills[skill], seed)
-  let [missed, idle] = [false, 0]
-  race.onEvent = (e) => { if (e.type === 'missed') missed = true }
-  for (let i = 0; i < limit * 60 && race.phase !== 'finished'; i++) {
-    race.step(bot())
-    idle = race.phase === 'racing' && Math.abs(race.vehicle.forwardSpeed) < 1 ? idle + 1 : 0
-    if (missed || idle > 180) { race.respawn(); missed = false; idle = 0 }
-  }
-  assert.equal(race.phase, 'finished', `${race.vehicle.cfg.id} ${skill} #${seed}`)
-  return race.clock / 60
-}
+import { PAD, drive, roll, run, slip, speed } from './helpers.ts'
 
 test('truck: full lock with keys never spins or tips over, on any road at any speed', () => {
   for (const x of Object.values(PAD)) for (const kmh of [40, 80, 130]) {

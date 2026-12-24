@@ -76,6 +76,16 @@ export class WheelEffects {
     }
   }
 
+  /** Into the sea. */
+  splash(v: Vehicle, level: number) {
+    const { x, z } = v.position
+    for (let n = 0; n < 90; n++) {
+      const a = Math.random() * Math.PI * 2
+      const out = 1.5 + Math.random() * 5
+      this.particles.spawn(x + Math.cos(a) * 1.4, level + 0.1, z + Math.sin(a) * 1.4, v.velocity.x * 0.25 + Math.cos(a) * out, 4 + Math.random() * 8, v.velocity.z * 0.25 + Math.sin(a) * out, '#f4fbfb', 1.3, 0.35, 0.25 + Math.random() * 0.9, 9.8)
+    }
+  }
+
   /** A burst when all the weight comes back down. */
   landing(v: Vehicle, strength: number) {
     for (const w of v.wheels) {

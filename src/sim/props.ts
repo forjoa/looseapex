@@ -1,5 +1,4 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
-import { game } from '../config/game.ts'
 import type { StageConfig } from '../config/stage.ts'
 import { GROUP_CAR, GROUP_PROP, groups, type Rapier } from './ground.ts'
 import type { Terrain } from './terrain.ts'
@@ -41,7 +40,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   // Gates first: nothing may stand in them.
   road.gates.forEach((g, i) => {
     const p = t.poseAt(g)
-    const half = road.half[g] + game.gateMargin
+    const half = t.gateHalf(g)
     const lx = p.x + cos(p.yaw) * half
     const lz = p.z - sin(p.yaw) * half
     const rx = p.x - cos(p.yaw) * half
@@ -70,10 +69,12 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   if (stage.wild) return placeWild(t, props, r)
 
   // Rails on the outside of tight corners, chevrons behind them as the braking reference.
+  // By the sea every right-hander has a wall on the water side. On the left ones, cutting is at your own risk.
+  const walled = (k: number) => Math.abs(k) > 1 / 52 || (t.sea !== null && k < -1 / 260)
   for (let i = 6; i < road.count - 8; i += 2) {
     const k = road.curvature[i]
     const outside = -Math.sign(k)
-    if (Math.abs(k) > 1 / 52) {
+    if (walled(k)) {
       const a = beside(i, outside, 1.5)
       const b = beside(i + 2, outside, 1.5)
       const dx = b.x - a.x
@@ -84,7 +85,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
         yaw: atan2(dx, dz), pitch: -atan2(b.y - a.y, length), length, scale: 1, tone: r(),
       })
     }
-    if (Math.abs(k) > 1 / 70 && i % 8 === 6) {
+    if (Math.abs(k) > (t.sea ? 1 / 140 : 1 / 70) && i % 8 === 6) {
       const p = beside(i, outside, 2.6)
       props.chevrons.push({ ...p, yaw: road.yaw[i], scale: 1, tone: r(), left: k > 0 })
     }
@@ -96,8 +97,10 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   const clearOfGates = (x: number, z: number) => props.gates.every((g) => near(g, x, z) > (g.half + 4) * (g.half + 4))
   const slope = (x: number, z: number) => hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
 
-  // A handful of shepherd huts by the lower road.
-  for (const [i, side, out] of [[34, 1, 13], [88, -1, 15], [132, 1, 14], [318, -1, 14], [690, 1, 16]] as const) {
+  // A handful of shepherd huts by the lower road, or white houses facing the water.
+  const shepherds = [[34, 1, 13], [88, -1, 15], [132, 1, 14], [318, -1, 14], [690, 1, 16]] as const
+  const spots = t.sea ? t.sea.houses.map((s, n) => [Math.round(s * road.count), -1, 14 + (n % 3) * 5] as const) : shepherds
+  for (const [i, side, out] of spots) {
     if (i >= road.count) continue
     const p = beside(i, side, out)
     // On other routes this spot can belong to another leg of the road.
@@ -126,6 +129,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     if (edge < room) continue
     const steep = slope(x, z)
     const y = t.heightAt(x, z)
+    if (t.sea && y < t.sea.level + 3) continue
     if (a < 0.13 && steep < 1.2) {
       const scale = 0.5 + b * b * 2.4
       props.rocks.push({ x, y: y - scale * 0.25, z, yaw: tone * 6.28, scale, tone, snowy: snow > 0.55 })

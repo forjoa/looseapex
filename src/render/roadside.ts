@@ -43,6 +43,7 @@ export class Roadside {
         const z = road.z[i] - Math.sin(road.yaw[i]) * d
         // Another leg of the road may pass here.
         if (!t.wild && t.sample(t.edge, x, z) < Math.min(out, 2) * 0.4) return
+        if (t.isBeach(x, z)) return
         dummy.position.set(x, t.heightAt(x, z) - 0.03, z)
         dummy.rotation.set(0, yaw, 0)
         dummy.scale.setScalar(scale)

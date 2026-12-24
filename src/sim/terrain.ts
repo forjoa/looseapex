@@ -1,12 +1,13 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { ArenaConfig } from '../config/arena.ts'
-import type { StageConfig, WildConfig } from '../config/stage.ts'
+import { game } from '../config/game.ts'
+import type { SeaConfig, StageConfig, WildConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
 import { makeNoise } from './noise.ts'
 import { buildRoad, ROAD_STEP, type Road } from './road.ts'
 import { clamp, lerp, smoothstep } from './util.ts'
-import { sin } from './dmath.ts'
+import { cos, sin } from './dmath.ts'
 
 /** Grid spacing of the collider, metres. Fine enough that the road feels smooth. */
 export const CELL = 2
@@ -47,11 +48,13 @@ export class Terrain implements Ground {
   readonly noise: ReturnType<typeof makeNoise>
   readonly arena: ArenaConfig | null
   readonly wild: WildConfig | null
+  readonly sea: SeaConfig | null
 
   constructor(stage: StageConfig) {
     const road = (this.road = buildRoad(stage))
     this.arena = stage.arena ?? null
     this.wild = stage.wild ?? null
+    this.sea = stage.sea ?? null
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
     for (let i = 0; i < road.count; i++) {
@@ -142,6 +145,8 @@ export class Terrain implements Ground {
     const base = new Float32Array(cw * ch)
     const cold = new Float32Array(cw * ch)
     const far = new Float32Array(cw * ch)
+    /** Metres to the left of the road, by the nearest piece of it. */
+    const left = new Float32Array(cw * ch)
     for (let cx = 0; cx < cw; cx++)
       for (let cz = 0; cz < ch; cz++) {
         const x = this.x0 + cx * step * CELL
@@ -150,11 +155,15 @@ export class Terrain implements Ground {
         let sh = 0
         let ss = 0
         let min = Infinity
+        let nearest = 0
         for (let i = 0; i < road.count; i += 4) {
           const dx = x - road.x[i]
           const dz = z - road.z[i]
           const d = dx * dx + dz * dz
-          if (d < min) min = d
+          if (d < min) {
+            min = d
+            nearest = i
+          }
           const w = 1 / ((d + 30) * (d + 30))
           sw += w
           sh += w * road.y[i]
@@ -164,6 +173,7 @@ export class Terrain implements Ground {
         base[k] = sh / sw
         cold[k] = ss / sw
         far[k] = Math.sqrt(min)
+        if (this.sea) left[k] = (x - road.x[nearest]) * cos(road.yaw[nearest]) - (z - road.z[nearest]) * sin(road.yaw[nearest])
       }
     const coarse = (a: Float32Array, ix: number, iz: number) => {
       const fx = ix / step
@@ -187,6 +197,7 @@ export class Terrain implements Ground {
         h += (ridge * 34 + 6) * smoothstep(28, 120, d)
         h += (24 + ridge * 40) * smoothstep(85, 190, d)
         if (this.wild) h = this.cliffs(h, d, ridge)
+        if (this.sea) h = this.shore(this.sea, h, coarse(base, ix, iz), coarse(left, ix, iz), x, z)
 
         const i = this.near[k]
         if (i >= 0) {
@@ -199,8 +210,16 @@ export class Terrain implements Ground {
           h = lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
         }
         this.heights[k] = h
-        this.snow[k] = this.wild ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
+        this.snow[k] = this.wild || this.sea ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
       }
+  }
+
+  /** Left of the road the land ends: in a cliff where the road is high, in a beach where it is low. */
+  private shore(sea: SeaConfig, h: number, road: number, left: number, x: number, z: number) {
+    const high = road - sea.level
+    const width = 22 + 26 * (1 - smoothstep(8, 18, high)) + this.noise.noise(x / 30, z / 30) * 7
+    const land = lerp(h, road + this.noise.noise(x / 17, z / 17) * 0.8, smoothstep(-24, 4, left))
+    return lerp(land, sea.level - 7, smoothstep(11, 11 + width, left))
   }
 
   /** Desert walls: up quickly beside the course, then in layers. */
@@ -290,7 +309,12 @@ export class Terrain implements Ground {
       if (e < 1.6) return s === 'snow' ? 'deepSnow' : 'gravel'
     }
     if (this.wild) return 'gravel'
+    if (this.sea) return this.isBeach(x, z) ? 'sand' : 'grass'
     return this.sample(this.snow, x, z) > 0.5 ? 'deepSnow' : 'grass'
+  }
+
+  isBeach(x: number, z: number) {
+    return !!this.sea && this.heightAt(x, z) < this.sea.level + 2.4
   }
 
   heightAt(x: number, z: number): number {
@@ -314,6 +338,11 @@ export class Terrain implements Ground {
     }
     const h11 = a[k + this.nz + 2]
     return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
+  }
+
+  /** Half the width of a gate. Faster roads get wider ones. */
+  gateHalf(g: number) {
+    return this.road.half[g] + game.gateMargin + (this.sea ? 3 : 0)
   }
 
   poseAt(index: number): Pose {

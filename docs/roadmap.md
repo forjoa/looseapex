@@ -30,9 +30,13 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - offroad climb (the mesa) + baja truck
 
+## v2.1: the coast (shipped)
+
+- coastal road
+
 ## v2.x: breadth
 
-- coastal road, forest rally
+- forest rally
 - drift coupe
 - weather variants (rain, dusk, fog) as stage parameters
 - motorcycle exploration, only with fresh energy and its own prototype gate

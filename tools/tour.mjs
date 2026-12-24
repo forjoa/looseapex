@@ -41,8 +41,10 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
   }
   await open('?stage=mesa&car=truck')
   await page.screenshot({ path: `${out}/${name}-mesa.png` })
-  // Look at the course from every part of it.
-  if (name === 'desktop') for (const at of [70, 150, 260, 400, 520, 640, 780, 850]) {
+  // Look at the courses from every part of them.
+  const looks = { mesa: [70, 150, 260, 400, 520, 640, 780, 850], coast: [90, 210, 330, 430, 560, 650, 730, 800, 930, 1050, 1150, 1260] }
+  if (name === 'desktop') for (const [where, spots] of Object.entries(looks)) for (const at of spots) {
+    if (at === spots[0]) await open(`?stage=${where}&car=${where === 'mesa' ? 'truck' : 'hatch'}`)
     await page.evaluate((i) => {
       const { race, view } = looseapex
       const p = race.terrain.poseAt(i)
@@ -51,8 +53,10 @@ await Promise.all(Object.entries(views).map(async ([name, size]) => {
       document.querySelector('#ui').hidden = true
     }, at)
     await page.waitForTimeout(350)
-    await page.screenshot({ path: `${out}/mesa-${at}.png` })
+    await page.screenshot({ path: `${out}/${where}-${at}.png` })
   }
+  await open('?stage=coast&car=crossover')
+  await page.screenshot({ path: `${out}/${name}-coast.png` })
   await open('?stage=bowl')
   await page.screenshot({ path: `${out}/${name}-bowl.png` })
   // Slide round the first barrel for real, then jump to the end of the clock.

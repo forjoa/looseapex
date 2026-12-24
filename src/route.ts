@@ -5,7 +5,7 @@ import { isStage, stages, type StageName } from './config/stages.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
 
 export type Place = StageName | 'daily'
-export const places: readonly Place[] = ['pass', 'daily', 'mesa', 'bowl']
+export const places: readonly Place[] = ['pass', 'daily', 'coast', 'mesa', 'bowl']
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {

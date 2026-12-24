@@ -227,3 +227,13 @@ expert bot, average of three runs, seconds:
 
 the first version had waves of 34 cm and ledges of 50. they threw the low cars on their roof about once every two runs, so they came down to 22 and 36, and heavier sand does the work of telling the cars apart. `STAGE=mesa node tools/rollover.ts` lists every rollover and where the car left the ground; a test keeps it at zero for a good driver.
 
+## roads by the sea (v2.1)
+
+a stage with a `sea` block (`src/config/coast.ts`) has water on the left of its road from start to finish. that only works if the route keeps heading roughly along +Z, so no hairpins.
+
+- `Terrain.shore` lets the land end 11 m left of the road: a cliff where the road is high, a gentler slope to a beach where it is low. the side is the signed distance to the nearest piece of road, so it stays continuous past both ends
+- under water `Race.checkStuck` slows the car hard, and after 50 ticks puts it back at the gate with the usual penalty. it is part of the rules, so replays and the server do the same
+- `src/render/sea.ts` is one plane that follows the camera and a shader; ground that is deep under water is not built at all
+- walls stand on the water side of every bend to the right wider than 1/260. they use the same colliders as the rails of the pass
+
+expert bot: 79 s in the crossover, 78 s in the hatch, 83 s in the truck.

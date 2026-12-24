@@ -3,7 +3,7 @@ import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
 
 /** Gradient dome plus a ring of far peaks. Both follow the camera, neither costs fill twice. */
-export function buildSky(sun: THREE.Vector3): THREE.Group {
+export function buildSky(sun: THREE.Vector3, sea = false): THREE.Group {
   const group = new THREE.Group()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1400, 24, 12),
@@ -51,10 +51,13 @@ export function buildSky(sun: THREE.Vector3): THREE.Group {
     const peak = (i: number) => {
       const a = (i % n) / n * Math.PI * 2
       const r = Math.abs(fbm(Math.cos(a) * 5 + radius, Math.sin(a) * 5, 3)) * 1.5 + (i % 2 ? 0.28 : 0.02)
-      return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, y: base + r * height }
+      // Open horizon over the water, which is always on the +X side: the range sinks into it.
+      const land = sea ? 1 - THREE.MathUtils.smoothstep(Math.cos(a), -0.75, 0.05) : 1
+      return { x: Math.cos(a) * radius, z: Math.sin(a) * radius, y: (base + r * height) * land - 90 * (1 - land) }
     }
     const v = (x: number, y: number, z: number, k: THREE.Color) => (pos.push(x, y, z), col.push(k.r, k.g, k.b))
     for (let i = 0; i < n; i++) {
+      if (sea && Math.cos((i / n) * Math.PI * 2) > 0.1) continue
       const a = peak(i)
       const b = peak(i + 1)
       const lit = new THREE.Color().copy(rock).multiplyScalar(i % 2 ? 1.1 : 0.92)

@@ -10,6 +10,7 @@ import { GhostView } from './ghost-view.ts'
 import { PropsMesh } from './props-mesh.ts'
 import { Roadside } from './roadside.ts'
 import { SpeedLines } from './speed-lines.ts'
+import { Sea } from './sea.ts'
 import { buildSky } from './sky.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
@@ -48,6 +49,7 @@ export class View {
   private calm = matchMedia('(prefers-reduced-motion: reduce)').matches
   private terrain: TerrainMesh
   private sky: THREE.Group
+  private sea: Sea | null = null
   /** Towards the sun. */
   private sunDir: THREE.Vector3
   private race: Race
@@ -57,7 +59,7 @@ export class View {
   constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; mood: MoodId }) {
     this.race = race
     this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
-    this.sky = buildSky(this.sunDir)
+    this.sky = buildSky(this.sunDir, !!race.terrain.sea)
     this.sun.intensity = moods[stage.mood].sunPower
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
@@ -78,7 +80,7 @@ export class View {
     this.sun.shadow.normalBias = 0.05
 
     this.terrain = new TerrainMesh(race.terrain)
-    this.props = new PropsMesh(race.props, stage.name, !!race.terrain.wild)
+    this.props = new PropsMesh(race.props, stage.name, race.terrain.wild ? 'desert' : race.terrain.sea ? 'coast' : 'mountain')
     this.roadside = new Roadside(race.terrain)
     this.car = new CarView(cfg)
     this.chase.calm = this.calm
@@ -92,7 +94,9 @@ export class View {
     this.blob.renderOrder = 2
     scene.add(this.blob, this.marks.mesh, this.ghost.model.root)
     scene.add(this.terrain.group, this.props.group, this.car.model.root, this.particles.points)
-    this.chase.heightAt = (x, z) => race.terrain.heightAt(x, z)
+    const { sea } = race.terrain
+    if (sea) scene.add((this.sea = new Sea(race.terrain, this.sunDir)).group)
+    this.chase.heightAt = (x, z) => Math.max(race.terrain.heightAt(x, z), sea?.level ?? -Infinity)
   }
 
   /** The challenger may have driven another car. */
@@ -157,6 +161,7 @@ export class View {
     sun.position.set(x, y, z).addScaledVector(this.sunDir, 70)
 
     this.sky.position.copy(cam.position)
+    this.sea?.update(dt, cam.position)
     const fog = this.scene.fog as THREE.Fog
     fog.far = this.drawDistance
     fog.near = this.drawDistance * 0.12

@@ -1,5 +1,7 @@
+import assert from 'node:assert/strict'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { crossover } from '../src/config/car.ts'
+import { keyboardBot, skills } from '../tools/bot.ts'
 import { thePass } from '../src/config/stage.ts'
 import { neutral, type Controls } from '../src/input/controls.ts'
 import { flatGround } from '../src/sim/ground.ts'
@@ -29,3 +31,19 @@ export function drive(sim: Simulation, seconds: number, f: (t: number) => Partia
 }
 export const speed = (s: Simulation) => Math.hypot(s.vehicle.forwardSpeed, s.vehicle.sideSpeed) * 3.6
 export const slip = (s: Simulation) => (speed(s) < 7 ? 0 : deg(Math.atan2(s.vehicle.sideSpeed, s.vehicle.forwardSpeed)))
+
+/** A whole run with a key-only bot, seconds. Goes back to the gate when lost, as people do. */
+export const run = (race: Race, skill: string, seed = 1, limit = 240) => {
+  race.best = null
+  race.restart()
+  const bot = keyboardBot(race, skills[skill], seed)
+  let [missed, idle] = [false, 0]
+  race.onEvent = (e) => { if (e.type === 'missed') missed = true }
+  for (let i = 0; i < limit * 60 && race.phase !== 'finished'; i++) {
+    race.step(bot())
+    idle = race.phase === 'racing' && Math.abs(race.vehicle.forwardSpeed) < 1 ? idle + 1 : 0
+    if (missed || idle > 180) { race.respawn(); missed = false; idle = 0 }
+  }
+  assert.equal(race.phase, 'finished', `${race.vehicle.cfg.id} ${skill} #${seed}`)
+  return race.clock / 60
+}

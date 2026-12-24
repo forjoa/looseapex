@@ -168,3 +168,4 @@ body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, e
 @media (prefers-reduced-motion: reduce) { .count.on { animation: fade 0.55s both; } @keyframes fade { from, 60% { opacity: 1; } to { opacity: 0; } } }
 
 @media (max-width: 460px) { .intro .picker button { min-width: 0; padding: 0 11px; font-size: 15px; } .panel .picker button { flex: 1 1 auto; padding: 0 4px; font-size: 14px; } }
+@media (max-height: 460px) { .intro .picker button { min-width: 0; padding: 0 12px; } }

@@ -26,7 +26,14 @@ export const moods = {
     sun: '#ffdcc0', skyTop: '#6f97c4', skyMid: '#efc0bb', horizon: '#ffe2cb', fog: '#e2c3c6',
     hemiSky: '#cdd3ee', hemiGround: '#8a7d82', grass: '#76894e', grassDry: '#ab9a5c',
   },
-  // Not for daily stages: this one repaints the ground too.
+  // Not for daily stages: these two repaint the ground too.
+  coast: {
+    sunDir: [0.72, 0.3, 0.62], sunPower: 3.3,
+    sun: '#ffd39a', skyTop: '#2f6fae', skyMid: '#8fc0d6', horizon: '#ffc583', fog: '#f4c294',
+    hemiSky: '#cfdcf0', hemiGround: '#94826f',
+    grass: '#84904a', grassDry: '#c0a55a', rock: '#a99884', rockDark: '#7d6d62', rockTop: '#c9b99f', gravel: '#b09c7e', sand: '#ecd3a0',
+    peakFar: '#9a93b2', peakNear: '#8a8098', peakCap: '#c9b6b8',
+  },
   desert: {
     sunDir: [-0.55, 0.52, 0.5], sunPower: 3.5,
     sun: '#ffe3b8', skyTop: '#3f7fb8', skyMid: '#a9cbd6', horizon: '#ffe0b0', fog: '#e9c7a2',

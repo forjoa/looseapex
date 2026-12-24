@@ -36,6 +36,16 @@ export interface StageConfig {
   arena?: ArenaConfig
   /** Present where there is no road, only a course between gates. Heights of what is in the way, metres. */
   wild?: WildConfig
+  /** Present where the left side of the road is water. */
+  sea?: SeaConfig
+}
+
+export interface SeaConfig {
+  /** Height of the water, metres. The start line is at 0. */
+  level: number
+  /** Where things stand, as shares of the road. */
+  lighthouse: number
+  houses: readonly number[]
 }
 
 export interface WildConfig {

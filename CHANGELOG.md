@@ -2,6 +2,16 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v2.1.0 — the coast
+
+- **the coast**: the speed stage. 2.6 km of wide asphalt between green hills and the sea, in the last light of the day. a good run averages 120 km/h. nearly every corner is faster than it looks; the two at the cove are not
+- **the sea is real**: go in and it costs five seconds and a trip back to the gate. right-handers have a white wall on the water side, left-handers do not, so cutting them is up to you
+- water with swell and the sun's road across it, a lighthouse, sailing boats, white houses and umbrella pines
+- it has its own leaderboard, ghosts and challenge links
+- shorter names on the stage buttons, so five of them fit on a phone, and they no longer touch the pedals on one held sideways
+
+everything else drives exactly as before: times, ghosts, links and boards stay valid.
+
 ## v2.0.0 — off the road
 
 - **the mesa**: a new place to drive, the first without a road. a desert course 20 metres wide from a dry riverbed to a flat summit: waves of sand, ledges of rock, two switchbacks, a crest to fly over and a 30 percent wall before the finish. only the gates tell you where to go
