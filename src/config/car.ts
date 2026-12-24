@@ -74,10 +74,12 @@ export const crossover = {
       [45, 0.09],
     ],
     /** How fast the steering follows a digital key, full-lock units per second. */
-    rateIn: 4.6,
-    rateOut: 7.5,
+    rateIn: 4,
+    rateOut: 10,
     /** Steering gets this much slower at 45 m/s. */
     rateSpeedLoss: 0.45,
+    /** Key response curve: above 1, a tap is a nudge and a hold is still full lock. */
+    keyCurve: 1.8,
   },
 
   /**
@@ -94,6 +96,16 @@ export const crossover = {
     turnMaxAccel: 5.5,
     /** Never ask for more cornering than this share of the available grip. */
     turnGripShare: 1.0,
+
+    /**
+     * Understeer scrub: asking for more turn than the tyres have sheds speed (share of grip)
+     * and eases the engine, so holding the key eventually brings the car round.
+     */
+    /** Starts at this multiple of the grip-limited turn rate, and only above this speed (m/s). */
+    scrubFrom: 1.0,
+    scrubSpeed: 11,
+    scrub: 0.25,
+    scrubEngineCut: 0.3,
 
     /** Stability: pull the nose back to the direction of travel once slip passes the free angle (rad). */
     slipFree: 0.07,

@@ -1,0 +1,84 @@
+// The Pass. The whole route as a co-driver would read it: straights and corners in order.
+// Angles: positive turns left. Grade in percent. Lengths and radii in metres.
+import type { SurfaceId } from './surfaces.ts'
+
+export interface Section {
+  surface: Extract<SurfaceId, 'asphalt' | 'dirt' | 'snow'>
+  width: number
+  pieces: Piece[]
+}
+export type Piece = {
+  grade: number
+  width?: number
+  /** A checkpoint gate stands at the start of this piece. */
+  gate?: boolean
+} & ({ straight: number } | { turn: number; radius: number })
+
+const straight = (length: number, grade: number, extra: Partial<Piece> = {}) => ({ straight: length, grade, ...extra }) as Piece
+const turn = (deg: number, radius: number, grade: number, extra: Partial<Piece> = {}) =>
+  ({ turn: deg, radius, grade, ...extra }) as Piece
+
+export const thePass = {
+  name: 'the pass',
+  /** Bump when the route changes: saved ghosts from another layout are discarded. */
+  version: 1,
+  seed: 7,
+  /** Start line and finish line, metres from the beginning and end of the road. */
+  startAt: 40,
+  finishBeforeEnd: 70,
+  sections: [
+    {
+      surface: 'asphalt',
+      width: 10.5,
+      pieces: [
+        straight(130, 1),
+        turn(-50, 95, 2),
+        straight(50, 4),
+        turn(75, 62, 4, { gate: true }),
+        straight(105, 5),
+        turn(-168, 21, 5, { width: 13, gate: true }),
+        straight(90, 7),
+        turn(165, 20, 6, { width: 13, gate: true }),
+        straight(60, 7),
+        turn(-35, 70, 7),
+      ],
+    },
+    {
+      surface: 'dirt',
+      width: 9.5,
+      pieces: [
+        straight(50, 7, { gate: true }),
+        turn(-60, 42, 7),
+        turn(75, 40, 8),
+        straight(55, 10),
+        turn(-50, 48, 9, { gate: true }),
+        straight(50, 11),
+        // The jump: a short kicker, then the road falls away to a downhill landing.
+        straight(12, 16, { width: 11 }),
+        straight(6, -4, { width: 11 }),
+        straight(46, -10, { width: 11 }),
+        straight(40, 2),
+        turn(100, 30, 5, { width: 11.5, gate: true }),
+        straight(45, 9),
+      ],
+    },
+    {
+      surface: 'snow',
+      width: 11,
+      pieces: [
+        turn(-45, 65, 8, { gate: true }),
+        straight(55, 9),
+        turn(60, 48, 6),
+        straight(40, 1),
+        turn(-80, 45, -4, { gate: true }),
+        straight(65, -8),
+        turn(150, 25, -6, { width: 14, gate: true }),
+        straight(65, -8),
+        turn(-55, 65, -5),
+        straight(180, -2),
+      ],
+    },
+  ] satisfies Section[],
+} as const
+
+export type StageConfig = typeof thePass

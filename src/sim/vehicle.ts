@@ -139,7 +139,8 @@ export class Vehicle {
     const speed = Math.abs(vf)
 
     this.smoothSteering(controls, dt)
-    const steerAngle = this.steer * table(cfg.steering.lock, speed)
+    const steer = controls.digital ? Math.sign(this.steer) * Math.abs(this.steer) ** cfg.steering.keyCurve : this.steer
+    const steerAngle = steer * table(cfg.steering.lock, speed)
 
     // Brake pedal doubles as reverse once stopped; throttle brakes a reversing car.
     let throttle = controls.throttle
@@ -166,7 +167,7 @@ export class Vehicle {
     arcade.update(
       a,
       {
-        steer: this.steer,
+        steer,
         throttle,
         brake,
         handbrake: controls.handbrake,
@@ -184,7 +185,7 @@ export class Vehicle {
     )
     const drift = arcade.drift
     const wheelAngle = clamp(steerAngle + arcade.counterSteer, -0.62, 0.62)
-    const engineForce = this.engine(throttle, reverse, dt) * lerp(1, a.drift.throttleBoost, drift)
+    const engineForce = this.engine(throttle, reverse, dt) * lerp(1, a.drift.throttleBoost, drift) * (1 - arcade.scrub * a.scrubEngineCut)
 
     for (let i = 0; i < 4; i++) {
       const w = wheels[i]
@@ -252,6 +253,11 @@ export class Vehicle {
     if (brake > 0 && this.grounded > 0 && speed > 0.5) {
       const dv = Math.min(brake * a.brakeAssist * grip * G * (this.grounded / 4) * dt, speed)
       const k = (-dv * this.cfg.body.mass) / speed
+      body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
+    }
+
+    if (arcade.scrub > 0 && speed > 2) {
+      const k = (-arcade.scrub * a.scrub * grip * G * (this.grounded / 4) * dt * this.cfg.body.mass) / speed
       body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
     }
 

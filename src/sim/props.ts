@@ -1,0 +1,142 @@
+import type RAPIER from '@dimforge/rapier3d-compat'
+import { game } from '../config/game.ts'
+import type { StageConfig } from '../config/stage.ts'
+import { GROUP_CAR, GROUP_PROP, groups, type Rapier } from './ground.ts'
+import type { Terrain } from './terrain.ts'
+import { CELL } from './terrain.ts'
+import { rng, smoothstep } from './util.ts'
+
+export interface Prop {
+  x: number
+  y: number
+  z: number
+  yaw: number
+  scale: number
+  /** Per-prop random for tint and shape, 0..1. */
+  tone: number
+}
+export interface Tree extends Prop { frost: number }
+export interface Rail extends Prop { pitch: number; length: number }
+export interface Chevron extends Prop { left: boolean }
+export interface GateProp { x: number; y: number; z: number; yaw: number; half: number; kind: 'start' | 'check' | 'finish'; leftY: number; rightY: number }
+
+export interface Props {
+  trees: Tree[]
+  rocks: (Prop & { snowy: boolean })[]
+  rails: Rail[]
+  chevrons: Chevron[]
+  poles: Prop[]
+  huts: Prop[]
+  gates: GateProp[]
+}
+
+/** Decide where everything stands. Deterministic: same seed, same mountain. */
+export function placeProps(t: Terrain, stage: StageConfig): Props {
+  const r = rng(stage.seed * 7919)
+  const { road } = t
+  const props: Props = { trees: [], rocks: [], rails: [], chevrons: [], poles: [], huts: [], gates: [] }
+
+  // Gates first: nothing may stand in them.
+  road.gates.forEach((g, i) => {
+    const p = t.poseAt(g)
+    const half = road.half[g] + game.gateMargin
+    const lx = p.x + Math.cos(p.yaw) * half
+    const lz = p.z - Math.sin(p.yaw) * half
+    const rx = p.x - Math.cos(p.yaw) * half
+    const rz = p.z + Math.sin(p.yaw) * half
+    props.gates.push({
+      ...p, half,
+      kind: i === 0 ? 'start' : i === road.gates.length - 1 ? 'finish' : 'check',
+      leftY: t.heightAt(lx, lz), rightY: t.heightAt(rx, rz),
+    })
+  })
+
+  // Beside-the-road point: side +1 is left.
+  const beside = (i: number, side: number, out: number) => {
+    const d = side * (road.half[i] + out)
+    const x = road.x[i] + Math.cos(road.yaw[i]) * d
+    const z = road.z[i] - Math.sin(road.yaw[i]) * d
+    return { x, z, y: t.heightAt(x, z) }
+  }
+
+  // Rails on the outside of tight corners, chevrons behind them as the braking reference.
+  for (let i = 6; i < road.count - 8; i += 2) {
+    const k = road.curvature[i]
+    const outside = -Math.sign(k)
+    if (Math.abs(k) > 1 / 52) {
+      const a = beside(i, outside, 1.5)
+      const b = beside(i + 2, outside, 1.5)
+      const dx = b.x - a.x
+      const dz = b.z - a.z
+      const length = Math.hypot(dx, dz)
+      props.rails.push({
+        x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2,
+        yaw: Math.atan2(dx, dz), pitch: -Math.atan2(b.y - a.y, length), length, scale: 1, tone: r(),
+      })
+    }
+    if (Math.abs(k) > 1 / 70 && i % 8 === 6) {
+      const p = beside(i, outside, 2.6)
+      props.chevrons.push({ ...p, yaw: road.yaw[i], scale: 1, tone: r(), left: k > 0 })
+    }
+  }
+  // Marker poles along both edges: they give speed something to be measured against.
+  for (let i = 4; i < road.count - 4; i += road.surface[i] === 'snow' ? 8 : 12)
+    for (const side of [1, -1]) props.poles.push({ ...beside(i, side, 0.9), yaw: road.yaw[i], scale: road.surface[i] === 'snow' ? 1.7 : 1, tone: r() })
+
+  const clearOfGates = (x: number, z: number) => props.gates.every((g) => (g.x - x) ** 2 + (g.z - z) ** 2 > (g.half + 4) ** 2)
+  const slope = (x: number, z: number) => Math.hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
+
+  // A handful of shepherd huts by the lower road.
+  for (const [i, side, out] of [[34, 1, 13], [88, -1, 15], [132, 1, 14], [318, -1, 14], [690, 1, 16]] as const) {
+    const p = beside(i, side, out)
+    props.huts.push({ ...p, y: p.y - 0.4, yaw: road.yaw[i] + side * 0.25, scale: 1, tone: r() })
+  }
+  const clearOfHuts = (x: number, z: number) => props.huts.every((h) => (h.x - x) ** 2 + (h.z - z) ** 2 > 81)
+
+  const width = t.nx * CELL
+  const depth = t.nz * CELL
+  for (let n = 0; n < 9000; n++) {
+    const x = t.x0 + r() * width
+    const z = t.z0 + r() * depth
+    const [a, b, tone] = [r(), r(), r()]
+    if (!clearOfGates(x, z) || !clearOfHuts(x, z)) continue
+    const edge = t.sample(t.edge, x, z)
+    const snow = t.sample(t.snow, x, z)
+    const forest = t.noise.fbm(x / 60 + 40, z / 60 + 11, 2)
+    // Keep run-off space, more of it on the outside of corners where people arrive too fast.
+    const hit = t.locate(x, z)
+    let room = 7
+    if (hit) {
+      const k = t.at(road.curvature, hit.index)
+      if (Math.abs(k) > 1 / 90 && Math.sign(hit.lateral) !== Math.sign(k)) room = 12
+    }
+    if (edge < room) continue
+    const steep = slope(x, z)
+    const y = t.heightAt(x, z)
+    if (a < 0.13 && steep < 1.2) {
+      const scale = 0.5 + b * b * 2.4
+      props.rocks.push({ x, y: y - scale * 0.25, z, yaw: tone * 6.28, scale, tone, snowy: snow > 0.55 })
+    } else if (steep < 0.85 && forest + smoothstep(26, 8, edge) * 0.16 - snow * 0.22 > a * 0.75 - 0.22) {
+      props.trees.push({ x, y: y - 0.25, z, yaw: b * 6.28, scale: 0.75 + tone * 0.75, tone: b, frost: snow })
+    }
+  }
+  return props
+}
+
+/** Simple shapes only, and only where a car can plausibly get to. */
+export function addPropColliders(rapier: Rapier, world: RAPIER.World, t: Terrain, props: Props) {
+  const g = groups(GROUP_PROP, GROUP_CAR)
+  const add = (d: RAPIER.ColliderDesc) => world.createCollider(d.setCollisionGroups(g))
+  const reachable = (p: Prop) => t.sample(t.edge, p.x, p.z) < 25.5
+  for (const p of props.trees)
+    if (reachable(p)) add(rapier.ColliderDesc.cylinder(2, 0.28 * p.scale).setTranslation(p.x, p.y + 1.8, p.z).setFriction(0.1))
+  for (const p of props.rocks)
+    if (reachable(p)) add(rapier.ColliderDesc.ball(p.scale * 0.8).setTranslation(p.x, p.y + p.scale * 0.1, p.z).setFriction(0.2))
+  for (const p of props.huts)
+    add(rapier.ColliderDesc.cuboid(2.6, 2, 3.6).setTranslation(p.x, p.y + 1.6, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.1))
+  // Rails are slippery on purpose: leaning on one costs speed, it does not grab the car.
+  for (const p of props.rails)
+    add(rapier.ColliderDesc.cuboid(0.12, 0.6, p.length / 2 + 0.15).setTranslation(p.x, p.y + 0.5, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.02).setRestitution(0.05))
+}
+
+const yawQuat = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })

@@ -41,6 +41,8 @@ export class Arcade {
   /** Brake force for the outer front wheel, N, and which wheel (0 FL, 1 FR). */
   outerBrake = 0
   outerWheel = 0
+  /** 0..1 how far the steering asks beyond the grip available. */
+  scrub = 0
   /** Slip angle: positive when the car travels to its left. */
   slip = 0
 
@@ -64,12 +66,15 @@ export class Arcade {
     this.counterSteer = this.slip * lerp(cfg.counterSteer, cfg.counterSteerDrift, this.drift)
 
     this.outerBrake = 0
+    this.scrub = 0
     let accel = 0
     if (s.contact > 0) {
       // Yaw the steering geometry asks for, limited by what the tyres could hold.
       const v = s.forwardSpeed
       const limit = (s.grip * 9.81 * cfg.turnGripShare) / Math.max(Math.abs(v), 3)
-      const wanted = clamp((v * Math.tan(s.wheelAngle)) / s.wheelbase, -limit, limit)
+      const asked = (v * Math.tan(s.wheelAngle)) / s.wheelbase
+      const wanted = clamp(asked, -limit, limit)
+      if (v > 0) this.scrub = clamp(Math.abs(asked) / limit - cfg.scrubFrom, 0, 1) * clamp((v - cfg.scrubSpeed) / 4, 0, 1) * (1 - this.drift)
 
       let grip = clamp((wanted - s.yawRate) * cfg.turnGain, -cfg.turnMaxAccel, cfg.turnMaxAccel)
       const over = Math.abs(this.slip) - cfg.slipFree

@@ -1,0 +1,255 @@
+import type RAPIER from '@dimforge/rapier3d-compat'
+import type { StageConfig } from '../config/stage.ts'
+import type { SurfaceId } from '../config/surfaces.ts'
+import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
+import { makeNoise } from './noise.ts'
+import { buildRoad, ROAD_STEP, type Road } from './road.ts'
+import { clamp, lerp, smoothstep } from './util.ts'
+
+/** Grid spacing of the collider, metres. Fine enough that the road feels smooth. */
+export const CELL = 2
+const MARGIN = 150
+/** How far from the road exact road data is kept, metres. */
+const REACH = 26
+/** Flat verge outside the road edge before the hillside begins. */
+const VERGE = 3
+
+export interface RoadHit {
+  /** Fractional sample index along the road. */
+  index: number
+  /** Signed distance from the centreline, positive to the left. */
+  lateral: number
+}
+
+/**
+ * Procedural mountain grown around the road: near the road the ground takes the road's
+ * height, further out it follows a distance-weighted blend of the whole route (which makes
+ * the hillside between switchbacks), and beyond that ridges rise until they are too steep
+ * to drive. No invisible walls: the mountains are the boundary.
+ */
+export class Terrain implements Ground {
+  readonly road: Road
+  readonly nx: number
+  readonly nz: number
+  readonly x0: number
+  readonly z0: number
+  /** Column-major by x, as rapier wants it: heights[ix * (nz + 1) + iz]. */
+  readonly heights: Float32Array
+  /** 0 summer .. 1 snow cover, same layout. */
+  readonly snow: Float32Array
+  /** Distance to the road edge, metres (capped at REACH), same layout. */
+  readonly edge: Float32Array
+  /** Nearest road sample, or -1 beyond REACH. */
+  private near: Int16Array
+  readonly start: Pose
+  readonly noise: ReturnType<typeof makeNoise>
+
+  constructor(stage: StageConfig) {
+    const road = (this.road = buildRoad(stage))
+    this.noise = makeNoise(stage.seed)
+    let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (let i = 0; i < road.count; i++) {
+      xa = Math.min(xa, road.x[i])
+      xb = Math.max(xb, road.x[i])
+      za = Math.min(za, road.z[i])
+      zb = Math.max(zb, road.z[i])
+    }
+    this.x0 = Math.floor((xa - MARGIN) / CELL) * CELL
+    this.z0 = Math.floor((za - MARGIN) / CELL) * CELL
+    // Multiples of 32 cells so the visual mesh can cut it into equal chunks.
+    this.nx = Math.ceil((xb + MARGIN - this.x0) / CELL / 32) * 32
+    this.nz = Math.ceil((zb + MARGIN - this.z0) / CELL / 32) * 32
+    const n = (this.nx + 1) * (this.nz + 1)
+    this.heights = new Float32Array(n)
+    this.snow = new Float32Array(n)
+    this.edge = new Float32Array(n).fill(REACH)
+    this.near = new Int16Array(n).fill(-1)
+
+    this.stampRoad()
+    this.shape()
+    this.start = this.poseAt(road.gates[0] - 3)
+  }
+
+  private stampRoad() {
+    const { road, nx, nz } = this
+    const best = new Float32Array((nx + 1) * (nz + 1)).fill(REACH * REACH)
+    const r = Math.ceil(REACH / CELL)
+    for (let i = 0; i < road.count; i++) {
+      const cx = Math.round((road.x[i] - this.x0) / CELL)
+      const cz = Math.round((road.z[i] - this.z0) / CELL)
+      for (let ix = cx - r; ix <= cx + r; ix++)
+        for (let iz = cz - r; iz <= cz + r; iz++) {
+          const dx = this.x0 + ix * CELL - road.x[i]
+          const dz = this.z0 + iz * CELL - road.z[i]
+          const d = dx * dx + dz * dz
+          const k = ix * (nz + 1) + iz
+          if (d < best[k]) {
+            best[k] = d
+            this.near[k] = i
+          }
+        }
+    }
+  }
+
+  private shape() {
+    const { road, nx, nz, noise } = this
+    // Coarse pass: inverse-distance blend of road height and snow line.
+    const step = 4
+    const cw = nx / step + 1
+    const ch = nz / step + 1
+    const base = new Float32Array(cw * ch)
+    const cold = new Float32Array(cw * ch)
+    const far = new Float32Array(cw * ch)
+    for (let cx = 0; cx < cw; cx++)
+      for (let cz = 0; cz < ch; cz++) {
+        const x = this.x0 + cx * step * CELL
+        const z = this.z0 + cz * step * CELL
+        let sw = 0
+        let sh = 0
+        let ss = 0
+        let min = Infinity
+        for (let i = 0; i < road.count; i += 4) {
+          const dx = x - road.x[i]
+          const dz = z - road.z[i]
+          const d = dx * dx + dz * dz
+          if (d < min) min = d
+          const w = 1 / ((d + 30) * (d + 30))
+          sw += w
+          sh += w * road.y[i]
+          if (road.surface[i] === 'snow') ss += w
+        }
+        const k = cx * ch + cz
+        base[k] = sh / sw
+        cold[k] = ss / sw
+        far[k] = Math.sqrt(min)
+      }
+    const coarse = (a: Float32Array, ix: number, iz: number) => {
+      const fx = ix / step
+      const fz = iz / step
+      const x = Math.min(Math.floor(fx), cw - 2)
+      const z = Math.min(Math.floor(fz), ch - 2)
+      const k = x * ch + z
+      return lerp(lerp(a[k], a[k + 1], fz - z), lerp(a[k + ch], a[k + ch + 1], fz - z), fx - x)
+    }
+
+    for (let ix = 0; ix <= nx; ix++)
+      for (let iz = 0; iz <= nz; iz++) {
+        const k = ix * (nz + 1) + iz
+        const x = this.x0 + ix * CELL
+        const z = this.z0 + iz * CELL
+        const d = coarse(far, ix, iz)
+        const ridge = noise.fbm(x / 95 + 3, z / 95, 3)
+        // Rolling and drivable close to the road, real mountainside further out.
+        let h = coarse(base, ix, iz)
+        h += noise.noise(x / 17, z / 17) * 1.5 * smoothstep(9, 30, d)
+        h += (ridge * 34 + 6) * smoothstep(28, 120, d)
+        h += (24 + ridge * 40) * smoothstep(85, 190, d)
+
+        const i = this.near[k]
+        if (i >= 0) {
+          const hit = this.project(x, z, i)
+          const e = Math.abs(hit.lateral) - this.at(road.half, hit.index)
+          this.edge[k] = Math.min(e, REACH)
+          const lateral = clamp(hit.lateral, -11, 11)
+          const flat = this.at(road.y, hit.index) - lateral * this.at(road.bank, hit.index)
+          h = lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
+        }
+        this.heights[k] = h
+        this.snow[k] = clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
+      }
+  }
+
+  /** Linear read of a per-sample road array at a fractional index. */
+  at(a: Float32Array, index: number): number {
+    const i = clamp(Math.floor(index), 0, this.road.count - 2)
+    return a[i] + (a[i + 1] - a[i]) * (index - i)
+  }
+
+  /** Exact position relative to the centreline, starting from a nearby sample. */
+  private project(x: number, z: number, i: number): RoadHit {
+    const { road } = this
+    let best = Infinity
+    let index = i
+    let lateral = 0
+    for (let s = Math.max(0, i - 2); s <= Math.min(road.count - 2, i + 1); s++) {
+      const ax = road.x[s]
+      const az = road.z[s]
+      const ex = road.x[s + 1] - ax
+      const ez = road.z[s + 1] - az
+      const t = clamp(((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez), 0, 1)
+      const dx = x - ax - ex * t
+      const dz = z - az - ez * t
+      const d = dx * dx + dz * dz
+      if (d < best) {
+        best = d
+        index = s + t
+        // Left of travel is +X when heading +Z.
+        lateral = Math.sign(dx * ez - dz * ex) * Math.sqrt(d)
+      }
+    }
+    return { index, lateral }
+  }
+
+  /** Where a point sits relative to the road, or null when it is far from it. */
+  locate(x: number, z: number): RoadHit | null {
+    const ix = Math.round((x - this.x0) / CELL)
+    const iz = Math.round((z - this.z0) / CELL)
+    if (ix < 0 || iz < 0 || ix > this.nx || iz > this.nz) return null
+    const i = this.near[ix * (this.nz + 1) + iz]
+    return i < 0 ? null : this.project(x, z, i)
+  }
+
+  surfaceAt(x: number, z: number): SurfaceId {
+    const hit = this.locate(x, z)
+    if (hit) {
+      const e = Math.abs(hit.lateral) - this.at(this.road.half, hit.index)
+      const s = this.road.surface[Math.round(hit.index)]
+      if (e < 0) return s
+      if (e < 1.6) return s === 'snow' ? 'deepSnow' : 'gravel'
+    }
+    return this.sample(this.snow, x, z) > 0.5 ? 'deepSnow' : 'grass'
+  }
+
+  heightAt(x: number, z: number): number {
+    return this.sample(this.heights, x, z)
+  }
+
+  /** Reads a grid the way the collider is triangulated, so visuals sit exactly on physics. */
+  sample(a: Float32Array, x: number, z: number): number {
+    const fx = clamp((x - this.x0) / CELL, 0, this.nx - 1e-3)
+    const fz = clamp((z - this.z0) / CELL, 0, this.nz - 1e-3)
+    const ix = Math.floor(fx)
+    const iz = Math.floor(fz)
+    const u = fx - ix
+    const v = fz - iz
+    const k = ix * (this.nz + 1) + iz
+    const h10 = a[k + this.nz + 1]
+    const h01 = a[k + 1]
+    if (u + v < 1) {
+      const h00 = a[k]
+      return h00 + (h10 - h00) * u + (h01 - h00) * v
+    }
+    const h11 = a[k + this.nz + 2]
+    return h11 + (h01 - h11) * (1 - u) + (h10 - h11) * (1 - v)
+  }
+
+  poseAt(index: number): Pose {
+    const { road } = this
+    const i = clamp(Math.round(index), 0, road.count - 1)
+    return { x: road.x[i], y: road.y[i], z: road.z[i], yaw: road.yaw[i] }
+  }
+
+  /** Metres along the road for a sample index. */
+  metres = (index: number) => index * ROAD_STEP
+
+  addColliders(rapier: Rapier, world: RAPIER.World) {
+    const sx = this.nx * CELL
+    const sz = this.nz * CELL
+    world.createCollider(
+      rapier.ColliderDesc.heightfield(this.nz, this.nx, this.heights, { x: sx, y: 1, z: sz }, rapier.HeightFieldFlags.FIX_INTERNAL_EDGES)
+        .setTranslation(this.x0 + sx / 2, 0, this.z0 + sz / 2)
+        .setFriction(0.5)
+        .setCollisionGroups(groups(GROUP_GROUND, 0xffff)),
+    )
+  }
+}

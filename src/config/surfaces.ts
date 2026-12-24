@@ -23,7 +23,7 @@ export const surfaces: Record<SurfaceId, Surface> = {
   dirt: { name: 'dirt', grip: 0.86, lateralStiffness: 0.24, rolling: 0.03, driftAngle: 1.0, roughness: 0.014 },
   snow: { name: 'snow', grip: 0.6, lateralStiffness: 0.13, rolling: 0.035, driftAngle: 1.18, roughness: 0.005 },
   // Off the road.
-  gravel: { name: 'gravel', grip: 0.78, lateralStiffness: 0.2, rolling: 0.06, driftAngle: 1.0, roughness: 0.02 },
-  grass: { name: 'grass', grip: 0.72, lateralStiffness: 0.2, rolling: 0.075, driftAngle: 1.0, roughness: 0.03 },
-  deepSnow: { name: 'deep snow', grip: 0.52, lateralStiffness: 0.12, rolling: 0.11, driftAngle: 1.1, roughness: 0.015 },
+  gravel: { name: 'gravel', grip: 0.82, lateralStiffness: 0.2, rolling: 0.06, driftAngle: 1.0, roughness: 0.02 },
+  grass: { name: 'grass', grip: 0.78, lateralStiffness: 0.2, rolling: 0.075, driftAngle: 1.0, roughness: 0.03 },
+  deepSnow: { name: 'deep snow', grip: 0.56, lateralStiffness: 0.12, rolling: 0.11, driftAngle: 1.1, roughness: 0.015 },
 }
