@@ -173,6 +173,12 @@ async function home([width, height]) {
   const touchy = width < 1000
   const { browser, page, problems } = await launch({ url, width, height, ...(touchy && { hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) })
   await ready(page)
+  await page.evaluate(() => {
+    localStorage.setItem('looseapex:feats', '[0,1,2]')
+    localStorage.setItem('looseapex:rush', '{"2026-12-01":5000,"2026-12-02":7000,"2026-12-03":100}')
+  })
+  await page.reload()
+  await ready(page)
   await page.click('[data-place=coast]')
   await page.click('[data-sky=rain]')
   await page.click('[data-turn="1"]')
@@ -185,6 +191,19 @@ async function home([width, height]) {
     return out
   })
   check(`menu ${width}x${height}: everything fits`, !bad.length, bad.join('; '))
+  // The colours: all in sight, the locked ones locked, and a new one on the car at once.
+  await page.click('[data-paints]')
+  const coats = await page.evaluate(() => {
+    const p = document.querySelector('.paints').getBoundingClientRect()
+    const b = [...document.querySelectorAll('.coats button')]
+    return { fits: p.top >= 0 && p.bottom <= innerHeight && p.left >= 0 && p.right <= innerWidth, open: b.filter((x) => !x.disabled).map((x) => x.dataset.paint).join() }
+  })
+  await page.screenshot({ path: `${out}/paints-${width}x${height}.png` })
+  check(`menu ${width}x${height}: paints fit, and only the earned ones open`, coats.fits && coats.open === 'factory,midnight,cherry', JSON.stringify(coats))
+  await page.click('[data-paint=cherry]')
+  await page.click('.paints .main')
+  await page.waitForTimeout(150)
+  await page.screenshot({ path: `${out}/home-${width}x${height}.png` })
   await page.click('.play')
   await page.waitForFunction(() => window.looseapex?.race.phase === 'countdown', null, { timeout: 20000 })
   const now = await page.evaluate(() => `${location.search} ${looseapex.race.vehicle.cfg.id}`)

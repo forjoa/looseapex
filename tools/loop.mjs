@@ -76,8 +76,8 @@ await ready(a.page)
 check('a bare link returns to the bowl with its best', (await a.page.evaluate(() => looseapex.race.best?.score)) === points)
 // One run on each of the other stages, to be driven again by another engine.
 const others = []
-for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer'], ['pass', 'coupe'], ['pass&weather=rain', 'hatch'], ['mesa', 'bike'], ['highway', 'coupe']]) {
-  await a.page.goto(`${url}?stage=${stage}&car=${car}`)
+for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'boxer'], ['pass', 'coupe'], ['pass&weather=rain', 'hatch'], ['mesa', 'bike'], ['highway', 'coupe'], ['rush', 'boxer']]) {
+  await a.page.goto(stage === 'rush' ? `${url}?rush=today&car=${car}` : `${url}?stage=${stage}&car=${car}`)
   await ready(a.page)
   await a.page.addScriptTag({ content: bot })
   const run = await a.page.evaluate(() => {
@@ -91,7 +91,7 @@ for (const [stage, car] of [['mesa', 'truck'], ['coast', 'hatch'], ['forest', 'b
   await a.page.click('[data-act=share]')
   await a.page.waitForFunction(() => document.querySelector('[data-el=share]').textContent === 'Link copied')
   const address = (await a.page.evaluate(() => navigator.clipboard.readText())).match(/https?:\S+/)[0]
-  check(`the ${stage} in the ${car}`, run.ticks > 0 && address.includes(`stage=${stage}`), `${(run.ticks / 60).toFixed(2)} s`)
+  check(`the ${stage} in the ${car}`, run.ticks > 0 && address.includes(stage === 'rush' ? `rush=${day}` : `stage=${stage}`), `${(run.ticks / 60).toFixed(2)} s`)
   others.push({ stage, run, address })
 }
 await a.page.close()
