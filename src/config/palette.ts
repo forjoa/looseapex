@@ -1,0 +1,30 @@
+// Pyrenean golden hour. Every asset picks from here.
+export const palette = {
+  sun: '#ffd9a0',
+  skyTop: '#5b7fb0',
+  skyMid: '#e9b795',
+  horizon: '#ffd2a1',
+  fog: '#eec3a0',
+  hemiSky: '#c9cfe8',
+  hemiGround: '#7a6a5c',
+
+  paint: '#e4471f',
+  paintDark: '#b5330f',
+  roof: '#f4ead8',
+  cladding: '#2a2831',
+  glass: '#22303f',
+  metal: '#b9b4ab',
+  tyre: '#1f1d23',
+  rim: '#ece4d4',
+
+  asphalt: '#5d5a63',
+  asphaltLine: '#efe6d2',
+  dirt: '#a8744a',
+  snowRoad: '#dfe4ee',
+  gravel: '#8f7c68',
+  grass: '#7f8b45',
+  grassDry: '#b39a4e',
+  rock: '#857a78',
+  rockDark: '#5f5760',
+  snow: '#f3f3f6',
+} as const

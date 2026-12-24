@@ -1,31 +1,77 @@
-import * as THREE from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
+import * as THREE from 'three'
+import { crossover } from './config/car.ts'
+import { palette } from './config/palette.ts'
+import { Keyboard } from './input/keyboard.ts'
+import { CarView } from './render/car-view.ts'
+import { ChaseCamera } from './render/chase-camera.ts'
+import { flatGround } from './sim/ground.ts'
+import { Simulation, STEP } from './sim/simulation.ts'
 
-// Step 1: prove the toolchain. A rapier body falls, three draws it.
 await RAPIER.init()
-const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
-world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.1, 20))
-const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(0, 5, 0))
-world.createCollider(RAPIER.ColliderDesc.cuboid(0.5, 0.5, 0.5).setRestitution(0.6), body)
+const sim = new Simulation(RAPIER, flatGround, crossover)
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view')!
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.shadowMap.enabled = true
 const scene = new THREE.Scene()
-scene.background = new THREE.Color('#f0b98a')
-scene.add(new THREE.HemisphereLight('#ffe0c0', '#5a5070', 3))
-const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 200)
-camera.position.set(4, 4, 8)
-camera.lookAt(0, 1, 0)
-const box = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshLambertMaterial({ color: '#ff5a2c' }))
-const floor = new THREE.Mesh(new THREE.BoxGeometry(40, 0.2, 40), new THREE.MeshLambertMaterial({ color: '#7d8a58' }))
-scene.add(box, floor)
+scene.background = new THREE.Color(palette.fog)
+scene.fog = new THREE.Fog(palette.fog, 60, 420)
+scene.add(new THREE.HemisphereLight(palette.hemiSky, palette.hemiGround, 1.6))
+const sun = new THREE.DirectionalLight(palette.sun, 3)
+sun.castShadow = true
+scene.add(sun, sun.target)
+for (const [x, w, c] of [[0, 120, palette.asphalt], [1030, 1940, palette.dirt], [-1030, 1940, palette.snowRoad]] as const) {
+  const strip = new THREE.Mesh(new THREE.PlaneGeometry(w, 4000), new THREE.MeshLambertMaterial({ color: c }))
+  strip.rotation.x = -Math.PI / 2
+  strip.position.x = x
+  strip.receiveShadow = true
+  scene.add(strip)
+}
+const grid = new THREE.GridHelper(4000, 400, '#ffffff', '#ffffff')
+grid.position.y = 0.02
+grid.material.opacity = 0.18
+grid.material.transparent = true
+scene.add(grid)
 
-renderer.setAnimationLoop(() => {
-  renderer.setSize(innerWidth, innerHeight, false)
-  camera.aspect = innerWidth / innerHeight
-  camera.updateProjectionMatrix()
-  world.step()
-  box.position.copy(body.translation())
-  box.quaternion.copy(body.rotation())
-  renderer.render(scene, camera)
+const car = new CarView(crossover)
+scene.add(car.model.root)
+car.snap(sim.vehicle)
+const chase = new ChaseCamera()
+chase.snap(car.model.root.position, 0)
+const keyboard = new Keyboard((code) => {
+  if (code !== 'KeyR') return
+  sim.place(flatGround.start)
+  car.snap(sim.vehicle)
 })
+
+const resize = () => {
+  renderer.setSize(innerWidth, innerHeight, false)
+  chase.camera.aspect = innerWidth / innerHeight
+  chase.camera.updateProjectionMatrix()
+}
+addEventListener('resize', resize)
+resize()
+
+let last = performance.now()
+let acc = 0
+renderer.setAnimationLoop(() => {
+  const now = performance.now()
+  // Past ~12 fps the game slows down rather than changing how the car behaves.
+  const dt = Math.min((now - last) / 1000, 5 * STEP)
+  last = now
+  acc += dt
+  while (acc >= STEP) {
+    sim.step(keyboard.read())
+    car.capture(sim.vehicle)
+    acc -= STEP
+  }
+  car.update(acc / STEP, sim.vehicle.braking)
+  const { position, quaternion } = car.model.root
+  chase.update(dt, position, quaternion, sim.vehicle, 0)
+  sun.position.copy(position).add(new THREE.Vector3(30, 22, 18))
+  sun.target.position.copy(position)
+  renderer.render(scene, chase.camera)
+})
+if (import.meta.env.DEV) Object.assign(window, { sim, chase, car })

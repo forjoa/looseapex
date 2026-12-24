@@ -1,0 +1,27 @@
+// Surfaces are multipliers on the car, never replacements for it.
+// Each wheel reads the surface under its own contact point.
+
+export interface Surface {
+  name: string
+  /** Friction limit (mu) of the tyre on this surface. */
+  grip: number
+  /** How quickly side force builds with slip. Low = vague, sliding feel. */
+  lateralStiffness: number
+  /** Rolling resistance as a fraction of wheel load. */
+  rolling: number
+  /** Height of the high-frequency roughness, metres. */
+  roughness: number
+}
+
+export const SURFACE_IDS = ['asphalt', 'dirt', 'snow', 'gravel', 'grass', 'deepSnow'] as const
+export type SurfaceId = (typeof SURFACE_IDS)[number]
+
+export const surfaces: Record<SurfaceId, Surface> = {
+  asphalt: { name: 'asphalt', grip: 1.25, lateralStiffness: 0.75, rolling: 0.012, roughness: 0 },
+  dirt: { name: 'dirt', grip: 0.86, lateralStiffness: 0.24, rolling: 0.03, roughness: 0.014 },
+  snow: { name: 'snow', grip: 0.6, lateralStiffness: 0.13, rolling: 0.035, roughness: 0.005 },
+  // Off the road.
+  gravel: { name: 'gravel', grip: 0.78, lateralStiffness: 0.2, rolling: 0.06, roughness: 0.02 },
+  grass: { name: 'grass', grip: 0.72, lateralStiffness: 0.2, rolling: 0.075, roughness: 0.03 },
+  deepSnow: { name: 'deep snow', grip: 0.52, lateralStiffness: 0.12, rolling: 0.11, roughness: 0.015 },
+}
