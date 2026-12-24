@@ -33,7 +33,8 @@ body {
 .strip b:first-of-type { border-radius: 3px 0 0 3px; }
 .strip b.asphalt { background: #57525f; }
 .strip b.dirt { background: #b0703f; }
-.strip b.snow { background: #f4f6fb; border-radius: 0 3px 3px 0; }
+.strip b.snow { background: #f4f6fb; }
+.strip b:last-of-type { border-radius: 0 3px 3px 0; }
 .strip u { position: absolute; top: -2px; width: 2px; height: 10px; margin-left: -1px; background: var(--ink); opacity: 0.55; }
 .mark { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--paint); border: 2.5px solid var(--paper); }
 .mark.ghost { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; background: var(--ghost); border-width: 2px; }
@@ -67,6 +68,11 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 
 .intro { position: absolute; left: 0; right: 0; top: 40%; text-align: center; transition: opacity 0.25s; }
 .cta { font-size: clamp(24px, 4vw, 40px); font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
+.where { font-size: clamp(15px, 2.2vw, 19px); }
+.intro .other { margin-top: 16px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(35 31 43 / 0.6); font: 700 16px system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
+.intro .other:hover { background: rgb(35 31 43 / 0.82); }
+.intro .other kbd { font: inherit; opacity: 0.7; margin-left: 4px; }
+body:not([data-phase='waiting']) .intro .other { pointer-events: none; }
 .hints { position: absolute; left: var(--edge); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 7px; transition: opacity 0.6s; }
 .hints div { display: flex; gap: 10px; align-items: center; }
 .hints dt { min-width: 8.6em; padding: 3px 9px; border-radius: 7px; background: rgb(35 31 43 / 0.6); text-align: center; font-weight: 700; }
@@ -81,6 +87,11 @@ body.hints-off .hints { opacity: 0; }
 .panel .sub { margin-top: 4px; font-weight: 500; }
 .panel .main { width: 100%; margin-top: 22px; min-height: 50px; border: 0; border-radius: 13px; background: var(--paint); color: #1d0d05; font: 800 18px system-ui, sans-serif; cursor: pointer; }
 .panel .main:hover { background: #ff7546; }
+.panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.panel .row button { min-height: 46px; padding: 6px 8px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.16); font: 700 15px/1.15 system-ui, sans-serif; cursor: pointer; }
+.panel .row button:hover { background: rgb(255 246 230 / 0.28); }
+.panel .link { display: grid; gap: 6px; margin-top: 12px; font-weight: 500; text-align: left; }
+.panel .link input { width: 100%; padding: 10px; border: 0; border-radius: 9px; font: 500 14px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
 .panel kbd { font: inherit; opacity: 0.7; margin-left: 5px; }
 .settings { text-align: left; display: grid; gap: 4px; }
 .settings h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; margin-bottom: 6px; }
@@ -105,10 +116,13 @@ body[data-device='touch'] .speed { bottom: auto; right: var(--edge); top: calc(m
 body[data-device='touch'] .speed span { font-size: 36px; }
 body[data-device='touch'] .revs { display: none; }
 body[data-device='touch'] .hints { bottom: 34%; }
+/* People tap the middle to start: keep the middle free. */
+body[data-device='touch'] .intro .other { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); margin: 0; }
 @media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } }
 @media (orientation: portrait) and (max-width: 640px) {
   .strip { top: calc(max(10px, env(safe-area-inset-top)) + 62px); width: calc(100vw - 2 * var(--edge)); }
   .message { top: 21%; }
+  body[data-device='touch'] .intro .other { left: var(--edge); max-width: 38vw; transform: none; }
   body[data-device='touch'] .hints { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 88px); }
   body[data-device='touch'] .speed { top: calc(max(10px, env(safe-area-inset-top)) + 80px); }
 }

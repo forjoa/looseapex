@@ -95,7 +95,7 @@ function banner(text: string, bg: string, fg: string) {
   g.font = 'italic 900 70px system-ui, sans-serif'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillText(text, 512, 52)
+  g.fillText(text, 512, 52, 980)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 4
@@ -107,7 +107,7 @@ export class PropsMesh {
   private blocks: { mesh: THREE.InstancedMesh; x: number; z: number; range: number }[] = []
   private flags: THREE.MeshBasicMaterial[] = []
 
-  constructor(props: Props) {
+  constructor(props: Props, stageName: string) {
     const lambert = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
     const both = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide })
 
@@ -164,7 +164,7 @@ export class PropsMesh {
         const frame = new THREE.Mesh(posts, lambert)
         frame.castShadow = true
         const start = g.kind === 'start'
-        cloth.map = banner(start ? 'LOOSEAPEX   THE PASS' : 'FINISH   FINISH   FINISH', start ? P.paint : '#f4ead8', start ? '#fff3dc' : '#2a2831')
+        cloth.map = banner(start ? `LOOSEAPEX   ${stageName.toUpperCase()}` : 'FINISH   FINISH   FINISH', start ? P.paint : '#f4ead8', start ? '#fff3dc' : '#2a2831')
         cloth.side = THREE.FrontSide
         const w = g.half * 2
         for (const flip of [0, Math.PI]) {

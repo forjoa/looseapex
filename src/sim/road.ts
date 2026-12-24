@@ -1,6 +1,7 @@
 import type { StageConfig, Piece } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { clamp } from './util.ts'
+import { cos, sin } from './dmath.ts'
 
 export const ROAD_STEP = 2
 
@@ -77,8 +78,8 @@ export function buildRoad(stage: StageConfig): Road {
     road.z[i] = z
     road.yaw[i] = yaw
     const mid = yaw + (curvature[i] * ROAD_STEP) / 2
-    x += Math.sin(mid) * ROAD_STEP
-    z += Math.cos(mid) * ROAD_STEP
+    x += sin(mid) * ROAD_STEP
+    z += cos(mid) * ROAD_STEP
     y += grade[i] * ROAD_STEP
     yaw += curvature[i] * ROAD_STEP
   }

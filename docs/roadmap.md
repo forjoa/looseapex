@@ -1,6 +1,6 @@
 # roadmap
 
-## v1: one car, one stage, excellent
+## v1: one car, one stage, excellent (shipped)
 
 - three.js webgl2 + rapier, bundle under 3 mb gzip, adaptive resolution
 - the crossover (awd), raycast vehicle + arcade layer, keyboard/gamepad/touch
@@ -11,11 +11,19 @@
 
 v1 is done when a first-time player opens the link, drives within ten seconds, finishes a run, and immediately restarts to beat their ghost. not before, and nothing else ships before that is true.
 
-## v1.1: the loop
+## v1.1: the loop (shipped)
 
-- daily stage (seeded variants), leaderboard, share link per day
-- drift arena + scoring
+- daily stage (seeded), share link per day
+- challenge links with the run inside, no server
+
+## v1.2: more to drive
+
 - second car (rally hatch)
+- drift arena + scoring
+
+## v1.3: the board
+
+- leaderboard for the daily stage. needs a server and a database; the server replays the submitted inputs instead of trusting a time
 
 ## v2: breadth
 

@@ -47,6 +47,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | last checkpoint (+5 s) | C | Y | flag button |
 | restart | R | menu | arrow button |
 | settings, pause | Esc | view | sliders button |
+| today's stage / the pass, before or after a run | T | X | button |
 
 to drift: turn in, tap the handbrake, keep the gas on. hold the steering to hold the slide, let go to end it.
 
@@ -64,4 +65,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts), surfaces in [src/confi
 
 ## status
 
-v1 is playable: one awd crossover, the pass (1.8 km of asphalt, dirt and snow, about 90 seconds for a good run), clock, checkpoints, respawn penalty and a ghost of your best run, on keyboard, gamepad and touch. next is v1.1: the daily stage and the leaderboard, see the [roadmap](docs/roadmap.md).
+v1.1: the pass, plus a new stage every day and challenge links that carry your run. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

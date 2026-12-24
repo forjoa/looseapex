@@ -5,6 +5,7 @@ import { GROUP_CAR, GROUP_PROP, groups, type Rapier } from './ground.ts'
 import type { Terrain } from './terrain.ts'
 import { CELL } from './terrain.ts'
 import { rng, smoothstep } from './util.ts'
+import { atan2, cos, hypot, sin } from './dmath.ts'
 
 export interface Prop {
   x: number
@@ -40,10 +41,10 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   road.gates.forEach((g, i) => {
     const p = t.poseAt(g)
     const half = road.half[g] + game.gateMargin
-    const lx = p.x + Math.cos(p.yaw) * half
-    const lz = p.z - Math.sin(p.yaw) * half
-    const rx = p.x - Math.cos(p.yaw) * half
-    const rz = p.z + Math.sin(p.yaw) * half
+    const lx = p.x + cos(p.yaw) * half
+    const lz = p.z - sin(p.yaw) * half
+    const rx = p.x - cos(p.yaw) * half
+    const rz = p.z + sin(p.yaw) * half
     props.gates.push({
       ...p, half,
       kind: i === 0 ? 'start' : i === road.gates.length - 1 ? 'finish' : 'check',
@@ -54,8 +55,8 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   // Beside-the-road point: side +1 is left.
   const beside = (i: number, side: number, out: number) => {
     const d = side * (road.half[i] + out)
-    const x = road.x[i] + Math.cos(road.yaw[i]) * d
-    const z = road.z[i] - Math.sin(road.yaw[i]) * d
+    const x = road.x[i] + cos(road.yaw[i]) * d
+    const z = road.z[i] - sin(road.yaw[i]) * d
     return { x, z, y: t.heightAt(x, z) }
   }
 
@@ -68,10 +69,10 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
       const b = beside(i + 2, outside, 1.5)
       const dx = b.x - a.x
       const dz = b.z - a.z
-      const length = Math.hypot(dx, dz)
+      const length = hypot(dx, dz)
       props.rails.push({
         x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2,
-        yaw: Math.atan2(dx, dz), pitch: -Math.atan2(b.y - a.y, length), length, scale: 1, tone: r(),
+        yaw: atan2(dx, dz), pitch: -atan2(b.y - a.y, length), length, scale: 1, tone: r(),
       })
     }
     if (Math.abs(k) > 1 / 70 && i % 8 === 6) {
@@ -83,15 +84,17 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   for (let i = 4; i < road.count - 4; i += road.surface[i] === 'snow' ? 8 : 12)
     for (const side of [1, -1]) props.poles.push({ ...beside(i, side, 0.9), yaw: road.yaw[i], scale: road.surface[i] === 'snow' ? 1.7 : 1, tone: r() })
 
-  const clearOfGates = (x: number, z: number) => props.gates.every((g) => (g.x - x) ** 2 + (g.z - z) ** 2 > (g.half + 4) ** 2)
-  const slope = (x: number, z: number) => Math.hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
+  const clearOfGates = (x: number, z: number) => props.gates.every((g) => near(g, x, z) > (g.half + 4) * (g.half + 4))
+  const slope = (x: number, z: number) => hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
 
   // A handful of shepherd huts by the lower road.
   for (const [i, side, out] of [[34, 1, 13], [88, -1, 15], [132, 1, 14], [318, -1, 14], [690, 1, 16]] as const) {
     const p = beside(i, side, out)
+    // On other routes this spot can belong to another leg of the road.
+    if (t.sample(t.edge, p.x, p.z) < 8) continue
     props.huts.push({ ...p, y: p.y - 0.4, yaw: road.yaw[i] + side * 0.25, scale: 1, tone: r() })
   }
-  const clearOfHuts = (x: number, z: number) => props.huts.every((h) => (h.x - x) ** 2 + (h.z - z) ** 2 > 81)
+  const clearOfHuts = (x: number, z: number) => props.huts.every((h) => near(h, x, z) > 81)
 
   const width = t.nx * CELL
   const depth = t.nz * CELL
@@ -139,4 +142,5 @@ export function addPropColliders(rapier: Rapier, world: RAPIER.World, t: Terrain
     add(rapier.ColliderDesc.cuboid(0.12, 0.6, p.length / 2 + 0.15).setTranslation(p.x, p.y + 0.5, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.02).setRestitution(0.05))
 }
 
-const yawQuat = (yaw: number) => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) })
+const near = (p: { x: number; z: number }, x: number, z: number) => (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z)
+const yawQuat = (yaw: number) => ({ x: 0, y: sin(yaw / 2), z: 0, w: cos(yaw / 2) })

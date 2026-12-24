@@ -2,11 +2,8 @@ import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
 
-/** Low sun, a little left of the opening straight. Direction points towards the sun. */
-export const SUN = new THREE.Vector3(0.62, 0.42, 0.66).normalize()
-
 /** Gradient dome plus a ring of far peaks. Both follow the camera, neither costs fill twice. */
-export function buildSky(): THREE.Group {
+export function buildSky(sun: THREE.Vector3): THREE.Group {
   const group = new THREE.Group()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1400, 24, 12),
@@ -18,11 +15,11 @@ export function buildSky(): THREE.Group {
         mid: { value: new THREE.Color(P.skyMid) },
         horizon: { value: new THREE.Color(P.horizon) },
         fogColor: { value: new THREE.Color(P.fog) },
-        sun: { value: SUN },
+        sun: { value: sun }, glow: { value: new THREE.Color(P.sun) },
       },
       vertexShader: `varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
-        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; varying vec3 dir;
+        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; uniform vec3 glow; varying vec3 dir;
         void main() {
           vec3 d = normalize(dir);
           float h = max(d.y, 0.0);
@@ -30,7 +27,7 @@ export function buildSky(): THREE.Group {
           vec3 c = mix(fogColor, mid, smoothstep(0.0, 0.16, h));
           c = mix(c, top, smoothstep(0.1, 0.62, h));
           c = mix(c, horizon, pow(s, 6.0) * 0.55);
-          c += vec3(1.0, 0.82, 0.55) * (pow(s, 90.0) * 0.35 + smoothstep(0.9992, 0.9996, s) * 1.2);
+          c += glow * (pow(s, 90.0) * 0.35 + smoothstep(0.9992, 0.9996, s) * 1.2);
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

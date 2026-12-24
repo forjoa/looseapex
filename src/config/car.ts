@@ -2,6 +2,7 @@
 // Units: kg, m, s, N, rad unless noted. +Z is forward, +X is left, +Y is up.
 
 export const crossover = {
+  id: 'crossover',
   name: 'the crossover',
 
   body: {

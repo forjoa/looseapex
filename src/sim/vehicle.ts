@@ -6,6 +6,7 @@ import type { Controls } from '../input/controls.ts'
 import { Arcade } from './arcade.ts'
 import { GROUP_CAR, GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
 import { approach, clamp, lerp, table } from './util.ts'
+import { atan2, cos, exp, pow, sin } from './dmath.ts'
 
 const G = 9.81
 const UP = new Vector3(0, 1, 0)
@@ -73,7 +74,7 @@ export class Vehicle {
 
     const { mass, halfExtents, centreOfMass, inertia } = cfg.body
     const vec = (v: readonly number[]) => ({ x: v[0], y: v[1], z: v[2] })
-    const q = new Quaternion().setFromAxisAngle(UP, pose.yaw)
+    const q = new Quaternion(0, sin(pose.yaw / 2), 0, cos(pose.yaw / 2))
     this.body = world.createRigidBody(
       rapier.RigidBodyDesc.dynamic()
         .setTranslation(pose.x, pose.y + this.rideHeight(), pose.z)
@@ -139,7 +140,7 @@ export class Vehicle {
     const speed = Math.abs(vf)
 
     this.smoothSteering(controls, dt)
-    const steer = controls.digital ? Math.sign(this.steer) * Math.abs(this.steer) ** cfg.steering.keyCurve : this.steer
+    const steer = controls.digital ? Math.sign(this.steer) * pow(Math.abs(this.steer), cfg.steering.keyCurve) : this.steer
     const steerAngle = steer * table(cfg.steering.lock, speed)
 
     // Brake pedal doubles as reverse once stopped; throttle brakes a reversing car.
@@ -183,7 +184,7 @@ export class Vehicle {
         dragBias,
         contact: this.grounded / 4,
       },
-      Math.atan2(this.velocity.x, this.velocity.z),
+      atan2(this.velocity.x, this.velocity.z),
       dt,
     )
     const drift = arcade.drift
@@ -224,7 +225,7 @@ export class Vehicle {
       controller.setWheelSteering(i, front ? wheelAngle : 0)
 
       // Loose surfaces are not smooth: nudge the mount with a fixed pattern of the ground.
-      const rough = s.roughness * Math.sin(w.point.x * 2.3 + w.point.z * 0.9) * Math.sin(w.point.z * 2.1 - w.point.x * 0.7)
+      const rough = s.roughness * sin(w.point.x * 2.3 + w.point.z * 0.9) * sin(w.point.z * 2.1 - w.point.x * 0.7)
       const mount = this.mounts[i]
       mount.y = cfg.wheels.mountY + rough
       controller.setWheelChassisConnectionPointCs(i, mount)
@@ -266,7 +267,7 @@ export class Vehicle {
 
     // Mid-drift the sliding tyres eat drive force; throttle still has to carry speed.
     if (arcade.drift > 0 && throttle > 0 && speed > 2 && speed < 30) {
-      const angle = Math.min(Math.abs(Math.sin(arcade.slip)) * 2, 1)
+      const angle = Math.min(Math.abs(sin(arcade.slip)) * 2, 1)
       const push = throttle * arcade.drift * angle * a.drift.sustain * grip * G * (this.grounded / 4) * dt
       const k = (push * this.cfg.body.mass) / speed
       body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
@@ -323,8 +324,8 @@ export class Vehicle {
     const clutch = d.idleRpm + Math.max(throttle, reverse) * 2100
     const airborne = this.grounded === 0 && throttle > 0 ? 1500 : 0
     const target = clamp(Math.max(wheelRpm, clutch) + airborne, d.idleRpm, d.maxRpm)
-    this.rpm = lerp(this.rpm, target, 1 - Math.exp(-14 * dt))
-    this.load = lerp(this.load, Math.max(throttle, reverse) * (this.shiftTimer > 0 ? 0.2 : 1), 1 - Math.exp(-18 * dt))
+    this.rpm = lerp(this.rpm, target, 1 - exp(-14 * dt))
+    this.load = lerp(this.load, Math.max(throttle, reverse) * (this.shiftTimer > 0 ? 0.2 : 1), 1 - exp(-18 * dt))
 
     if (reverse > 0) return this.forwardSpeed < -d.reverseTopSpeed ? 0 : -reverse * d.reverseForce
     if (throttle === 0) return 0

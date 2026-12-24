@@ -2,29 +2,36 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Audio } from './audio/audio.ts'
 import { crossover } from './config/car.ts'
 import { game } from './config/game.ts'
-import { thePass } from './config/stage.ts'
+import { applyMood } from './config/moods.ts'
 import { surfaces } from './config/surfaces.ts'
 import type { Controls } from './input/controls.ts'
 import { GamepadInput } from './input/gamepad.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { Quality } from './render/quality.ts'
-import { View } from './render/view.ts'
+import { loadDays, saveDay, streak } from './days.ts'
+import { prettyDay, readRoute, stageUrl } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
+import { today } from './sim/daily.ts'
 import { FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { Race } from './sim/race.ts'
+import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
-import { Hud, type Device } from './ui/hud.ts'
+import { decodeTrace, encodeTrace } from './sim/trace.ts'
+import { formatTime, Hud, type Device, type StageInfo } from './ui/hud.ts'
 
 const boot = document.querySelector<HTMLElement>('#boot')!
 
 async function start() {
-  await RAPIER.init()
+  const { stage, day, challenge } = readRoute()
+  applyMood(stage.mood)
+  // Imported late on purpose: materials read the palette the mood has just painted.
+  const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
   const settings = loadSettings()
-  const race = new Race(RAPIER, thePass, crossover)
-  race.best = loadGhost(thePass)
+  const race = new Race(RAPIER, stage, crossover)
+  race.best = loadGhost(stage)
 
-  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, crossover)
+  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, crossover, stage)
   view.showGhost = settings.ghost
   view.snap()
   const quality = new Quality(view, settings.quality)
@@ -49,8 +56,41 @@ async function start() {
     if (!paused) race.respawn()
   }
 
+  /** From the pass to today; from today to the pass; from an old day to today. */
+  const elsewhere = () => (day === today() ? null : today())
+  const info = (): StageInfo => ({
+    title: day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.name,
+    other: elsewhere() ? "Drive today's stage" : 'Drive the pass',
+  })
+  const switchStage = () => {
+    const next = stageUrl(elsewhere())
+    // Same path and query means the browser would only move the hash.
+    if (next.split('#')[0] === location.href.split('#')[0]) location.reload()
+    else location.href = next
+  }
+  const share = async () => {
+    const trace = race.best?.trace?.physics === game.physics ? race.best.trace : race.last
+    if (!trace) return
+    const url = stageUrl(day, await encodeTrace(trace))
+    const text = `${stage.name}${day ? `, ${prettyDay(day)}` : ''}: ${formatTime(trace.ticks)}. Beat it.`
+    try {
+      if (device === 'touch' && navigator.share) {
+        await navigator.share({ title: 'looseapex', text, url })
+        hud.shared('sent')
+      } else {
+        await navigator.clipboard.writeText(`${text} ${url}`)
+        hud.shared('copied')
+      }
+    } catch (e) {
+      // Closing the share sheet is an answer, not a failure.
+      if ((e as Error).name !== 'AbortError') hud.shared(url)
+    }
+  }
+
   let chosen = settings.quality
-  const hud = new Hud(race, settings, {
+  const hud = new Hud(race, settings, info(), {
+    switchStage,
+    share: () => void share(),
     restart,
     respawn,
     toggleSettings: () => setPaused(!paused),
@@ -74,12 +114,15 @@ async function start() {
     if (code === 'Escape' || code === 'KeyP') setPaused(!paused)
     else if (code === 'KeyR' || (code === 'Enter' && race.phase === 'finished')) restart()
     else if (code === 'KeyC') respawn()
+    else if (code === 'KeyT' && (race.phase === 'waiting' || race.phase === 'finished')) switchStage()
     else if (race.phase === 'waiting' && !paused) restart()
   })
   const pad = new GamepadInput((action) => {
     useDevice('gamepad')
     if (action === 'settings') setPaused(!paused)
-    else if (action === 'restart' || race.phase === 'waiting' || race.phase === 'finished') restart()
+    else if (action === 'switch') {
+      if (race.phase === 'waiting' || race.phase === 'finished') switchStage()
+    } else if (action === 'restart' || race.phase === 'waiting' || race.phase === 'finished') restart()
     else if (action === 'respawn') respawn()
   })
   const touch = new TouchInput(hud.root, () => useDevice('touch'))
@@ -103,6 +146,7 @@ async function start() {
   }
 
   let hintsTimer = 0
+  let onReplay: (r: Replay) => void = () => {}
   race.onEvent = (e) => {
     view.props.setNextGate(race.next)
     hud.setPhase(race.phase)
@@ -139,15 +183,42 @@ async function start() {
         audio.beep(330, 0.2)
         break
       case 'finish':
-        if (e.best && race.best) saveGhost(thePass, race.best)
-        hud.finish(e.ticks, e.best, e.delta, e.penalties)
+        if (e.best && race.best) saveGhost(stage, race.best)
+        hud.setStage(info())
+        hud.finish(e, day ? dayNotes(day, e.ticks) : [])
         for (const [i, f] of (e.best ? [523, 659, 784, 1046] : [523, 659, 523]).entries()) audio.beep(f, 0.3, i * 0.11)
         break
     }
   }
   hud.setPhase('waiting')
 
+  const dayNotes = (d: string, ticks: number) => {
+    saveDay(d, ticks)
+    if (d !== today()) return []
+    const n = streak(loadDays())
+    const hours = Math.ceil((Date.parse(`${d}T00:00:00Z`) + 86_400_000 - Date.now()) / 3_600_000)
+    return [...(n > 1 ? [`${n} days in a row`] : []), `next stage in ${hours} h`]
+  }
+
+  let replay: Replay | null = null
+  if (challenge !== null) {
+    const refuse = () => hud.message('this challenge does not run on this version', 'bad', 6)
+    void decodeTrace(challenge).then((trace) => {
+      if (!trace || trace.physics !== game.physics) return refuse()
+      hud.message('a friend is lining up', '', 30)
+      replay = new Replay(RAPIER, stage, crossover, trace, race)
+    })
+    onReplay = (r) => {
+      if (!r.ghost) return refuse()
+      race.rival = r.ghost
+      hud.refreshBest()
+      hud.message(`beat ${formatTime(r.ghost.ticks)}`, '', 4)
+    }
+  }
+
   addEventListener('resize', () => quality.apply())
+  // A challenge pasted into a tab already on that stage only changes the hash.
+  addEventListener('hashchange', () => location.reload())
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && race.phase !== 'waiting') setPaused(true)
   })
@@ -186,8 +257,8 @@ async function start() {
   }
 
   const ghostIndex = () => {
-    const g = race.best
-    if (!g || !settings.ghost || race.phase !== 'racing') return null
+    const g = race.target
+    if (!g || (g === race.best && !settings.ghost) || race.phase !== 'racing') return null
     const i = Math.min(race.clock, g.frames.length / FRAME - 1) * FRAME
     return race.terrain.locate(g.frames[i], g.frames[i + 2])?.index ?? null
   }
@@ -199,6 +270,14 @@ async function start() {
     const elapsed = now - last
     last = now
     const padState = pad.read()
+    if (replay) {
+      // The friend's run is driven again here, a few milliseconds per frame.
+      replay.advance(race.phase === 'waiting' ? 9 : 3)
+      if (replay.done) {
+        onReplay(replay)
+        replay = null
+      }
+    }
     if (paused) return
     quality.frame(elapsed)
     // Below 12 fps the game slows down rather than changing how the car behaves.

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
+import { moods, type MoodId } from '../config/moods.ts'
 import { palette as P } from '../config/palette.ts'
 import type { Race } from '../sim/race.ts'
 import { CarView } from './car-view.ts'
@@ -7,7 +8,7 @@ import { ChaseCamera } from './chase-camera.ts'
 import { Particles } from './particles.ts'
 import { GhostView } from './ghost-view.ts'
 import { PropsMesh } from './props-mesh.ts'
-import { buildSky, SUN } from './sky.ts'
+import { buildSky } from './sky.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
 import { WheelEffects } from './wheel-effects.ts'
@@ -33,17 +34,24 @@ export class View {
   readonly sun = new THREE.DirectionalLight(P.sun, 3.4)
   readonly props: PropsMesh
   readonly ghost: GhostView
+  /** The run from a challenge link, in its own colour. */
+  readonly rival: GhostView
   readonly marks = new SkidMarks()
   showGhost = true
   private blob: THREE.Mesh
   private terrain: TerrainMesh
-  private sky = buildSky()
+  private sky: THREE.Group
+  /** Towards the sun. */
+  private sunDir: THREE.Vector3
   private race: Race
   /** Fog end, metres. The main lever on how much world gets drawn. */
   drawDistance = 480
 
-  constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig) {
+  constructor(canvas: HTMLCanvasElement, race: Race, cfg: CarConfig, stage: { name: string; mood: MoodId }) {
     this.race = race
+    this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
+    this.sky = buildSky(this.sunDir)
+    this.sun.intensity = moods[stage.mood].sunPower
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -63,15 +71,16 @@ export class View {
     this.sun.shadow.normalBias = 0.05
 
     this.terrain = new TerrainMesh(race.terrain)
-    this.props = new PropsMesh(race.props)
+    this.props = new PropsMesh(race.props, stage.name)
     this.car = new CarView(cfg)
     this.ghost = new GhostView(cfg)
+    this.rival = new GhostView(cfg, '#ffc24a')
     this.blob = new THREE.Mesh(
       blobGeometry(),
       new THREE.MeshBasicMaterial({ color: '#1b1826', vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
     )
     this.blob.renderOrder = 2
-    scene.add(this.blob, this.marks.mesh, this.ghost.model.root)
+    scene.add(this.blob, this.marks.mesh, this.ghost.model.root, this.rival.model.root)
     scene.add(this.terrain.group, this.props.group, this.car.model.root, this.particles.points)
     this.chase.heightAt = (x, z) => race.terrain.heightAt(x, z)
   }
@@ -115,6 +124,7 @@ export class View {
 
     const racing = race.phase === 'racing' || race.phase === 'countdown'
     this.ghost.update(this.showGhost && racing ? race.best : null, race.clock, alpha, position)
+    this.rival.update(racing ? race.rival : null, race.clock, alpha, position)
 
     if (this.blob.visible) {
       const ground = race.terrain.heightAt(position.x, position.z)
@@ -127,7 +137,7 @@ export class View {
     const texel = 52 / this.sun.shadow.mapSize.x
     const [x, y, z] = [position.x, position.y, position.z].map((v) => Math.round(v / texel) * texel)
     sun.target.position.set(x, y, z)
-    sun.position.set(x, y, z).addScaledVector(SUN, 70)
+    sun.position.set(x, y, z).addScaledVector(this.sunDir, 70)
 
     this.sky.position.copy(cam.position)
     const fog = this.scene.fog as THREE.Fog

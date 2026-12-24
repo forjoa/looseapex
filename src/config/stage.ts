@@ -1,5 +1,6 @@
 // The Pass. The whole route as a co-driver would read it: straights and corners in order.
 // Angles: positive turns left. Grade in percent. Lengths and radii in metres.
+import type { MoodId } from './moods.ts'
 import type { SurfaceId } from './surfaces.ts'
 
 export interface Section {
@@ -14,16 +15,30 @@ export type Piece = {
   gate?: boolean
 } & ({ straight: number } | { turn: number; radius: number })
 
-const straight = (length: number, grade: number, extra: Partial<Piece> = {}) => ({ straight: length, grade, ...extra }) as Piece
-const turn = (deg: number, radius: number, grade: number, extra: Partial<Piece> = {}) =>
+export const straight = (length: number, grade: number, extra: Partial<Piece> = {}) => ({ straight: length, grade, ...extra }) as Piece
+export const turn = (deg: number, radius: number, grade: number, extra: Partial<Piece> = {}) =>
   ({ turn: deg, radius, grade, ...extra }) as Piece
 
-export const thePass = {
-  name: 'the pass',
+export interface StageConfig {
+  /** Storage key for ghosts. */
+  id: string
+  name: string
   /** Bump when the route changes: saved ghosts from another layout are discarded. */
+  version: number
+  seed: number
+  /** Start line and finish line, metres from the beginning and end of the road. */
+  startAt: number
+  finishBeforeEnd: number
+  mood: MoodId
+  sections: readonly Section[]
+}
+
+export const thePass: StageConfig = {
+  id: 'the pass',
+  name: 'the pass',
+  mood: 'golden',
   version: 1,
   seed: 7,
-  /** Start line and finish line, metres from the beginning and end of the road. */
   startAt: 40,
   finishBeforeEnd: 70,
   sections: [
@@ -78,7 +93,5 @@ export const thePass = {
         straight(180, -2),
       ],
     },
-  ] satisfies Section[],
-} as const
-
-export type StageConfig = typeof thePass
+  ],
+}

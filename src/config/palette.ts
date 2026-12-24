@@ -27,4 +27,4 @@ export const palette = {
   rock: '#857a78',
   rockDark: '#5f5760',
   snow: '#f3f3f6',
-} as const
+}

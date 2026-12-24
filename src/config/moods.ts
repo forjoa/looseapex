@@ -1,0 +1,37 @@
+// Light, not weather: each mood repaints the palette and moves the sun. Nothing here
+// touches grip, so a time on the daily stage never depends on the sky.
+import { palette } from './palette.ts'
+
+type Mood = Partial<Record<keyof typeof palette, string>> & { sunDir: [number, number, number]; sunPower: number }
+
+export const moods = {
+  golden: { sunDir: [0.62, 0.42, 0.66], sunPower: 3.4 },
+  noon: {
+    sunDir: [0.45, 0.8, 0.4], sunPower: 3.3,
+    sun: '#fff1d6', skyTop: '#3c79bd', skyMid: '#a5cbe2', horizon: '#eef4f1', fog: '#bdd4df',
+    hemiSky: '#cfe0f2', hemiGround: '#8c8a76', grass: '#6f9145', grassDry: '#a5a052',
+  },
+  dusk: {
+    sunDir: [0.7, 0.24, 0.62], sunPower: 3.0,
+    sun: '#ffb27e', skyTop: '#414a7c', skyMid: '#c98580', horizon: '#ffab74', fog: '#c0938f',
+    hemiSky: '#aeb0d4', hemiGround: '#75686f', grass: '#74824a', grassDry: '#a98b50',
+  },
+  overcast: {
+    sunDir: [0.35, 0.7, -0.3], sunPower: 1.9,
+    sun: '#eef0f2', skyTop: '#8596ab', skyMid: '#b4bfca', horizon: '#d5dade', fog: '#bcc6ce',
+    hemiSky: '#e0e8f0', hemiGround: '#8b8a84', grass: '#6b7d42', grassDry: '#969358',
+  },
+  dawn: {
+    sunDir: [-0.66, 0.34, 0.58], sunPower: 3.0,
+    sun: '#ffdcc0', skyTop: '#6f97c4', skyMid: '#efc0bb', horizon: '#ffe2cb', fog: '#e2c3c6',
+    hemiSky: '#cdd3ee', hemiGround: '#8a7d82', grass: '#76894e', grassDry: '#ab9a5c',
+  },
+} as const satisfies Record<string, Mood>
+
+export type MoodId = keyof typeof moods
+
+/** Call before anything visual is built: materials pick their colours once. */
+export function applyMood(id: MoodId) {
+  const { sunDir: _d, sunPower: _p, ...colours } = moods[id] as Mood
+  Object.assign(palette, colours)
+}

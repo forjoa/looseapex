@@ -13,10 +13,11 @@ export class GhostView {
   private qb = new THREE.Quaternion()
   private roll = 0
 
-  constructor(cfg: CarConfig) {
+  constructor(cfg: CarConfig, color?: string) {
     this.model = buildCar(cfg, true)
     this.model.root.visible = false
     this.material = (this.model.root.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial
+    if (color) this.material.color.set(color)
   }
 
   update(ghost: Ghost | null, clock: number, alpha: number, player: THREE.Vector3) {

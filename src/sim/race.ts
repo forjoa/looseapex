@@ -8,6 +8,8 @@ import type { Rapier } from './ground.ts'
 import { addPropColliders, placeProps, type Props } from './props.ts'
 import { Simulation, STEP } from './simulation.ts'
 import { Terrain } from './terrain.ts'
+import { pack, TraceRecorder, unpack, type Trace } from './trace.ts'
+import { cos, hypot, sin } from './dmath.ts'
 
 export type RacePhase = 'waiting' | 'countdown' | 'racing' | 'finished'
 
@@ -19,7 +21,7 @@ export type RaceEvent =
   | { type: 'gate'; index: number; total: number; ticks: number; delta: number | null }
   | { type: 'missed' }
   | { type: 'respawn' }
-  | { type: 'finish'; ticks: number; best: boolean; delta: number | null; penalties: number }
+  | { type: 'finish'; ticks: number; best: boolean; delta: number | null; rival: number | null; penalties: number }
 
 const TICKS = Math.round(1 / STEP)
 const BEAT = Math.round(game.countdownBeat * TICKS)
@@ -36,21 +38,28 @@ export class Race {
   /** Next gate to pass; gate 0 is the start line. */
   next = 1
   best: Ghost | null = null
+  /** Someone else's run to beat, from a link. */
+  rival: Ghost | null = null
   splits: number[] = []
   /** Fractional road sample the car is at, for progress and help. */
   roadIndex = 0
   wrongWay = false
   onEvent: (e: RaceEvent) => void = () => {}
 
+  /** Inputs of the last finished run, best or not. */
+  last: Trace | null = null
+  private car: string
   private countdown = 0
   private recorder = new Recorder()
+  private trace = new TraceRecorder()
   private sides: number[] = []
   private stuck = 0
   private warned = false
 
-  constructor(rapier: Rapier, stage: StageConfig, car: CarConfig) {
-    this.terrain = new Terrain(stage)
-    this.props = placeProps(this.terrain, stage)
+  constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, world?: Pick<Race, 'terrain' | 'props'>) {
+    this.car = car.id
+    this.terrain = world?.terrain ?? new Terrain(stage)
+    this.props = world?.props ?? placeProps(this.terrain, stage)
     this.sim = new Simulation(rapier, {
       start: this.terrain.start,
       surfaceAt: (x, z) => this.terrain.surfaceAt(x, z),
@@ -72,6 +81,11 @@ export class Race {
     return this.terrain.road.gates
   }
 
+  /** The run the splits are measured against: a rival still ahead of us, else our own best. */
+  get target(): Ghost | null {
+    return this.rival && (!this.best || this.rival.ticks <= this.best.ticks) ? this.rival : this.best
+  }
+
   /** Back to the line, countdown already running. */
   restart() {
     this.sim.place(this.terrain.start)
@@ -85,6 +99,11 @@ export class Race {
   /** Back to the last gate passed, for a price. */
   respawn() {
     if (this.phase !== 'racing') return
+    this.trace.respawn()
+    this.putBack()
+  }
+
+  private putBack() {
     this.sim.place(this.terrain.poseAt(this.gates[this.next - 1] + (this.next === 1 ? -7 : 1)))
     const penalty = game.respawnPenalty * TICKS
     this.recorder.push(this.vehicle, penalty)
@@ -116,7 +135,9 @@ export class Race {
     }
 
     this.recorder.push(this.vehicle)
-    this.sim.step(controls)
+    const code = pack(controls)
+    this.trace.push(code)
+    this.sim.step(unpack(code))
     this.clock++
     this.track()
     this.checkGates()
@@ -130,6 +151,7 @@ export class Race {
     this.next = 1
     this.splits = []
     this.recorder.reset()
+    this.trace.reset()
     this.afterPlace()
   }
 
@@ -148,7 +170,7 @@ export class Race {
     this.roadIndex = hit.index
     const { yaw } = this.terrain.road
     const v = this.vehicle.velocity
-    const along = v.x * Math.sin(yaw[Math.round(hit.index)]) + v.z * Math.cos(yaw[Math.round(hit.index)])
+    const along = v.x * sin(yaw[Math.round(hit.index)]) + v.z * cos(yaw[Math.round(hit.index)])
     this.wrongWay = along < -5
   }
 
@@ -158,8 +180,8 @@ export class Race {
     const p = this.vehicle.body.translation()
     const dx = p.x - road.x[g]
     const dz = p.z - road.z[g]
-    const s = Math.sin(road.yaw[g])
-    const c = Math.cos(road.yaw[g])
+    const s = sin(road.yaw[g])
+    const c = cos(road.yaw[g])
     return { ahead: dx * s + dz * c, lateral: dx * c - dz * s }
   }
 
@@ -185,20 +207,21 @@ export class Race {
 
   private pass(i: number) {
     const last = this.gates.length - 1
-    const reference = i === last ? this.best?.ticks : this.best?.splits[i - 1]
-    const delta = reference === undefined ? null : this.clock - reference
+    const against = (g: Ghost | null, t = i === last ? g?.ticks : g?.splits[i - 1]) => (t === undefined ? null : this.clock - t)
     this.next++
     this.warned = false
     if (i < last) {
       this.splits.push(this.clock)
-      this.onEvent({ type: 'gate', index: i, total: last, ticks: this.clock, delta })
+      this.onEvent({ type: 'gate', index: i, total: last, ticks: this.clock, delta: against(this.target) })
       return
     }
     this.phase = 'finished'
     this.recorder.push(this.vehicle)
+    const delta = against(this.best)
+    this.last = this.trace.finish(game.physics, this.car, this.clock)
     const best = !this.best || this.clock < this.best.ticks
-    if (best && this.clock < game.maxGhost * TICKS) this.best = this.recorder.finish(this.clock, this.splits)
-    this.onEvent({ type: 'finish', ticks: this.clock, best, delta, penalties: this.penalties })
+    if (best && this.clock < game.maxGhost * TICKS) this.best = this.recorder.finish(this.clock, this.splits, this.last)
+    this.onEvent({ type: 'finish', ticks: this.clock, best, delta, rival: against(this.rival), penalties: this.penalties })
   }
 
   private checkStuck() {
@@ -206,9 +229,9 @@ export class Race {
     const p = v.body.translation()
     const q = v.body.rotation()
     const upY = 1 - 2 * (q.x * q.x + q.z * q.z)
-    const upset = upY < 0.35 && Math.hypot(v.velocity.x, v.velocity.y, v.velocity.z) < 4
+    const upset = upY < 0.35 && hypot(v.velocity.x, v.velocity.y, v.velocity.z) < 4
     const fallen = p.y < this.terrain.heightAt(p.x, p.z) - 3
     this.stuck = upset ? this.stuck + STEP : 0
-    if (fallen || this.stuck > game.autoRespawn) this.respawn()
+    if (fallen || this.stuck > game.autoRespawn) this.putBack()
   }
 }

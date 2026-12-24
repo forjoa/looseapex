@@ -53,6 +53,43 @@ the drift side is locked when the slide starts. steering into it asks for a wide
 
 the ghost is one frame per tick of the *clock*. a respawn adds 5 s to the clock and 5 s of standing still to the recording, so playback always shows where the best run was when its clock read the same as yours. frames are raw floats in localStorage: playback is exact, and a stage version in the key discards ghosts from an older route.
 
+## daily stage
+
+```mermaid
+flowchart LR
+    D[utc date] --> H[seed: generator version, date, salt]
+    H --> P[lay phrases: bend, sweep, esses,<br/>hairpin, jump, straight]
+    P -->|runs into itself| H
+    P --> C[check the real centreline:<br/>length, gap and cliff between legs, extent]
+    C -->|fails| H
+    C --> S[StageConfig, same shape as the pass]
+    B[check-days: bots drive<br/>every coming day] -->|bad day| F[daily-fixes.ts: salt]
+    F --> H
+```
+
+the generator writes the same config a person would, so terrain, props, gates and rules do not know the difference. the light (`moods.ts`) never touches grip. `GENERATOR` in `daily.ts` changes every road at once, past ones included: bump it only for a reason.
+
+## challenge links
+
+```mermaid
+sequenceDiagram
+    participant A as driver
+    participant L as link
+    participant B as friend
+    A->>A: every tick: controls packed to 14 bits, then driven
+    A->>L: run lengths, deflate, base64url after #r=
+    Note over L: the part after # never reaches a server
+    L->>B: decode, reject anything malformed
+    B->>B: drive it again in a second world, a few ms per frame
+    B->>B: finishes in the claimed time? ghost. otherwise refused
+```
+
+this works because the simulation is deterministic to the last bit in every browser. rapier's wasm already is; `Math.sin`, `exp` and `pow` are not, so `src/sim` uses [dmath.ts](../src/sim/dmath.ts) instead, built from operations ieee 754 defines exactly. **never call `Math.sin` and friends inside `src/sim`.**
+
+`game.physics` names the version of the driving physics. inputs only mean something on the physics they were recorded on, so any change that moves the car must bump it, and links from older versions then say so instead of driving into a wall. the test `physics fingerprint` fails when that was forgotten.
+
+the same property is what a leaderboard needs: a server can drive the submitted inputs itself and trust nothing else.
+
 ## tuning table
 
 numbers from `npm run lab` and `npm test`. keep this up to date when `car.ts` changes.
@@ -93,6 +130,8 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `npm test`: the matrix from [cars.md](cars.md), race rules, determinism, bots pressing keys only
 - `node tools/play.mjs [url]`: a full run in chromium with real key events, frame times, ghost after reload
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
+- `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
+- `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `node tools/slow.mjs url rate [phone]`: cpu-throttled frame rate
 - `node tools/sound.mjs [url]`: the master bus is audible and follows the car
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding

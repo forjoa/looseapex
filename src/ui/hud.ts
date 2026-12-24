@@ -1,4 +1,4 @@
-import type { Race } from '../sim/race.ts'
+import type { Race, RaceEvent } from '../sim/race.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
 export type Device = 'keyboard' | 'gamepad' | 'touch'
@@ -39,10 +39,20 @@ const callToAction: Record<Device, string> = {
 const icon = (path: string) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
+/** What the HUD says about where you are. */
+export interface StageInfo {
+  /** One line under the banner: which stage, which day. */
+  title: string
+  /** Label of the button that leaves for the other stage. */
+  other: string
+}
+
 export interface HudActions {
   restart(): void
   respawn(): void
   toggleSettings(): void
+  switchStage(): void
+  share(): void
   change(s: Settings): void
 }
 
@@ -54,7 +64,7 @@ export class Hud {
   private messageTimer = 0
   private race: Race
 
-  constructor(race: Race, settings: Settings, actions: HudActions) {
+  constructor(race: Race, settings: Settings, stage: StageInfo, actions: HudActions) {
     this.race = race
     const { road, gates } = { road: race.terrain.road, gates: race.gates }
     const span = gates[gates.length - 1] - gates[0]
@@ -79,7 +89,9 @@ export class Hud {
       <div class="count" data-el="count"></div>
       <div class="speed"><span data-el="speed">0</span><small>km/h</small><em data-el="gear">1</em><div class="revs"><i data-el="revs"></i></div></div>
       <div class="intro" data-el="intro">
+        <p class="where" data-el="where"></p>
         <p class="cta" data-el="cta"></p>
+        <button class="other" data-act="switch"><span data-el="other"></span> <kbd data-el="otherKey"></kbd></button>
       </div>
       <dl class="hints" data-el="hints"></dl>
       <section class="panel result" data-el="result" hidden>
@@ -87,6 +99,11 @@ export class Hud {
         <p class="big" data-el="resultTime"></p>
         <p class="sub" data-el="resultSub"></p>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
+        <div class="row">
+          <button data-act="share" data-el="share">Challenge a friend</button>
+          <button data-act="switch" data-el="otherResult"></button>
+        </div>
+        <label class="link" data-el="link" hidden>Copy this link <input readonly data-el="linkText" /></label>
       </section>
       <section class="panel settings" data-el="settings" hidden>
         <h2>Settings</h2>
@@ -106,6 +123,8 @@ export class Hud {
       act.blur()
       if (act.dataset.act === 'restart') actions.restart()
       if (act.dataset.act === 'respawn') actions.respawn()
+      if (act.dataset.act === 'switch') actions.switchStage()
+      if (act.dataset.act === 'share') actions.share()
       if (act.dataset.act === 'settings') actions.toggleSettings()
     })
     this.root.addEventListener('input', (e) => {
@@ -116,7 +135,14 @@ export class Hud {
       actions.change(settings)
     })
     this.setDevice(matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard')
+    this.setStage(stage)
     this.refreshBest()
+  }
+
+  setStage(stage: StageInfo) {
+    this.text('where', stage.title)
+    this.text('other', stage.other)
+    this.text('otherResult', stage.other)
   }
 
   private text(name: string, value: string) {
@@ -132,10 +158,13 @@ export class Hud {
     this.el.hints.innerHTML = hints[d].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
     this.text('againKey', d === 'keyboard' ? 'R' : d === 'gamepad' ? 'menu' : '')
+    this.text('otherKey', d === 'keyboard' ? 'T' : d === 'gamepad' ? 'X' : '')
   }
 
   refreshBest() {
-    this.text('best', this.race.best ? `best ${formatTime(this.race.best.ticks)}` : 'first run')
+    const { best, rival } = this.race
+    const own = best ? `best ${formatTime(best.ticks)}` : 'first run'
+    this.text('best', rival ? `${own}, to beat ${formatTime(rival.ticks)}` : own)
   }
 
   message(text: string, tone: '' | 'good' | 'bad' = '', seconds = 1.8) {
@@ -165,17 +194,32 @@ export class Hud {
     if (phase !== 'finished') this.el.result.hidden = true
   }
 
-  finish(ticks: number, best: boolean, delta: number | null, penalties: number) {
-    this.text('resultTag', best ? (delta === null ? 'first time on the board' : 'new best') : 'finished')
+  finish({ ticks, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[]) {
+    const won = rival !== null && rival < 0
+    this.text('resultTag', won ? 'challenge won' : best ? (delta === null ? 'first time on the board' : 'new best') : 'finished')
     this.text('resultTime', formatTime(ticks))
-    const parts = []
+    const parts: string[] = []
+    if (rival !== null) parts.push(`${formatDelta(rival)} on the challenge`)
     if (delta !== null) parts.push(`${formatDelta(delta)} on your ${best ? 'old best' : 'best'}`)
     if (penalties) parts.push(`includes ${penalties * 5} s of penalties`)
+    parts.push(...extra)
     if (!parts.length) parts.push('your ghost will be waiting')
     this.text('resultSub', parts.join(', '))
-    this.el.resultTime.dataset.tone = best ? 'good' : ''
+    this.el.resultTime.dataset.tone = best || won ? 'good' : ''
+    this.text('share', 'Challenge a friend')
+    this.el.link.hidden = true
     this.el.result.hidden = false
     this.refreshBest()
+  }
+
+  /** After sharing: say what happened, or hand over the link when the clipboard is off limits. */
+  shared(how: 'copied' | 'sent' | string) {
+    if (how === 'copied') return this.text('share', 'Link copied')
+    if (how === 'sent') return
+    const field = this.el.linkText as HTMLInputElement
+    field.value = how
+    this.el.link.hidden = false
+    field.select()
   }
 
   toggleSettings(open: boolean) {

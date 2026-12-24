@@ -1,5 +1,6 @@
 import type { CarConfig } from '../config/car.ts'
 import { approach, clamp, lerp } from './util.ts'
+import { atan2, exp, hypot, tan } from './dmath.ts'
 
 export interface ArcadeInput {
   /** Smoothed steering, -1 right .. +1 left. */
@@ -50,16 +51,16 @@ export class Arcade {
 
   update(cfg: CarConfig['arcade'], s: ArcadeInput, travel: number, dt: number) {
     const d = cfg.drift
-    const speed = Math.hypot(s.forwardSpeed, s.sideSpeed)
+    const speed = hypot(s.forwardSpeed, s.sideSpeed)
     const forward = s.forwardSpeed > 1
-    this.slip = speed > 2 && forward ? Math.atan2(s.sideSpeed, s.forwardSpeed) : 0
+    this.slip = speed > 2 && forward ? atan2(s.sideSpeed, s.forwardSpeed) : 0
 
     let turned = travel - this.lastTravel
     if (turned > Math.PI) turned -= 2 * Math.PI
     if (turned < -Math.PI) turned += 2 * Math.PI
     this.lastTravel = travel
     const rate = speed > 3 ? clamp(turned / dt, -2.5, 2.5) : 0
-    this.pathRate = lerp(this.pathRate, rate, 1 - Math.exp(-12 * dt))
+    this.pathRate = lerp(this.pathRate, rate, 1 - exp(-12 * dt))
 
     this.updateState(d, s, speed)
     this.drift = approach(this.drift, this.drifting ? 1 : 0, dt / d.blend)
@@ -74,7 +75,7 @@ export class Arcade {
       // Yaw the steering geometry asks for, limited by what the tyres could hold.
       const v = s.forwardSpeed
       const limit = (s.grip * 9.81 * cfg.turnGripShare) / Math.max(Math.abs(v), 3)
-      const asked = (v * Math.tan(s.wheelAngle)) / s.wheelbase
+      const asked = (v * tan(s.wheelAngle)) / s.wheelbase
       const wanted = clamp(asked, -limit, limit) + s.dragBias * cfg.surfacePull * clamp(v / 12, 0, 1)
       if (v > 0) this.scrub = clamp(Math.abs(asked) / limit - cfg.scrubFrom, 0, 1) * clamp((v - cfg.scrubSpeed) / 4, 0, 1) * (1 - this.drift)
 
