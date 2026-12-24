@@ -16,10 +16,11 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 - daily stage (seeded), share link per day
 - challenge links with the run inside, no server
 
-## v1.2: more to drive
+## v1.2: more to drive (shipped)
 
 - second car (rally hatch)
 - drift arena + scoring
+- v1.1.1 on the way: the sense of speed
 
 ## v1.3: the board
 

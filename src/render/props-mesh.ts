@@ -46,6 +46,19 @@ const rail = () => merge([
   tint(box(0.08, 0.16, 1.04, -0.02, 0.45, 0), '#b39b7d'),
 ])
 
+/** Stacked oil drums in rally colours. Unit radius at the base, so the collider fits. */
+const barrels = () => {
+  const parts: THREE.BufferGeometry[] = []
+  const drum = (x: number, y: number, z: number, color: string) => {
+    parts.push(tint(new THREE.CylinderGeometry(0.36, 0.36, 0.72, 9).translate(x, y, z), color))
+    parts.push(tint(new THREE.CylinderGeometry(0.375, 0.375, 0.12, 9, 1, true).translate(x, y, z), '#f4ead8'))
+  }
+  for (let i = 0; i < 6; i++) drum(Math.cos((i / 6) * 6.283) * 0.62, 0.3, Math.sin((i / 6) * 6.283) * 0.62, i % 2 ? P.paint : P.cladding)
+  for (let i = 0; i < 3; i++) drum(Math.cos((i / 3) * 6.283) * 0.36, 1.02, Math.sin((i / 3) * 6.283) * 0.36, i % 2 ? P.cladding : P.paint)
+  drum(0, 1.74, 0, P.paint)
+  return merge(parts)
+}
+
 const pole = () => merge([
   tint(new THREE.CylinderGeometry(0.05, 0.06, 0.9, 5).translate(0, 0.4, 0), '#f2e9d8'),
   tint(new THREE.CylinderGeometry(0.066, 0.066, 0.2, 5).translate(0, 0.68, 0), P.paint),
@@ -121,6 +134,7 @@ export class PropsMesh {
     this.instance(props.trees.filter((t) => t.frost >= 0.5), pine(true), lambert, 420, place, shade, true)
     this.instance(props.rocks.filter((t) => !t.snowy), boulder(false), lambert, 260, place, shade, true)
     this.instance(props.rocks.filter((t) => t.snowy), boulder(true), lambert, 260, place, shade, true)
+    this.instance(props.barrels, barrels(), lambert, 400, place, undefined, true)
     this.instance(props.huts, hut(), lambert, 500, place, undefined, true)
     this.instance(props.poles, pole(), lambert, 230, (m, p) => {
       place(m, p)

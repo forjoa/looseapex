@@ -90,6 +90,18 @@ this works because the simulation is deterministic to the last bit in every brow
 
 the same property is what a leaderboard needs: a server can drive the submitted inputs itself and trust nothing else.
 
+## the bowl
+
+a `StageConfig` with an `arena` block: the short approach road is a normal stage, and `Terrain` presses a flat, rimmed bowl into the ground at its end. there are no gates; `DriftScore` runs inside the simulation step, so a replay scores exactly what the run did.
+
+points per second = 130 x angle x speed x multiplier (1 to 6, one step per 1.6 s of sliding) x 2 inside the live zone. a pause of 0.9 s or hitting a barrel ends the chain; that is long enough to change direction. 2.2 s of sliding inside a zone clears it for 1000 x multiplier and lights the next. going back to the start costs 5 s of the 60.
+
+what bots make of it (`node tools/arena-run.ts`): driving straight 0, donuts in one place about 8 000 to 9 000, chasing zones mostly 11 000 to 26 000 (a bot that keeps hitting the barrel stays under 3 000). if donuts ever win, the zones pay too little.
+
+## adding a car
+
+a config next to `hatch.ts`, an entry in `cars.ts`, a `CarShape` in `src/render`. the start screen, ghosts and links pick it up. then: `CAR=id node tools/lab.ts`, `CAR=id node tools/sweep.ts '{}' 8`, `CAR=id node tools/check-days.ts`. a new car does not touch `game.physics`; changing an existing one does.
+
 ## tuning table
 
 numbers from `npm run lab` and `npm test`. keep this up to date when `car.ts` changes.
@@ -100,6 +112,17 @@ numbers from `npm run lab` and `npm test`. keep this up to date when `car.ts` ch
 | 100-0 km/h | 24 m | 29 m | 39 m |
 | handbrake drift peak from 65 km/h | 36 deg | 42 deg | 48 deg |
 | back to grip after letting go | 0.7 s | 0.7 s | 0.8 s |
+
+the same for the hatch:
+
+| | asphalt | dirt | snow |
+| --- | --- | --- | --- |
+| 0-100 km/h | 4.3 s | 4.7 s | 5.8 s |
+| 100-0 km/h | 24 m | 28 m | 37 m |
+| handbrake drift peak from 65 km/h | 43 deg | 51 deg | 58 deg |
+| back to grip after letting go | 0.8 s | 0.8 s | 0.9 s |
+
+average stage times in the pass (8 bot runs each, crossover / hatch): expert 87.6 / 87.1 s, average 107.5 / 110.2 s, novice 152.0 / 148.3 s. neither car is the right answer. on 80 daily stages the expert bot needs one respawn on three of them in the hatch, and none is out of reach.
 
 what changed during tuning, and why:
 
@@ -142,6 +165,8 @@ order of sacrifice when frames are late: render scale 1.0 to 0.6, then shadows, 
 - `node tools/play.mjs [url]`: a full run in chromium with real key events, frame times, ghost after reload
 - `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
+- `node tools/tour.mjs [url]`: screenshots of every place, car and screen, desktop and phone
+- `node tools/arena-run.ts [seeds]`: what bots score in the bowl, per car
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `tools/release.sh`: tag, push and publish the changelog section as a github release
 - `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h

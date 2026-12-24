@@ -61,3 +61,19 @@ export function loft(rings: THREE.Vector3Tuple[][]): THREE.BufferGeometry {
   g.computeVertexNormals()
   return g
 }
+
+/** One station of the hull: a ring of points from the keel round the left side to the bonnet and back. */
+export function ring(z: number, bottom: number, shoulder: number, top: number, wLow: number, wMid: number, wTop: number): THREE.Vector3Tuple[] {
+  const mid = Math.max(bottom + 0.03, 0.06)
+  const half: [number, number][] = [
+    [wLow, bottom],
+    [wMid, mid],
+    [wMid - 0.015, shoulder],
+    [wTop, top],
+  ]
+  return [
+    ...half.map(([x, y]): THREE.Vector3Tuple => [x, y, z]),
+    [0, top + 0.025, z],
+    ...half.reverse().map(([x, y]): THREE.Vector3Tuple => [-x, y, z]),
+  ]
+}

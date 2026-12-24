@@ -4,6 +4,7 @@ import { game } from '../config/game.ts'
 import type { StageConfig } from '../config/stage.ts'
 import { neutral, type Controls } from '../input/controls.ts'
 import { Recorder, type Ghost } from './ghost.ts'
+import { DriftScore, type ScoreEvent } from './drift-score.ts'
 import type { Rapier } from './ground.ts'
 import { addPropColliders, placeProps, type Props } from './props.ts'
 import { Simulation, STEP } from './simulation.ts'
@@ -21,7 +22,9 @@ export type RaceEvent =
   | { type: 'gate'; index: number; total: number; ticks: number; delta: number | null }
   | { type: 'missed' }
   | { type: 'respawn' }
-  | { type: 'finish'; ticks: number; best: boolean; delta: number | null; rival: number | null; penalties: number }
+  | ScoreEvent
+  /** score: only in arenas, where `ticks` is just the length of the session. */
+  | { type: 'finish'; score?: number; ticks: number; best: boolean; delta: number | null; rival: number | null; penalties: number }
 
 const TICKS = Math.round(1 / STEP)
 const BEAT = Math.round(game.countdownBeat * TICKS)
@@ -31,6 +34,11 @@ export class Race {
   readonly terrain: Terrain
   readonly props: Props
   readonly sim: Simulation
+  /** Points, in arenas only. */
+  readonly drift: DriftScore | null
+  /** Session length in ticks, in arenas only. */
+  readonly limit: number
+  private lastSpeed = 0
   phase: RacePhase = 'waiting'
   /** Clock in physics ticks, penalties included. */
   clock = 0
@@ -59,6 +67,8 @@ export class Race {
   constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, world?: Pick<Race, 'terrain' | 'props'>) {
     this.car = car.id
     this.terrain = world?.terrain ?? new Terrain(stage)
+    this.drift = stage.arena ? new DriftScore(stage.arena) : null
+    this.limit = stage.arena ? stage.arena.seconds * TICKS : 0
     this.props = world?.props ?? placeProps(this.terrain, stage)
     this.sim = new Simulation(rapier, {
       start: this.terrain.start,
@@ -83,7 +93,12 @@ export class Race {
 
   /** The run the splits are measured against: a rival still ahead of us, else our own best. */
   get target(): Ghost | null {
-    return this.rival && (!this.best || this.rival.ticks <= this.best.ticks) ? this.rival : this.best
+    return this.rival && (!this.best || !this.beats(this.best, this.rival)) ? this.rival : this.best
+  }
+
+  /** Less time wins on a stage, more points win in an arena. */
+  private beats(a: { ticks: number; score?: number }, b: Ghost) {
+    return this.drift ? (a.score ?? 0) > (b.score ?? 0) : a.ticks < b.ticks
   }
 
   /** Back to the line, countdown already running. */
@@ -140,11 +155,32 @@ export class Race {
     this.sim.step(unpack(code))
     this.clock++
     this.track()
-    this.checkGates()
+    if (this.drift) this.scoreStep(this.drift)
+    else this.checkGates()
     if (this.phase === 'racing') this.checkStuck()
   }
 
+  private scoreStep(drift: DriftScore) {
+    const v = this.vehicle
+    const speed = v.velocity.length()
+    // Losing 4 m/s in one tick is not a slide, it is a barrel.
+    const e = this.lastSpeed - speed > 4 ? drift.drop() : drift.step(v)
+    this.lastSpeed = speed
+    if (e) this.onEvent(e)
+    if (this.clock < this.limit) return
+    this.phase = 'finished'
+    this.recorder.push(v)
+    const score = Math.floor(drift.points)
+    const against = (g: Ghost | null) => (g ? score - (g.score ?? 0) : null)
+    const [delta, rival] = [against(this.best), against(this.rival)]
+    this.last = this.trace.finish(game.physics, this.car, this.clock)
+    const best = !this.best || this.beats({ ticks: this.clock, score }, this.best)
+    if (best) this.best = { ...this.recorder.finish(this.clock, [], this.last), score }
+    this.onEvent({ type: 'finish', ticks: this.clock, score, best, delta, rival, penalties: this.penalties })
+  }
+
   private resetRun() {
+    this.drift?.reset()
     this.phase = 'waiting'
     this.clock = 0
     this.penalties = 0
@@ -156,6 +192,8 @@ export class Race {
   }
 
   private afterPlace() {
+    this.lastSpeed = 0
+    this.drift?.drop()
     this.stuck = 0
     this.warned = false
     this.wrongWay = false
@@ -166,7 +204,7 @@ export class Race {
   private track() {
     const p = this.vehicle.body.translation()
     const hit = this.terrain.locate(p.x, p.z)
-    if (!hit) return
+    if (!hit || this.drift) return
     this.roadIndex = hit.index
     const { yaw } = this.terrain.road
     const v = this.vehicle.velocity

@@ -69,10 +69,14 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .intro { position: absolute; left: 0; right: 0; top: 40%; text-align: center; transition: opacity 0.25s; }
 .cta { font-size: clamp(24px, 4vw, 40px); font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
 .where { font-size: clamp(15px, 2.2vw, 19px); }
-.intro .other { margin-top: 16px; min-height: 44px; padding: 8px 18px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(35 31 43 / 0.6); font: 700 16px system-ui, sans-serif; cursor: pointer; pointer-events: auto; }
-.intro .other:hover { background: rgb(35 31 43 / 0.82); }
-.intro .other kbd { font: inherit; opacity: 0.7; margin-left: 4px; }
-body:not([data-phase='waiting']) .intro .other { pointer-events: none; }
+.pickers { display: grid; gap: 8px; justify-items: center; }
+.intro .pickers { margin-top: 18px; }
+.picker { position: relative; display: flex; width: max-content; padding: 4px; border-radius: 14px; background: rgb(35 31 43 / 0.6); }
+.picker button { min-height: 44px; min-width: 84px; padding: 0 14px; border: 0; border-radius: 10px; color: var(--paper); background: none; font: 700 16px system-ui, sans-serif; cursor: pointer; pointer-events: auto; white-space: nowrap; }
+.picker button:hover { background: rgb(255 246 230 / 0.16); }
+.picker button[aria-pressed='true'] { background: var(--paper); color: var(--ink); text-shadow: none; }
+.picker kbd { position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); font: inherit; opacity: 0.8; }
+body:not([data-phase='waiting']) .intro .picker button { pointer-events: none; }
 .hints { position: absolute; left: var(--edge); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; gap: 7px; transition: opacity 0.6s; }
 .hints div { display: flex; gap: 10px; align-items: center; }
 .hints dt { min-width: 8.6em; padding: 3px 9px; border-radius: 7px; background: rgb(35 31 43 / 0.6); text-align: center; font-weight: 700; }
@@ -87,9 +91,12 @@ body.hints-off .hints { opacity: 0; }
 .panel .sub { margin-top: 4px; font-weight: 500; }
 .panel .main { width: 100%; margin-top: 22px; min-height: 50px; border: 0; border-radius: 13px; background: var(--paint); color: #1d0d05; font: 800 18px system-ui, sans-serif; cursor: pointer; }
 .panel .main:hover { background: #ff7546; }
-.panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
-.panel .row button { min-height: 46px; padding: 6px 8px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.16); font: 700 15px/1.15 system-ui, sans-serif; cursor: pointer; }
-.panel .row button:hover { background: rgb(255 246 230 / 0.28); }
+.panel .second { width: 100%; margin-top: 10px; min-height: 46px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.16); font: 700 16px system-ui, sans-serif; cursor: pointer; }
+.panel .second:hover { background: rgb(255 246 230 / 0.28); }
+.panel .pickers { margin-top: 16px; }
+.panel .picker { width: 100%; background: rgb(0 0 0 / 0.28); }
+.panel .picker button { flex: 1; min-width: 0; padding: 0 6px; }
+.panel .picker kbd { display: none; }
 .panel .link { display: grid; gap: 6px; margin-top: 12px; font-weight: 500; text-align: left; }
 .panel .link input { width: 100%; padding: 10px; border: 0; border-radius: 9px; font: 500 14px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
 .panel kbd { font: inherit; opacity: 0.7; margin-left: 5px; }
@@ -100,6 +107,18 @@ body.hints-off .hints { opacity: 0; }
 .settings input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--paint); }
 .settings select { font: inherit; padding: 8px 12px; border-radius: 9px; border: 0; background: var(--paper); color: var(--ink); }
 .settings .main { margin-top: 12px; }
+
+/* Arena: points where the route strip would be, the clock runs down. */
+.score { display: none; }
+.arena .strip { display: none; }
+.arena .score { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: grid; justify-items: center; font-style: italic; font-weight: 900; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.score span { font-size: clamp(32px, 6vw, 58px); line-height: 1; }
+.score em { position: absolute; left: calc(100% + 12px); top: 0; font-size: clamp(22px, 3.6vw, 36px); line-height: 1.1; color: var(--bad); }
+.score[data-live='double'] span, .score[data-live='double'] em { color: #ffd75e; }
+.grace { width: 120px; height: 5px; margin-top: 6px; border-radius: 3px; background: rgb(35 31 43 / 0.45); overflow: hidden; }
+.grace i { display: block; height: 100%; width: 0; background: var(--bad); }
+.arena .message { top: 25%; }
+.time[data-low='true'] { color: var(--bad); }
 
 /* Touch controls only exist for touch. */
 .touch { display: none; }
@@ -117,12 +136,14 @@ body[data-device='touch'] .speed span { font-size: 36px; }
 body[data-device='touch'] .revs { display: none; }
 body[data-device='touch'] .hints { bottom: 34%; }
 /* People tap the middle to start: keep the middle free. */
-body[data-device='touch'] .intro .other { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); margin: 0; }
-@media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } }
+body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); margin: 0; }
+@media (max-height: 460px) { .panel { padding: 16px 22px 18px; } .panel .main { margin-top: 12px; } .panel .big { font-size: 48px; } .panel.result { width: min(94vw, 620px); } .panel .pickers { grid-template-columns: 3fr 2fr; margin-top: 10px; } .panel .second { margin-top: 8px; } }
 @media (orientation: portrait) and (max-width: 640px) {
   .strip { top: calc(max(10px, env(safe-area-inset-top)) + 62px); width: calc(100vw - 2 * var(--edge)); }
+  .arena .score { top: calc(max(10px, env(safe-area-inset-top)) + 62px); left: var(--edge); transform: none; justify-items: start; }
+  .arena[data-device='touch'] .hints { top: calc(max(10px, env(safe-area-inset-top)) + 128px); }
   .message { top: 21%; }
-  body[data-device='touch'] .intro .other { left: var(--edge); max-width: 38vw; transform: none; }
+  body[data-device='touch'] .intro .pickers { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 206px); }
   body[data-device='touch'] .hints { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 88px); }
   body[data-device='touch'] .speed { top: calc(max(10px, env(safe-area-inset-top)) + 80px); }
 }

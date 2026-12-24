@@ -1,4 +1,7 @@
+import { scoring } from '../config/arena.ts'
 import type { Race, RaceEvent } from '../sim/race.ts'
+import { cars } from '../config/cars.ts'
+import type { Place } from '../route.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
 export type Device = 'keyboard' | 'gamepad' | 'touch'
@@ -9,6 +12,10 @@ export const formatTime = (ticks: number) => {
   const s = Math.floor(cs / 100) % 60
   return `${m}:${String(s).padStart(2, '0')}.${String(cs % 100).padStart(2, '0')}`
 }
+export const formatScore = (n: number) => Math.floor(n).toLocaleString('en-GB')
+/** A run in its own currency: points in the arena, time everywhere else. */
+export const formatRun = (r: { ticks: number; score?: number }) => (r.score === undefined ? formatTime(r.ticks) : `${formatScore(r.score)} points`)
+const formatPoints = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatScore(Math.abs(n))}`
 const formatDelta = (ticks: number) => `${ticks > 0 ? '+' : ticks < 0 ? '−' : '±'}${(Math.abs(ticks) / 60).toFixed(2)}`
 
 const hints: Record<Device, [string, string][]> = {
@@ -43,18 +50,28 @@ const icon = (path: string) =>
 export interface StageInfo {
   /** One line under the banner: which stage, which day. */
   title: string
-  /** Label of the button that leaves for the other stage. */
-  other: string
+  /** null on a day that has passed: none of the three buttons is where you are. */
+  place: Place | null
+  car: string
 }
 
 export interface HudActions {
   restart(): void
   respawn(): void
   toggleSettings(): void
-  switchStage(): void
+  switchStage(to?: Place): void
+  switchCar(to?: string): void
   share(): void
   change(s: Settings): void
 }
+
+const placeNames: Record<Place, string> = { pass: 'The pass', daily: 'Today', bowl: 'The bowl' }
+/** Where to drive and in what. Stands on the start screen and on the result. */
+const pickers = () => `
+  <div class="pickers">
+    <div class="picker" role="group" aria-label="Stage">${Object.entries(placeNames).map(([id, name]) => `<button data-act="switch" data-to="${id}">${name}</button>`).join('')}<kbd data-key="stage"></kbd></div>
+    <div class="picker" role="group" aria-label="Car">${Object.values(cars).map((c) => `<button data-act="car" data-to="${c.id}">${c.name.replace('the ', '').replace(/^./, (l) => l.toUpperCase())}</button>`).join('')}<kbd data-key="car"></kbd></div>
+  </div>`
 
 /** Plain DOM. Text nodes are only touched when their value changes. */
 export class Hud {
@@ -66,11 +83,12 @@ export class Hud {
 
   constructor(race: Race, settings: Settings, stage: StageInfo, actions: HudActions) {
     this.race = race
+    document.body.classList.toggle('arena', !!race.drift)
     const { road, gates } = { road: race.terrain.road, gates: race.gates }
     const span = gates[gates.length - 1] - gates[0]
     const pct = (i: number) => `${(((i - gates[0]) / span) * 100).toFixed(2)}%`
     let bands = ''
-    for (let i = gates[0], from = i; i <= gates[gates.length - 1]; i++)
+    for (let i = gates[0], from = i; !race.drift && i <= gates[gates.length - 1]; i++)
       if (road.surface[i] !== road.surface[i + 1] || i === gates[gates.length - 1]) {
         bands += `<b class="${road.surface[i]}" style="left:${pct(from)};width:${(((i - from + 1) / span) * 100).toFixed(2)}%"></b>`
         from = i + 1
@@ -79,6 +97,7 @@ export class Hud {
 
     this.root.innerHTML = `
       <div class="strip" aria-hidden="true">${bands}${ticks}<i class="mark ghost" data-el="ghostMark"></i><i class="mark" data-el="mark"></i></div>
+      <div class="score"><span data-el="score">0</span><em data-el="multiplier"></em><div class="grace"><i data-el="grace"></i></div></div>
       <div class="clock"><span class="time" data-el="time">0:00.00</span><span class="best" data-el="best"></span></div>
       <div class="buttons">
         <button data-act="respawn" title="Back to last checkpoint (C)">${icon('M5 4v16M5 5h12l-3 4 3 4H5')}<span class="sr">Back to last checkpoint</span></button>
@@ -91,7 +110,7 @@ export class Hud {
       <div class="intro" data-el="intro">
         <p class="where" data-el="where"></p>
         <p class="cta" data-el="cta"></p>
-        <button class="other" data-act="switch"><span data-el="other"></span> <kbd data-el="otherKey"></kbd></button>
+        ${pickers()}
       </div>
       <dl class="hints" data-el="hints"></dl>
       <section class="panel result" data-el="result" hidden>
@@ -99,10 +118,8 @@ export class Hud {
         <p class="big" data-el="resultTime"></p>
         <p class="sub" data-el="resultSub"></p>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
-        <div class="row">
-          <button data-act="share" data-el="share">Challenge a friend</button>
-          <button data-act="switch" data-el="otherResult"></button>
-        </div>
+        <button class="second" data-act="share" data-el="share">Challenge a friend</button>
+        ${pickers()}
         <label class="link" data-el="link" hidden>Copy this link <input readonly data-el="linkText" /></label>
       </section>
       <section class="panel settings" data-el="settings" hidden>
@@ -123,7 +140,8 @@ export class Hud {
       act.blur()
       if (act.dataset.act === 'restart') actions.restart()
       if (act.dataset.act === 'respawn') actions.respawn()
-      if (act.dataset.act === 'switch') actions.switchStage()
+      if (act.dataset.act === 'switch') actions.switchStage(act.dataset.to as Place)
+      if (act.dataset.act === 'car') actions.switchCar(act.dataset.to)
       if (act.dataset.act === 'share') actions.share()
       if (act.dataset.act === 'settings') actions.toggleSettings()
     })
@@ -141,8 +159,8 @@ export class Hud {
 
   setStage(stage: StageInfo) {
     this.text('where', stage.title)
-    this.text('other', stage.other)
-    this.text('otherResult', stage.other)
+    for (const b of this.root.querySelectorAll<HTMLElement>('.picker button'))
+      b.setAttribute('aria-pressed', String(b.dataset.to === stage.place || b.dataset.to === stage.car))
   }
 
   private text(name: string, value: string) {
@@ -155,16 +173,17 @@ export class Hud {
   setDevice(d: Device) {
     if (document.body.dataset.device === d) return
     document.body.dataset.device = d
-    this.el.hints.innerHTML = hints[d].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
+    this.el.hints.innerHTML = hints[d].map(([k, v]) => `<div><dt>${k}</dt><dd>${this.race.drift ? v.replace('last checkpoint', 'back to the start') : v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
     this.text('againKey', d === 'keyboard' ? 'R' : d === 'gamepad' ? 'menu' : '')
-    this.text('otherKey', d === 'keyboard' ? 'T' : d === 'gamepad' ? 'X' : '')
+    const keys: Record<string, string> = d === 'keyboard' ? { stage: 'T', car: 'V' } : d === 'gamepad' ? { stage: 'X', car: 'LB' } : {}
+    for (const k of this.root.querySelectorAll<HTMLElement>('[data-key]')) k.textContent = keys[k.dataset.key!] ?? ''
   }
 
   refreshBest() {
     const { best, rival } = this.race
-    const own = best ? `best ${formatTime(best.ticks)}` : 'first run'
-    this.text('best', rival ? `${own}, to beat ${formatTime(rival.ticks)}` : own)
+    const own = best ? `best ${formatRun(best)}` : 'first run'
+    this.text('best', rival ? `${own}, to beat ${formatRun(rival)}` : own)
   }
 
   message(text: string, tone: '' | 'good' | 'bad' = '', seconds = 1.8) {
@@ -194,14 +213,15 @@ export class Hud {
     if (phase !== 'finished') this.el.result.hidden = true
   }
 
-  finish({ ticks, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[]) {
-    const won = rival !== null && rival < 0
+  finish({ ticks, score, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[]) {
+    const won = rival !== null && (score === undefined ? rival < 0 : rival > 0)
+    const difference = score === undefined ? formatDelta : formatPoints
     this.text('resultTag', won ? 'challenge won' : best ? (delta === null ? 'first time on the board' : 'new best') : 'finished')
-    this.text('resultTime', formatTime(ticks))
+    this.text('resultTime', score === undefined ? formatTime(ticks) : formatScore(score))
     const parts: string[] = []
-    if (rival !== null) parts.push(`${formatDelta(rival)} on the challenge`)
-    if (delta !== null) parts.push(`${formatDelta(delta)} on your ${best ? 'old best' : 'best'}`)
-    if (penalties) parts.push(`includes ${penalties * 5} s of penalties`)
+    if (rival !== null) parts.push(`${difference(rival)} on the challenge`)
+    if (delta !== null) parts.push(`${difference(delta)} on your ${best ? 'old best' : 'best'}`)
+    if (penalties && score === undefined) parts.push(`includes ${penalties * 5} s of penalties`)
     parts.push(...extra)
     if (!parts.length) parts.push('your ghost will be waiting')
     this.text('resultSub', parts.join(', '))
@@ -229,11 +249,20 @@ export class Hud {
   /** Once per frame. ghostIndex: road sample the ghost is at, or null. */
   update(ghostIndex: number | null) {
     const { race } = this
-    this.text('time', formatTime(race.clock))
+    this.text('time', formatTime(race.drift ? Math.max(0, race.limit - race.clock) : race.clock))
     const v = race.vehicle
     this.text('speed', String(Math.round(Math.hypot(v.forwardSpeed, v.sideSpeed) * 3.6)))
     this.text('gear', v.forwardSpeed < -0.5 ? 'R' : String(v.gear))
     this.el.revs.style.clipPath = `inset(0 ${(100 - (v.rpm / v.cfg.drivetrain.maxRpm) * 100).toFixed(1)}% 0 0)`
+    if (race.drift) {
+      const { drift } = race
+      this.text('score', formatScore(drift.points))
+      this.text('multiplier', drift.chain > 0 ? `x${drift.multiplier}` : '')
+      this.el.grace.style.width = `${((drift.grace / scoring.grace) * 100).toFixed(0)}%`
+      this.el.score.parentElement!.dataset.live = drift.inside && drift.sliding ? 'double' : drift.sliding ? 'on' : ''
+      this.el.time.dataset.low = String(race.phase === 'racing' && race.limit - race.clock < 600)
+      return
+    }
     const g = race.gates
     const at = (i: number) => `${(Math.min(1, Math.max(0, (i - g[0]) / (g[g.length - 1] - g[0]))) * 100).toFixed(2)}%`
     this.el.mark.style.left = at(race.roadIndex)

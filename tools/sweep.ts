@@ -1,14 +1,16 @@
 // Scores one tuning variant over many bot runs. Usage: node tools/sweep.ts '{"steering.keyCurve":1.6}' [seeds] [skills]
 import RAPIER from '@dimforge/rapier3d-compat'
-import { crossover } from '../src/config/car.ts'
+import { cars } from '../src/config/cars.ts'
 import { thePass } from '../src/config/stage.ts'
 import { Race } from '../src/sim/race.ts'
 import { keyboardBot, skills } from './bot.ts'
 
+const car = cars[process.env.CAR ?? 'crossover']
+
 await RAPIER.init()
 const patch = JSON.parse(process.argv[2] ?? '{}') as Record<string, unknown>
 const seeds = Number(process.argv[3] ?? 8)
-const cfg = structuredClone(crossover) as any
+const cfg = structuredClone(car) as any
 for (const [path, value] of Object.entries(patch)) {
   const keys = path.split('.')
   const last = keys.pop()!

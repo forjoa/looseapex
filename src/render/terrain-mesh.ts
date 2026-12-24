@@ -16,6 +16,7 @@ const snow = c(P.snow)
 const snowShade = c('#c8cfe2')
 const gravel = c(P.gravel)
 const dirt = c(P.dirt)
+const asphalt = c(P.asphalt)
 
 /** Everything static on the ground, cut into chunks that can be culled by distance. */
 export class TerrainMesh {
@@ -135,6 +136,14 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
   const bare = smoothstep(0.62, 0.95, slope + (grain - 0.5) * 0.25)
   out.lerp(grain > 0.55 ? rock : rockDark, bare)
   const edge = t.edge[k]
+  const floor = t.arena && Math.hypot(t.x0 + x - t.arena.x, t.z0 + z - t.arena.z)
+  if (t.arena && floor! < t.arena.radius) {
+    if (floor! < t.arena.asphalt) out.copy(asphalt)
+    else if (t.snow[k] > 0.5) out.copy(patch > 0.5 ? snow : snowShade)
+    else out.copy(dirt).lerp(gravel, patch * 0.6)
+    out.multiplyScalar(lerp(0.92, 1.05, grain))
+    return
+  }
   if (edge < 5) {
     const near = t.locate(t.x0 + x, t.z0 + z)
     const loose = near && t.road.surface[Math.round(near.index)] === 'dirt' ? dirt : gravel

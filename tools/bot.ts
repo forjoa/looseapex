@@ -77,3 +77,36 @@ export function keyboardBot(race: Race, skill: Skill, seed = 1) {
   }
 }
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** Arena driver: heads for the live zone and slides around its barrel. Keys only. */
+export function arenaBot(race: Race, skill: Skill, seed = 1) {
+  const r = rng(seed)
+  const queue: { at: number; c: Controls }[] = []
+  let [t, nextThink, current, side] = [0, 0, neutral(), 1]
+  return (): Controls => {
+    t += 1 / 60
+    if (t >= nextThink) {
+      nextThink = t + skill.think * (0.7 + r() * 0.6)
+      const v = race.vehicle
+      const { zone } = race.drift!
+      const [dx, dz] = [zone.x - v.position.x, zone.z - v.position.z]
+      const dist = Math.hypot(dx, dz)
+      const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)
+      const travel = speed > 3 ? Math.atan2(v.velocity.x, v.velocity.z) : 0
+      const to = Math.atan2(dx, dz)
+      if (dist > 16) side = wrap(to - travel) >= 0 ? 1 : -1
+      // Aim beside the barrel, not at it; once close, orbit.
+      const orbit = 8.5
+      const aim = dist > orbit ? to - side * Math.asin(orbit / dist) : to - side * 1.7
+      const err = wrap(aim - travel - v.yawRate * skill.delay * 0.4)
+      const c = neutral()
+      c.throttle = speed < (dist < 22 ? 11 : 17) ? 1 : 0
+      c.brake = speed > (dist < 22 ? 14 : 24) ? 1 : 0
+      c.steer = err > 0.05 ? 1 : err < -0.05 ? -1 : 0
+      c.handbrake = dist < 24 && speed > 8 && Math.abs(v.arcade.slip) < 0.3 && c.steer !== 0
+      queue.push({ at: t + skill.delay, c })
+    }
+    while (queue.length && queue[0].at <= t) current = queue.shift()!.c
+    return current
+  }
+}

@@ -24,7 +24,7 @@ flowchart LR
 - **props**: instanced trees, rocks, barriers, marshal posts, signs. props near the road are collidable (simple shapes); far props are decoration only. a corner's braking reference should be a visible object, not a guess.
 - **checkpoints**: ordered gates for timing integrity and respawn points. falling off the mountain respawns at the last checkpoint with a time penalty, never a full restart.
 
-## stage roster (planned, in build order)
+## stage roster (in build order; 1 to 3 are in the game)
 
 1. **the pass** (v1) — pyrenean-style mountain stage: asphalt hairpins up top, dirt section mid-way, snow near the summit. one stage that shows all surfaces and the whole physics range. 90 seconds for a good run.
 2. **daily stage** — generated/variant stage from a seed: same terrain family, different route, weather and palette each day. this is the retention engine; build the generator after stage 1 feels right, not before.

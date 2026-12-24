@@ -88,5 +88,6 @@ export function buildRoad(stage: StageConfig): Road {
     ...gates,
     count - 1 - Math.round(stage.finishBeforeEnd / ROAD_STEP),
   ]
+  if (stage.arena) road.gates.length = 1
   return road
 }

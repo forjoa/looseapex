@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v1.2.0 — more to drive
+
+- **the hatch**: a second car, light and short, with its own low-poly body. it turns in sooner, slides 7 to 10 degrees wider than the crossover and takes a little longer to come back. same helpers, weaker: it expects you to catch it
+- **the bowl**: a drift arena. asphalt in the middle, snow on one side, dirt on the other, 60 seconds. only sliding scores: angle, speed and a multiplier that grows while you keep the slide alive. inside the glowing ring everything counts double, and filling it pays a bonus and lights the next one
+- pick stage and car on the start screen or after a run (T and V, X and LB on a gamepad)
+- each car keeps its own best run and ghost on every stage
+- challenge links work with both cars and in the bowl. your friend's ghost drives the car it was driven in; you pick yours
+- fixed: the crossover's bodywork was inside out, so from the side you looked into an empty shell. it is solid now, with tail lights you can see
+
+the crossover drives exactly as before: times, ghosts and links stay valid.
+
 ## v1.1.1 — sense of speed
 
 - 100 km/h no longer looks like 20. the road had no detail, so nothing rushed past: now asphalt, dirt, snow and grass have patches and stains, the verge has grass, stones and twice the marker poles

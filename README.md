@@ -47,7 +47,10 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | last checkpoint (+5 s) | C | Y | flag button |
 | restart | R | menu | arrow button |
 | settings, pause | Esc | view | sliders button |
-| today's stage / the pass, before or after a run | T | X | button |
+| change stage: the pass, today, the bowl (before or after a run) | T | X | buttons |
+| change car: crossover, hatch (before or after a run) | V | LB | buttons |
+
+**the bowl** is 60 seconds of sliding for points: hold the slide to raise the multiplier, do it inside the glowing ring for double.
 
 to drift: turn in, tap the handbrake, keep the gas on. hold the steering to hold the slide, let go to end it.
 
@@ -61,8 +64,8 @@ npm run lab      # handling numbers per surface on a flat pad
 npm run build && npm run size
 ```
 
-car feel lives in [src/config/car.ts](src/config/car.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the route in [src/config/stage.ts](src/config/stage.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
+car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the route in [src/config/stage.ts](src/config/stage.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 
-v1.1: the pass, plus a new stage every day and challenge links that carry your run. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v1.2: two cars, the pass, a new stage every day, a drift arena, and challenge links that carry your run. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

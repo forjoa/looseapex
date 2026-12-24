@@ -1,16 +1,18 @@
 // Drives whole stages headless with key-only bots. Usage: node tools/stage-run.ts [runs] [verbose]
 import RAPIER from '@dimforge/rapier3d-compat'
-import { crossover } from '../src/config/car.ts'
+import { cars } from '../src/config/cars.ts'
 import { thePass } from '../src/config/stage.ts'
 import { Race } from '../src/sim/race.ts'
 import { keyboardBot, skills } from './bot.ts'
+
+const car = cars[process.env.CAR ?? 'crossover']
 
 await RAPIER.init()
 const runs = Number(process.argv[2] ?? 4)
 const verbose = process.argv.includes('verbose')
 let failed = 0
 for (const [name, skill] of Object.entries(skills)) {
-  const race = new Race(RAPIER, thePass, crossover)
+  const race = new Race(RAPIER, thePass, car)
   if (name === 'expert') console.log(`trees ${race.props.trees.length} rocks ${race.props.rocks.length} rails ${race.props.rails.length} colliders ${race.sim.world.colliders.len()}`)
   for (let n = 1; n <= runs; n++) {
     race.best = null

@@ -1,29 +1,14 @@
 import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
-import { beam, box, loft, merge, tint } from './geo.ts'
+import { hatchShape } from './hatch-model.ts'
+import { beam, box, loft, merge, ring, tint } from './geo.ts'
 
 // Original low-poly awd crossover, built in code: no download, no licensed shape.
 // Body origin matches the physics body; the ground is about 0.70 m below it.
 
 const WHEEL_Y = -0.33
 const ARCH_R = 0.47
-
-/** One station of the hull: a ring of points from the keel round the left side to the bonnet and back. */
-function ring(z: number, bottom: number, shoulder: number, top: number, wLow: number, wMid: number, wTop: number): THREE.Vector3Tuple[] {
-  const mid = Math.max(bottom + 0.03, 0.06)
-  const half: [number, number][] = [
-    [wLow, bottom],
-    [wMid, mid],
-    [wMid - 0.015, shoulder],
-    [wTop, top],
-  ]
-  return [
-    ...half.map(([x, y]): THREE.Vector3Tuple => [x, y, z]),
-    [0, top + 0.025, z],
-    ...half.reverse().map(([x, y]): THREE.Vector3Tuple => [-x, y, z]),
-  ]
-}
 
 function hull(cfg: CarConfig) {
   const { frontZ, rearZ } = cfg.wheels
@@ -52,8 +37,8 @@ function hull(cfg: CarConfig) {
   for (const [z, y] of arch(rearZ)) add(z, Math.max(y, sill))
   add(-1.96, -0.2)
   add(-2.02, -0.1)
-  // Rings run nose to tail, which makes the winding face outwards.
-  return loft(stations)
+  // Tail to nose: that way round the faces look outwards.
+  return loft(stations.reverse())
 }
 
 function greenhouse() {
@@ -77,7 +62,7 @@ export interface CarModel {
   brakeLights: THREE.MeshBasicMaterial | null
 }
 
-function numberPlate(): THREE.CanvasTexture {
+function numberPlate(text: string): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = c.height = 64
   const g = c.getContext('2d')!
@@ -87,15 +72,35 @@ function numberPlate(): THREE.CanvasTexture {
   g.font = 'italic 900 52px system-ui, sans-serif'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.fillText('7', 31, 35)
+  g.fillText(text, 31, 35)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   return t
 }
 
-export function buildCar(cfg: CarConfig, ghost = false): CarModel {
-  const parts: THREE.BufferGeometry[] = []
-  const add = (color: string, ...g: THREE.BufferGeometry[]) => g.forEach((x) => parts.push(tint(x, color)))
+export type Add = (color: string, ...g: THREE.BufferGeometry[]) => void
+
+/** What differs from car to car. Wheels, lights and materials are shared. */
+export interface CarShape {
+  body(add: Add, cfg: CarConfig): void
+  /** Lit lamp glass, already tinted. */
+  lamps(): THREE.BufferGeometry[]
+  tail: { x: number; y: number; z: number; w: number; h: number }
+  plate: { x: number; y: number; z: number; size: number }
+  number: string
+  wheelY: number
+}
+
+const crossover: CarShape = {
+  wheelY: WHEEL_Y,
+  number: '7',
+  tail: { x: 0.66, y: 0.16, z: -2.035, w: 0.26, h: 0.13 },
+  plate: { x: 0.906, y: 0.13, z: 0.22, size: 0.42 },
+  lamps: () => [
+    ...[-0.42, -0.15, 0.15, 0.42].map((x) => tint(new THREE.CylinderGeometry(0.095, 0.095, 0.02, 10).rotateX(Math.PI / 2).translate(x, 0.33, 2.09), '#fff3cf')),
+    ...[1, -1].map((s) => tint(box(0.3, 0.09, 0.08, s * 0.6, 0.09, 2.04, 0, s * 0.16), '#fff3cf')),
+  ],
+  body(add, cfg) {
   const { frontZ, rearZ } = cfg.wheels
 
   add(P.paint, hull(cfg))
@@ -134,6 +139,8 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
     box(1.56, 0.2, 0.2, 0, -0.17, 2.0),
     box(0.92, 0.13, 0.05, 0, 0.06, 2.06),
     box(1.6, 0.22, 0.2, 0, -0.16, -1.96),
+    box(0.33, 0.2, 0.05, 0.66, 0.16, -2.01),
+    box(0.33, 0.2, 0.05, -0.66, 0.16, -2.01),
     box(1.14, 0.04, 0.05, 0, 0.965, -0.15),
     box(1.14, 0.04, 0.05, 0, 0.965, -1.1),
     box(1.3, 0.06, 1.0, 0, 0.0, 1.32),
@@ -147,6 +154,16 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
     const lamp = new THREE.CylinderGeometry(0.115, 0.095, 0.1, 10).rotateX(Math.PI / 2).translate(x, 0.33, 2.03)
     add(P.cladding, lamp)
   }
+  },
+}
+
+const shapes: Record<string, CarShape> = { crossover, hatch: hatchShape }
+
+export function buildCar(cfg: CarConfig, ghost = false): CarModel {
+  const shape = shapes[cfg.id]
+  const parts: THREE.BufferGeometry[] = []
+  shape.body((color, ...g) => g.forEach((x) => parts.push(tint(x, color))), cfg)
+  const { frontZ, rearZ } = cfg.wheels
 
   const root = new THREE.Group()
   const wheels: THREE.Group[] = []
@@ -159,20 +176,16 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
 
   let brakeLights: THREE.MeshBasicMaterial | null = null
   if (!ghost) {
-    const lampGlass: THREE.BufferGeometry[] = []
-    for (const x of [-0.42, -0.15, 0.15, 0.42])
-      lampGlass.push(tint(new THREE.CylinderGeometry(0.095, 0.095, 0.02, 10).rotateX(Math.PI / 2).translate(x, 0.33, 2.09), '#fff3cf'))
-    for (const s of [1, -1]) lampGlass.push(tint(box(0.3, 0.09, 0.08, s * 0.6, 0.09, 2.04, 0, s * 0.16), '#fff3cf'))
-    root.add(new THREE.Mesh(merge(lampGlass), new THREE.MeshBasicMaterial({ vertexColors: true })))
+    root.add(new THREE.Mesh(merge(shape.lamps()), new THREE.MeshBasicMaterial({ vertexColors: true })))
 
     brakeLights = new THREE.MeshBasicMaterial({ color: '#7a1010' })
-    const tail = merge([1, -1].map((s) => tint(box(0.26, 0.13, 0.06, s * 0.66, 0.16, -2.01), '#fff')))
+    const tail = merge([1, -1].map((s) => tint(box(shape.tail.w, shape.tail.h, 0.06, s * shape.tail.x, shape.tail.y, shape.tail.z), '#fff')))
     root.add(new THREE.Mesh(tail, brakeLights))
 
-    const plateMat = new THREE.MeshLambertMaterial({ map: numberPlate() })
+    const plateMat = new THREE.MeshLambertMaterial({ map: numberPlate(shape.number) })
     for (const s of [1, -1]) {
-      const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.34), plateMat)
-      plate.position.set(s * 0.906, 0.13, 0.22)
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(shape.plate.size, shape.plate.size * 0.8), plateMat)
+      plate.position.set(s * shape.plate.x, shape.plate.y, shape.plate.z)
       plate.rotation.y = (s * Math.PI) / 2
       root.add(plate)
     }
@@ -187,7 +200,7 @@ export function buildCar(cfg: CarConfig, ghost = false): CarModel {
     const spinner = new THREE.Group()
     spinner.add(wheel)
     pivot.add(spinner)
-    pivot.position.set(i % 2 === 0 ? cfg.wheels.halfTrack : -cfg.wheels.halfTrack, WHEEL_Y, i < 2 ? frontZ : rearZ)
+    pivot.position.set(i % 2 === 0 ? cfg.wheels.halfTrack : -cfg.wheels.halfTrack, shape.wheelY, i < 2 ? frontZ : rearZ)
     root.add(pivot)
     wheels.push(pivot)
   }

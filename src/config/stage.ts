@@ -1,5 +1,6 @@
 // The Pass. The whole route as a co-driver would read it: straights and corners in order.
 // Angles: positive turns left. Grade in percent. Lengths and radii in metres.
+import type { ArenaConfig } from './arena.ts'
 import type { MoodId } from './moods.ts'
 import type { SurfaceId } from './surfaces.ts'
 
@@ -31,6 +32,8 @@ export interface StageConfig {
   finishBeforeEnd: number
   mood: MoodId
   sections: readonly Section[]
+  /** Present on drift arenas, which have a bowl instead of a finish line. */
+  arena?: ArenaConfig
 }
 
 export const thePass: StageConfig = {

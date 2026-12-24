@@ -161,4 +161,6 @@ export const crossover = {
   },
 } as const
 
-export type CarConfig = typeof crossover
+/** The shape of a car config: the crossover's, with the exact numbers forgotten. */
+type Loose<T> = T extends number ? number : T extends string ? string : { readonly [K in keyof T]: Loose<T[K]> }
+export type CarConfig = Loose<typeof crossover>

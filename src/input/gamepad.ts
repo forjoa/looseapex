@@ -1,7 +1,7 @@
 import type { Controls } from './controls.ts'
 
 const DEAD = 0.12
-const EDGE = { 0: 'any', 1: 'any', 2: 'switch', 3: 'respawn', 8: 'settings', 9: 'restart' } as const
+const EDGE = { 0: 'any', 1: 'any', 2: 'switch', 3: 'respawn', 4: 'car', 8: 'settings', 9: 'restart' } as const
 export type PadAction = (typeof EDGE)[keyof typeof EDGE]
 
 /** Standard mapping: left stick or d-pad steers, triggers drive, A or RB is the handbrake. */

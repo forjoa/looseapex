@@ -28,7 +28,7 @@ const drive = (name) => page.evaluate((skillName) => {
     on ? held.add(code) : held.delete(code)
     dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true }))
   }
-  const bot = Bot.keyboardBot(race, Bot.skills[skillName], 2)
+  const bot = race.drift ? Bot.arenaBot(race, Bot.skills[skillName], 2) : Bot.keyboardBot(race, Bot.skills[skillName], 2)
   const stats = (window.stats = { frames: [], scales: [], minScale: 1 })
   let lastClock = -1
   let last = performance.now()
@@ -62,7 +62,7 @@ const s = await page.evaluate(() => {
   const f = window.stats.frames.slice(5).sort((a, b) => a - b)
   const avg = f.reduce((a, b) => a + b, 0) / f.length
   return {
-    phase: race.phase, time: race.clock / 60, penalties: race.penalties, best: race.best?.ticks / 60, ghostFrames: race.best?.frames.length / 8,
+    phase: race.phase, score: race.drift?.points, time: race.clock / 60, penalties: race.penalties, best: race.best?.ticks / 60, ghostFrames: race.best?.frames.length / 8,
     fps: 1000 / avg, p99ms: f[Math.floor(f.length * 0.99)], worst: f.at(-1), over20ms: f.filter((x) => x > 20).length, frames: f.length,
     minScale: window.stats.minScale, tier: quality.tier, canvas: [view.width, view.height],
   }

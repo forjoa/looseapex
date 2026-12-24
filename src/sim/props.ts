@@ -29,13 +29,14 @@ export interface Props {
   poles: Prop[]
   huts: Prop[]
   gates: GateProp[]
+  barrels: Prop[]
 }
 
 /** Decide where everything stands. Deterministic: same seed, same mountain. */
 export function placeProps(t: Terrain, stage: StageConfig): Props {
   const r = rng(stage.seed * 7919)
   const { road } = t
-  const props: Props = { trees: [], rocks: [], rails: [], chevrons: [], poles: [], huts: [], gates: [] }
+  const props: Props = { trees: [], rocks: [], rails: [], chevrons: [], poles: [], huts: [], gates: [], barrels: [] }
 
   // Gates first: nothing may stand in them.
   road.gates.forEach((g, i) => {
@@ -51,6 +52,12 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
       leftY: t.heightAt(lx, lz), rightY: t.heightAt(rx, rz),
     })
   })
+
+  if (stage.arena)
+    for (const [dx, dz] of stage.arena.zones) {
+      const [x, z] = [stage.arena.x + dx, stage.arena.z + dz]
+      props.barrels.push({ x, y: t.heightAt(x, z), z, yaw: 0, scale: stage.arena.barrel, tone: r() })
+    }
 
   // Beside-the-road point: side +1 is left.
   const beside = (i: number, side: number, out: number) => {
@@ -89,6 +96,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
 
   // A handful of shepherd huts by the lower road.
   for (const [i, side, out] of [[34, 1, 13], [88, -1, 15], [132, 1, 14], [318, -1, 14], [690, 1, 16]] as const) {
+    if (i >= road.count) continue
     const p = beside(i, side, out)
     // On other routes this spot can belong to another leg of the road.
     if (t.sample(t.edge, p.x, p.z) < 8) continue
@@ -137,6 +145,8 @@ export function addPropColliders(rapier: Rapier, world: RAPIER.World, t: Terrain
     if (reachable(p)) add(rapier.ColliderDesc.ball(p.scale * 0.8).setTranslation(p.x, p.y + p.scale * 0.1, p.z).setFriction(0.2))
   for (const p of props.huts)
     add(rapier.ColliderDesc.cuboid(2.6, 2, 3.6).setTranslation(p.x, p.y + 1.6, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.1))
+  for (const p of props.barrels)
+    add(rapier.ColliderDesc.cylinder(1.5, p.scale).setTranslation(p.x, p.y + 1, p.z).setFriction(0.05).setRestitution(0.2))
   // Rails are slippery on purpose: leaning on one costs speed, it does not grab the car.
   for (const p of props.rails)
     add(rapier.ColliderDesc.cuboid(0.12, 0.6, p.length / 2 + 0.15).setTranslation(p.x, p.y + 0.5, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.02).setRestitution(0.05))

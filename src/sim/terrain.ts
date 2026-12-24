@@ -1,4 +1,5 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
+import type { ArenaConfig } from '../config/arena.ts'
 import type { StageConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
@@ -43,9 +44,11 @@ export class Terrain implements Ground {
   private near: Int16Array
   readonly start: Pose
   readonly noise: ReturnType<typeof makeNoise>
+  readonly arena: ArenaConfig | null
 
   constructor(stage: StageConfig) {
     const road = (this.road = buildRoad(stage))
+    this.arena = stage.arena ?? null
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
     for (let i = 0; i < road.count; i++) {
@@ -53,6 +56,13 @@ export class Terrain implements Ground {
       xb = Math.max(xb, road.x[i])
       za = Math.min(za, road.z[i])
       zb = Math.max(zb, road.z[i])
+    }
+    if (this.arena) {
+      const { x, z, radius } = this.arena
+      xa = Math.min(xa, x - radius)
+      xb = Math.max(xb, x + radius)
+      za = Math.min(za, z - radius)
+      zb = Math.max(zb, z + radius)
     }
     this.x0 = Math.floor((xa - MARGIN) / CELL) * CELL
     this.z0 = Math.floor((za - MARGIN) / CELL) * CELL
@@ -67,7 +77,36 @@ export class Terrain implements Ground {
 
     this.stampRoad()
     this.shape()
+    if (this.arena) this.shapeBowl(this.arena)
     this.start = this.poseAt(road.gates[0] - 7)
+  }
+
+  /** A flat floor, a banked rim that sends you back in, mountains behind it. */
+  private shapeBowl(a: ArenaConfig) {
+    const { nx, nz, noise } = this
+    for (let ix = 0; ix <= nx; ix++)
+      for (let iz = 0; iz <= nz; iz++) {
+        const k = ix * (nz + 1) + iz
+        const x = this.x0 + ix * CELL
+        const z = this.z0 + iz * CELL
+        const d = this.fromMiddle(x, z)
+        const out = d - a.radius
+        const rim = clamp((out + 20) / 20, 0, 1)
+        const ridge = noise.fbm(x / 80 + 3, z / 80, 3)
+        let h = 6 * rim * rim + noise.noise(x / 14, z / 14) * 0.28 * smoothstep(a.asphalt, a.asphalt + 14, d)
+        h += clamp(out, 0, 12) * 0.35 + (ridge * 26 + 16) * smoothstep(12, 80, out) + (24 + ridge * 40) * smoothstep(60, 140, out)
+        // The approach road cuts through the rim.
+        const onRoad = this.edge[k] < REACH ? smoothstep(VERGE, VERGE + 9, this.edge[k]) : 1
+        this.heights[k] = lerp(this.heights[k], h, onRoad)
+        this.edge[k] = Math.min(this.edge[k], clamp(out, -REACH, REACH))
+        const half = smoothstep(-9, 9, x - a.x + noise.noise(x / 9, z / 9) * 5)
+        this.snow[k] = clamp(half + smoothstep(50, 90, h) * 0.6, 0, 1)
+      }
+  }
+
+  private fromMiddle(x: number, z: number) {
+    const a = this.arena!
+    return Math.sqrt((x - a.x) * (x - a.x) + (z - a.z) * (z - a.z))
   }
 
   private stampRoad() {
@@ -200,6 +239,11 @@ export class Terrain implements Ground {
   }
 
   surfaceAt(x: number, z: number): SurfaceId {
+    if (this.arena) {
+      const d = this.fromMiddle(x, z)
+      if (d < this.arena.asphalt) return 'asphalt'
+      if (d < this.arena.radius) return this.sample(this.snow, x, z) > 0.5 ? 'snow' : 'dirt'
+    }
     const hit = this.locate(x, z)
     if (hit) {
       const e = Math.abs(hit.lateral) - this.at(this.road.half, hit.index)

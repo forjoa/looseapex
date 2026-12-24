@@ -1,9 +1,11 @@
 // Headless handling lab on the flat pad. Usage: node tools/lab.ts
 import RAPIER from '@dimforge/rapier3d-compat'
-import { crossover } from '../src/config/car.ts'
+import { cars } from '../src/config/cars.ts'
 import { neutral, type Controls } from '../src/input/controls.ts'
 import { flatGround } from '../src/sim/ground.ts'
 import { Simulation } from '../src/sim/simulation.ts'
+
+const car = cars[process.env.CAR ?? 'crossover']
 
 await RAPIER.init()
 const X = { asphalt: 0, dirt: 1000, snow: -1000 } as const
@@ -11,7 +13,7 @@ const deg = (r: number) => (r * 180) / Math.PI
 export const kmh = (v: number) => v * 3.6
 
 function run(surface: keyof typeof X, seconds: number, drive: (t: number, s: Simulation) => Partial<Controls>, sample?: (t: number, s: Simulation) => void) {
-  const sim = new Simulation(RAPIER, flatGround, crossover)
+  const sim = new Simulation(RAPIER, flatGround, car)
   sim.place({ ...flatGround.start, x: X[surface] })
   for (let i = 0; i < seconds * 60; i++) {
     const t = i / 60

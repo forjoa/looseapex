@@ -14,6 +14,7 @@ import { buildSky } from './sky.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { TerrainMesh } from './terrain-mesh.ts'
 import { WheelEffects } from './wheel-effects.ts'
+import { ZoneMarker } from './zone-marker.ts'
 
 /** Soft contact shadow: solid under the car, vertex alpha fading to nothing at the rim. */
 function blobGeometry() {
@@ -37,7 +38,8 @@ export class View {
   readonly props: PropsMesh
   readonly ghost: GhostView
   /** The run from a challenge link, in its own colour. */
-  readonly rival: GhostView
+  rival: GhostView | null = null
+  private zones: ZoneMarker | null = null
   readonly marks = new SkidMarks()
   showGhost = true
   private blob: THREE.Mesh
@@ -82,15 +84,21 @@ export class View {
     this.chase.calm = this.calm
     scene.add(this.roadside.group, this.lines.mesh)
     this.ghost = new GhostView(cfg)
-    this.rival = new GhostView(cfg, '#ffc24a')
+    if (race.drift) scene.add((this.zones = new ZoneMarker(race.terrain, race.drift)).group)
     this.blob = new THREE.Mesh(
       blobGeometry(),
       new THREE.MeshBasicMaterial({ color: '#1b1826', vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }),
     )
     this.blob.renderOrder = 2
-    scene.add(this.blob, this.marks.mesh, this.ghost.model.root, this.rival.model.root)
+    scene.add(this.blob, this.marks.mesh, this.ghost.model.root)
     scene.add(this.terrain.group, this.props.group, this.car.model.root, this.particles.points)
     this.chase.heightAt = (x, z) => race.terrain.heightAt(x, z)
+  }
+
+  /** The challenger may have driven another car. */
+  addRival(cfg: CarConfig) {
+    this.rival = new GhostView(cfg, '#ffc24a')
+    this.scene.add(this.rival.model.root)
   }
 
   snap() {
@@ -132,7 +140,8 @@ export class View {
 
     const racing = race.phase === 'racing' || race.phase === 'countdown'
     this.ghost.update(this.showGhost && racing ? race.best : null, race.clock, alpha, position)
-    this.rival.update(racing ? race.rival : null, race.clock, alpha, position)
+    this.rival?.update(racing ? race.rival : null, race.clock, alpha, position)
+    this.zones?.update(dt, position)
 
     if (this.blob.visible) {
       const ground = race.terrain.heightAt(position.x, position.z)

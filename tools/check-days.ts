@@ -5,7 +5,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dailyFixes } from '../src/config/daily-fixes.ts'
-import { crossover } from '../src/config/car.ts'
+import { carById } from '../src/config/cars.ts'
 import { dailyStage, today } from '../src/sim/daily.ts'
 import { Race } from '../src/sim/race.ts'
 import { buildRoad, ROAD_STEP } from '../src/sim/road.ts'
@@ -16,7 +16,7 @@ interface Result { salt: number; day: string; line: string; problem: string }
 async function check(day: string, salt = dailyFixes[day] ?? 0): Promise<Result> {
   await RAPIER.init()
   const stage = dailyStage(day, salt)
-  const race = new Race(RAPIER, stage, crossover)
+  const race = new Race(RAPIER, stage, carById(process.env.CAR ?? 'crossover')!)
   const run = (skill: string, seed: number) => {
     race.best = null
     race.restart()

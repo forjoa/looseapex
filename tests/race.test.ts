@@ -47,8 +47,9 @@ test('the ghost is the run, exactly, also after saving and loading', () => {
     assert.equal(ghost.frames[i * FRAME], path[i * 2])
     assert.equal(ghost.frames[i * FRAME + 2], path[i * 2 + 1])
   }
-  assert.ok(saveGhost(thePass, ghost))
-  assert.deepEqual(loadGhost(thePass), ghost)
+  assert.ok(saveGhost(thePass, 'crossover', ghost))
+  assert.deepEqual(loadGhost(thePass, 'crossover'), ghost)
+  assert.equal(loadGhost(thePass, 'hatch'), null)
 })
 
 test('a slower run does not replace the best', () => {
