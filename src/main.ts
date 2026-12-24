@@ -1,5 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { Audio } from './audio/audio.ts'
+import { Board, explain, type Standings } from './board.ts'
 import { carById, cars } from './config/cars.ts'
 import { game } from './config/game.ts'
 import { applyMood } from './config/moods.ts'
@@ -41,10 +42,11 @@ async function start() {
   audio.setVolume(settings.volume)
 
   let paused = false
-  const setPaused = (p: boolean) => {
+  const setPaused = (p: boolean, panel = p) => {
     if (paused === p) return
     paused = p
-    hud.toggleSettings(p)
+    hud.toggleSettings(panel)
+    if (!p) hud.openBoard(false)
     audio.setPaused(p)
     touch.release()
     last = performance.now()
@@ -61,6 +63,7 @@ async function start() {
   const info = (): StageInfo => ({
     title: day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
     // An old day is a different place from today.
+    board: day ? `${stage.name}, ${prettyDay(day)}` : stage.name,
     place: day && day !== today() ? null : place,
     car: car.id,
   })
@@ -99,11 +102,82 @@ async function start() {
     }
   }
 
+  const board = new Board(stage)
+  let standings: Standings | null = null
+  /** Best run on this device, if the server can still drive it. */
+  const postable = () => (race.best?.trace?.physics === game.physics ? race.best : null)
+  const boardNote = () => {
+    if (!standings) return ''
+    const { total, open, rows } = standings
+    const own = rows.find((r) => r.player === board.me)
+    if (!total) return open ? 'Nobody yet. The first run takes it.' : 'Nobody drove here that day.'
+    return `${total} ${total === 1 ? 'driver' : 'drivers'}${own ? `, you are ${own.place}.` : '.'} Pick one to race their ghost.`
+  }
+  const drawBoard = (note = boardNote()) => hud.showBoard(note, standings, board.me, !board.name && !!postable() && standings?.open === true)
+  const post = async (name: string) => {
+    const run = postable()
+    if (!run?.trace) return
+    if (hud.boardOpen) drawBoard('Driving your run again on the server…')
+    try {
+      standings = await board.submit(name, await encodeTrace(run.trace))
+      const place = standings.rows.find((r) => r.player === board.me)?.place
+      if (place) hud.placed(`Board: ${place} of ${standings.total}`)
+      hud.canLeave(true)
+      drawBoard()
+    } catch (e) {
+      drawBoard(explain(e))
+    }
+  }
+  const toggleBoard = async () => {
+    const open = !hud.boardOpen
+    // Mid-run the clock waits behind the panel.
+    if (open && race.phase !== 'waiting' && race.phase !== 'finished') setPaused(true, false)
+    if (!open && paused) setPaused(false)
+    hud.openBoard(open, info().board)
+    if (!open) return
+    drawBoard('Loading…')
+    try {
+      standings = await board.standings()
+      drawBoard()
+      // A better run than the one up there, driven while offline or before there was a name.
+      const own = standings.rows.find((r) => r.player === board.me)
+      const run = postable()
+      const better = run && (!own || (own.score === null ? run.ticks < own.ticks : (run.score ?? 0) > own.score))
+      if (board.name && standings.open && better) await post(board.name)
+    } catch (e) {
+      drawBoard(explain(e))
+    }
+  }
+  const raceAgainst = async (player: string) => {
+    drawBoard('Fetching the run…')
+    try {
+      const next = stageUrl(place, day, await board.trace(player))
+      if (next === location.href) location.reload()
+      else location.href = next
+    } catch (e) {
+      drawBoard(explain(e))
+    }
+  }
+  const leaveBoard = async () => {
+    try {
+      await board.leave()
+      standings = null
+      hud.canLeave(false)
+      hud.message('your runs are off the boards', '', 3)
+    } catch (e) {
+      hud.message(explain(e), 'bad', 4)
+    }
+  }
+
   let chosen = settings.quality
   const hud = new Hud(race, settings, info(), {
     switchStage,
     switchCar,
     share: () => void share(),
+    toggleBoard: () => void toggleBoard(),
+    post: (name) => void post(name),
+    race: (player) => void raceAgainst(player),
+    leaveBoard: () => void leaveBoard(),
     restart,
     respawn,
     toggleSettings: () => setPaused(!paused),
@@ -125,7 +199,10 @@ async function start() {
   const keyboard = new Keyboard((code) => {
     audio.unlock()
     useDevice('keyboard')
-    if (code === 'Escape' || code === 'KeyP') setPaused(!paused)
+    if (code === 'KeyL') void toggleBoard()
+    else if (hud.boardOpen && !paused) {
+      if (code === 'Escape' || code === 'KeyR' || code === 'Enter') void toggleBoard()
+    } else if (code === 'Escape' || code === 'KeyP') setPaused(!paused)
     else if (code === 'KeyR' || (code === 'Enter' && race.phase === 'finished')) restart()
     else if (code === 'KeyC') respawn()
     else if (code === 'KeyT' && idle()) switchStage()
@@ -146,7 +223,8 @@ async function start() {
   addEventListener('pointerdown', (e) => {
     audio.unlock()
     if ((e.target as HTMLElement).closest('button, .panel')) return
-    if (race.phase === 'waiting' && !paused) restart()
+    if (hud.boardOpen) void toggleBoard()
+    else if (race.phase === 'waiting' && !paused) restart()
   })
   addEventListener('contextmenu', (e) => e.preventDefault())
 
@@ -212,11 +290,13 @@ async function start() {
         if (e.best && race.best) saveGhost(stage, car.id, race.best)
         hud.setStage(info())
         hud.finish(e, day ? dayNotes(day, e.ticks) : [])
+        if (e.best && board.name) void post(board.name)
         for (const [i, f] of (e.best ? [523, 659, 784, 1046] : [523, 659, 523]).entries()) audio.beep(f, 0.3, i * 0.11)
         break
     }
   }
   hud.setPhase('waiting')
+  hud.canLeave(!!board.name)
 
   const dayNotes = (d: string, ticks: number) => {
     saveDay(d, ticks)

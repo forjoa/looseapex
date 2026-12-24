@@ -1,6 +1,7 @@
 import { scoring } from '../config/arena.ts'
 import type { Race, RaceEvent } from '../sim/race.ts'
 import { cars } from '../config/cars.ts'
+import type { Standings } from '../board.ts'
 import type { Place } from '../route.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
@@ -24,6 +25,7 @@ const hints: Record<Device, [string, string][]> = {
     ['space', 'handbrake'],
     ['C', `last checkpoint`],
     ['R', 'restart'],
+    ['L', 'leaderboard'],
   ],
   gamepad: [
     ['stick', 'steer'],
@@ -50,6 +52,8 @@ const icon = (path: string) =>
 export interface StageInfo {
   /** One line under the banner: which stage, which day. */
   title: string
+  /** Heading of the leaderboard. */
+  board: string
   /** null on a day that has passed: none of the three buttons is where you are. */
   place: Place | null
   car: string
@@ -62,6 +66,10 @@ export interface HudActions {
   switchStage(to?: Place): void
   switchCar(to?: string): void
   share(): void
+  toggleBoard(): void
+  post(name: string): void
+  race(player: string): void
+  leaveBoard(): void
   change(s: Settings): void
 }
 
@@ -102,6 +110,7 @@ export class Hud {
       <div class="buttons">
         <button data-act="respawn" title="Back to last checkpoint (C)">${icon('M5 4v16M5 5h12l-3 4 3 4H5')}<span class="sr">Back to last checkpoint</span></button>
         <button data-act="restart" title="Restart (R)">${icon('M4 12a8 8 0 1 0 3-6.2M4 4v5h5')}<span class="sr">Restart</span></button>
+        <button data-act="board" title="Leaderboard (L)">${icon('M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M3 20h18')}<span class="sr">Leaderboard</span></button>
         <button data-act="settings" title="Settings (Esc)">${icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5')}<span class="sr">Settings</span></button>
       </div>
       <div class="message" data-el="message" role="status"></div>
@@ -118,9 +127,23 @@ export class Hud {
         <p class="big" data-el="resultTime"></p>
         <p class="sub" data-el="resultSub"></p>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
-        <button class="second" data-act="share" data-el="share">Challenge a friend</button>
+        <div class="row">
+          <button class="second" data-act="share" data-el="share">Challenge a friend</button>
+          <button class="second" data-act="board" data-el="toBoard">Leaderboard</button>
+        </div>
         ${pickers()}
         <label class="link" data-el="link" hidden>Copy this link <input readonly data-el="linkText" /></label>
+      </section>
+      <section class="panel board" data-el="board" hidden>
+        <h2 data-el="boardTitle"></h2>
+        <p class="note" data-el="boardNote" role="status"></p>
+        <ol data-el="rows"></ol>
+        <form data-el="post" hidden>
+          <label>Your name on the board <input name="name" maxlength="16" autocomplete="nickname" spellcheck="false" required /></label>
+          <button class="main">Post my run</button>
+          <p class="fine">The name and the run become public. Later bests post themselves.</p>
+        </form>
+        <button class="second" data-act="board">Close</button>
       </section>
       <section class="panel settings" data-el="settings" hidden>
         <h2>Settings</h2>
@@ -129,6 +152,7 @@ export class Hud {
           <select data-set="quality">${(['auto', 'low', 'medium', 'high'] as QualityChoice[]).map((q) => `<option ${q === settings.quality ? 'selected' : ''}>${q}</option>`).join('')}</select>
         </label>
         <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
+        <button class="second" data-act="leave" data-el="leave" hidden>Remove my runs from the boards</button>
         <button class="main" data-act="settings">Back to driving</button>
       </section>`
     for (const e of this.root.querySelectorAll<HTMLElement>('[data-el]')) this.el[e.dataset.el!] = e
@@ -143,10 +167,20 @@ export class Hud {
       if (act.dataset.act === 'switch') actions.switchStage(act.dataset.to as Place)
       if (act.dataset.act === 'car') actions.switchCar(act.dataset.to)
       if (act.dataset.act === 'share') actions.share()
+      if (act.dataset.act === 'board') actions.toggleBoard()
+      if (act.dataset.act === 'race') actions.race(act.dataset.to!)
+      if (act.dataset.act === 'leave') actions.leaveBoard()
       if (act.dataset.act === 'settings') actions.toggleSettings()
+    })
+    this.el.post.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const field = this.el.post.querySelector('input')!
+      field.blur()
+      actions.post(field.value)
     })
     this.root.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement
+      if (!t.dataset.set) return
       if (t.dataset.set === 'volume') settings.volume = Number(t.value)
       if (t.dataset.set === 'quality') settings.quality = t.value as QualityChoice
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
@@ -211,6 +245,7 @@ export class Hud {
   setPhase(phase: Race['phase']) {
     document.body.dataset.phase = phase
     if (phase !== 'finished') this.el.result.hidden = true
+    if (phase === 'countdown') this.el.board.hidden = true
   }
 
   finish({ ticks, score, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[]) {
@@ -227,6 +262,7 @@ export class Hud {
     this.text('resultSub', parts.join(', '))
     this.el.resultTime.dataset.tone = best || won ? 'good' : ''
     this.text('share', 'Challenge a friend')
+    this.text('toBoard', 'Leaderboard')
     this.el.link.hidden = true
     this.el.result.hidden = false
     this.refreshBest()
@@ -240,6 +276,47 @@ export class Hud {
     field.value = how
     this.el.link.hidden = false
     field.select()
+  }
+
+  get boardOpen() {
+    return !this.el.board.hidden
+  }
+
+  openBoard(open: boolean, title = '') {
+    this.el.board.hidden = !open
+    if (open) this.text('boardTitle', title)
+  }
+
+  /** canPost: there is a run worth posting and no name to post it under yet. */
+  showBoard(note: string, s: Standings | null, me: string, canPost: boolean) {
+    this.text('boardNote', note)
+    this.el.boardNote.hidden = !note
+    this.el.post.hidden = !canPost
+    // Names come from strangers: text nodes only.
+    this.el.rows.replaceChildren(...(s?.rows ?? []).map((r) => {
+      const li = document.createElement('li')
+      const b = document.createElement('button')
+      Object.assign(b.dataset, { act: 'race', to: r.player })
+      b.title = `Race ${r.name}`
+      if (r.player === me) li.className = 'me'
+      for (const [name, text] of [['place', String(r.place)], ['who', r.name], ['with', r.car], ['run', r.score === null ? formatTime(r.ticks) : formatScore(r.score)]]) {
+        const span = document.createElement('span')
+        span.className = name
+        span.textContent = text
+        b.append(span)
+      }
+      li.append(b)
+      return li
+    }))
+  }
+
+  /** On the result: where the run landed. */
+  placed(text: string) {
+    this.text('toBoard', text)
+  }
+
+  canLeave(yes: boolean) {
+    this.el.leave.hidden = !yes
   }
 
   toggleSettings(open: boolean) {
