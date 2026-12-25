@@ -170,7 +170,7 @@ test('any run can be driven again from its inputs, and the server agrees', async
   const replay = new Replay(RAPIER, theHighway, cars.hatch as never, (await decodeTrace(text))!)
   while (!replay.done) replay.advance(50)
   assert.equal(replay.ghost?.score, run.best.score)
-  assert.equal(stageOf('highway:1')?.id, theHighway.id)
+  assert.equal(stageOf('highway:2')?.id, theHighway.id)
   assert.deepEqual(await verify(theHighway, text), { ok: true, car: 'hatch', ticks: run.clock, score: run.best.score })
 })
 
@@ -180,4 +180,80 @@ test('traffic differs from run to run, and the longest run still fits the server
   assert.notEqual(first[0], first[1])
   assert.ok(rush.longest <= 60 * 900)
   assert.deepEqual([medalFor(0), medalFor(3000), medalFor(1e6)], [null, 'bronze', 'legend'])
+})
+
+/** Holds a line, in metres from the centre, with nobody else around. */
+const hold = (run: Highway, lateral: number, seconds: number, throttle = 1) => {
+  for (let i = 0; i < seconds * 60; i++) {
+    const steer = Math.max(-1, Math.min(1, (lateral - run.spot.lateral) * 0.5 - run.sideways * 0.05))
+    run.step({ ...neutral(), throttle, steer, digital: false })
+  }
+}
+const alone = (run: Highway) => {
+  go(run)
+  run.traffic.step = () => {}
+  run.traffic.cars = []
+}
+
+test('a minute on the hard shoulder brings the police: points go, faster the faster you are', () => {
+  for (const side of [-8.3, 7.9]) {
+    const run = make()
+    alone(run)
+    hold(run, side, 55)
+    assert.ok(!run.police && run.points > 1000)
+    hold(run, side, 8)
+    assert.ok(run.police && run.fine > 0)
+    const [points, first] = [run.points, run.fine]
+    hold(run, side, 2)
+    assert.ok(run.points < points && run.fine > first, 'it gets worse the longer it takes')
+    hold(run, side, 30)
+    assert.equal(run.points, 0, 'never below nothing')
+    hold(run, 0, 1.5)
+    assert.equal(run.fine, 0, 'back in a lane it costs nothing')
+    hold(run, 0, 3)
+    assert.equal(run.police, false)
+    assert.ok(run.points > 0)
+  }
+  const [slow, fast] = [0.25, 1].map((throttle) => {
+    const run = make()
+    alone(run)
+    hold(run, -8.3, 63, throttle)
+    return run.fine / run.vehicle.forwardSpeed
+  })
+  assert.ok(Math.abs(slow - fast) < 0.8 * fast)
+})
+
+test('dodging onto the shoulder is fine, and a second in a lane does not fool the police', () => {
+  const honest = make()
+  alone(honest)
+  for (let i = 0; i < 20; i++) hold(honest, -8.3, 4), hold(honest, -4, 8)
+  assert.equal(honest.police, false)
+  const sly = make()
+  alone(sly)
+  for (let i = 0; i < 3 && !sly.police; i++) hold(sly, -8.3, 40), hold(sly, -5, 1.5)
+  assert.equal(sly.police, true)
+})
+
+test('now and then someone cuts in without a signal, and there is always time and room', () => {
+  let [seen, seconds] = [0, 0]
+  for (let seed = 1; seed <= 6; seed++) {
+    const run = make()
+    go(run, seed * 31)
+    const bot = highwayBot(run, 0.6, 3, seed)
+    const known = new Set<number>()
+    while (run.phase === 'racing' && run.clock < 60 * 150) {
+      run.step(bot())
+      for (const c of run.traffic.cars) {
+        if (!c.careless || known.has(c.id)) continue
+        known.add(c.id)
+        seen++
+        const away = c.s - run.spot.s
+        assert.ok(away > 20 && away / (run.vehicle.forwardSpeed - c.speed) > 1.8)
+        const near = run.traffic.cars.filter((o) => Math.abs(o.s - c.s) < 20).flatMap((o) => [o.lane, o.to])
+        assert.ok(new Set(near).size < LANES)
+      }
+    }
+    seconds += run.clock / 60
+  }
+  assert.ok(seen > 0 && seconds / seen > 28, `${seen} in ${seconds.toFixed(0)} s`)
 })

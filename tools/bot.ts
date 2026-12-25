@@ -147,7 +147,7 @@ export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) 
     let [best, least] = [goal, Infinity]
     let clear = 0
     for (let at = -9.2; at <= 7.6; at += 0.3) {
-      let cost = Math.abs(at - spot.lateral) * 0.35 + (at < -8 || at > 7 ? 1 : 0)
+      let cost = Math.abs(at - spot.lateral) * 0.35 + (Math.abs(at) > 6.9 ? 14 : 0)
       let open = 300
       for (const c of run.traffic.cars) {
         const away = c.s - spot.s
