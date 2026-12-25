@@ -135,7 +135,7 @@ body.hints-off .hints { opacity: 0; }
 .board form input { width: 100%; margin-top: 6px; padding: 11px; border: 0; border-radius: 9px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
 .board form .main { margin-top: 10px; }
 .board .fine { margin-top: 8px; font-size: 13px; font-weight: 500; opacity: 0.85; }
-.settings { text-align: left; display: grid; gap: 4px; }
+.settings { text-align: left; display: grid; gap: 4px; max-height: 96vh; overflow-y: auto; }
 .settings h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; margin-bottom: 6px; }
 .settings label { display: flex; justify-content: space-between; align-items: center; min-height: 46px; }
 .settings input[type='range'] { width: 170px; accent-color: var(--paint); }

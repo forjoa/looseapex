@@ -2,6 +2,11 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.4.2 — the right way round
+
+- the settings show on the front page again, instead of opening behind it. on a low screen they scroll
+- in first person the steering wheel turns the way the car does
+
 ## v3.4.1 — half gas
 
 - pedals of a wheel that plugs in as an xbox controller are analogue: they went to full as soon as they were touched

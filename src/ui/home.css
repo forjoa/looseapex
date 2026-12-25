@@ -48,6 +48,8 @@
 @media (orientation: landscape) { .garage { padding-top: 26px; background: linear-gradient(transparent, rgb(28 22 38 / 0.55) 34%); border-radius: 18px; } }
 body.home-open :is(.strip, .score, .clock, .speed, .intro, .hints, .touch, .arcade, .note-call, .count, .buttons [data-act='camera'], .buttons [data-act='board']) { display: none !important; }
 body.home-open .buttons { z-index: 1; }
+/* The front page comes later in the document than the settings. */
+body.home-open .settings { z-index: 3; }
 body.home-open .settings [data-act='home'] { display: none; }
 /* Up to a small laptop there is less height than the cards would like. */
 @media (max-height: 460px) and (orientation: landscape) {

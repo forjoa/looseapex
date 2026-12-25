@@ -264,6 +264,17 @@ async function home([width, height]) {
     return out
   })
   check(`menu ${width}x${height}: everything fits`, !bad.length, bad.join('; '))
+  await page.click('.buttons [data-act=settings]')
+  const over = () => page.evaluate(() => {
+    const p = document.querySelector('.settings:not(.wheel)')
+    const r = p.getBoundingClientRect()
+    return !p.hidden && r.top >= 0 && r.bottom <= innerHeight && [0.1, 0.5, 0.9].every((k) => p.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * k)))
+  })
+  check(`menu ${width}x${height}: settings open on top of it`, await over())
+  await page.screenshot({ path: `${out}/settings-${width}x${height}.png` })
+  await page.keyboard.press('r')
+  await page.keyboard.press('Escape')
+  check(`menu ${width}x${height}: and close to it again`, await page.evaluate(() => document.querySelector('.settings').hidden && !!document.querySelector('.home') && looseapex.race.phase === 'waiting'))
   // The colours: all in sight, the locked ones locked, and a new one on the car at once.
   await page.click('[data-paints]')
   const coats = await page.evaluate(() => {

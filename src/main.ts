@@ -263,6 +263,9 @@ async function start() {
       else if (code === 'ArrowLeft' || code === 'ArrowUp') home.turnPlace(-1)
       else if (code === 'KeyV') home.turnCar(1)
       else if (code === 'Escape' && !home.closePaints()) setPaused(true)
+    } else if (home) {
+      // Settings over the front page: nothing behind them listens.
+      if (code === 'Escape' || code === 'KeyP') setPaused(false)
     } else if (code === 'KeyF') toggleCamera()
     else if (code === 'KeyM' && idle()) goHome()
     else if (code === 'KeyL') void toggleBoard()
@@ -285,6 +288,8 @@ async function start() {
       else if (action === 'car') home.turnCar(1)
       else if (action === 'settings') setPaused(true)
       else if (action === 'any' || action === 'restart') play(home.choice)
+    } else if (home) {
+      if (action === 'settings') setPaused(false)
     } else if (action === 'camera') toggleCamera()
     else if (action === 'settings') setPaused(!paused)
     else if (action === 'switch') {

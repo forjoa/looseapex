@@ -24,6 +24,7 @@ const BIKE_EYE: THREE.Vector3Tuple = [0, 0.92, -0.26]
 export interface Cockpit {
   root: THREE.Group
   eye: THREE.Vector3
+  /** steer: radians at the rim, positive to the left. */
   update(steer: number, revs: number, boost: number): void
 }
 
@@ -126,7 +127,8 @@ export function buildCockpit(cfg: CarConfig): Cockpit {
     root,
     eye: new THREE.Vector3(...eye),
     update(steer, revs, boost) {
-      hoop.rotation.z = steer
+      // Seen from behind, where the driver sits, a positive turn goes clockwise.
+      hoop.rotation.z = -steer
       needle.rotation.z = 0.6 - Math.min(1.05, revs) * 4.1
       tank.scale.x = Math.max(0.001, boost)
     },

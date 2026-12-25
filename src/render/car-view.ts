@@ -108,9 +108,9 @@ export class CarView {
   hold(dt: number, v: Vehicle, boost: number) {
     if (!this.cockpit?.root.visible) return
     // Fast bends need tiny angles: turn the wheel by what the car does as much as by what the tyres do.
-    const want = THREE.MathUtils.clamp(-v.wheels[0].steer * 4.5 - v.yawRate * 0.9, -2.4, 2.4)
+    const want = THREE.MathUtils.clamp(v.wheels[0].steer * 4.5 + v.yawRate * 0.9, -2.4, 2.4)
     this.hands += (want - this.hands) * (1 - Math.exp(-14 * dt))
-    this.cockpit.update(-this.hands, v.rpm / v.cfg.drivetrain.maxRpm, boost)
+    this.cockpit.update(this.hands, v.rpm / v.cfg.drivetrain.maxRpm, boost)
   }
 
   /** Call after every physics step. */
