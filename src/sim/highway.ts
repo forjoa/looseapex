@@ -62,6 +62,13 @@ export class Highway {
   bestMultiplier = 1
   crashed = false
   scraping = false
+  /** Seconds on the hard shoulder; the way back down is as long as the way up. */
+  shoulder = 0
+  police = false
+  /** Seconds of fines so far in this chase, points it costs per second now, and points taken so far. */
+  private chase = 0
+  fine = 0
+  fined = 0
   /** Speed across the road, m/s to the left. */
   sideways = 0
 
@@ -121,6 +128,8 @@ export class Highway {
   private reset() {
     this.phase = 'waiting'
     this.clock = this.points = this.chain = this.grace = this.distance = this.topSpeed = this.passes = 0
+    this.shoulder = this.chase = this.fine = this.fined = 0
+    this.police = false
     this.boost = 0.5
     this.bestMultiplier = 1
     this.boosting = this.crashed = this.scraping = this.told = false
@@ -235,7 +244,8 @@ export class Highway {
     const before = Math.floor(this.distance / 1000)
     this.distance = Math.max(this.distance, this.spot.s - this.origin0)
     this.topSpeed = Math.max(this.topSpeed, speed)
-    if (speed > R.paying) this.points += speed * STEP * this.multiplier * (this.boosting ? 1 : 0.5)
+    this.patrol(speed)
+    if (speed > R.paying && !this.fine) this.points += speed * STEP * this.multiplier * (this.boosting ? 1 : 0.5)
     const km = Math.floor(this.distance / 1000)
     if (km > before) this.onEvent({ type: 'kilometre', n: km })
 
@@ -252,6 +262,22 @@ export class Highway {
       this.told = true
       this.onEvent({ type: 'record' })
     }
+  }
+
+  /** The hard shoulder is a lane without traffic: a minute of it is luck, more is cheating. */
+  private patrol(speed: number) {
+    const { after, leave, least, most } = R.police
+    const on = Math.abs(this.spot.lateral) > R.shoulder
+    this.shoulder = clamp(this.shoulder + (on ? STEP : -STEP), 0, after)
+    if (this.shoulder >= after) this.police = true
+    else if (this.shoulder < after - leave) this.police = false
+    if (!this.police) this.chase = this.fined = 0
+    this.fine = this.police && on ? Math.max(least, speed * 3.6) * Math.min(most, 1 + Math.floor(this.chase)) : 0
+    if (!this.fine) return
+    this.chase += STEP
+    const taken = Math.min(this.points, this.fine * STEP)
+    this.points -= taken
+    this.fined += taken
   }
 
   /** Barriers forgive a brush: it costs speed and the chain, not the run. */
@@ -312,6 +338,7 @@ export class Highway {
   }
 
   private pass(c: Car) {
+    if (this.fine) return
     const threaded = c.side === -this.lastSide && this.clock - this.lastPass < R.thread * TICKS
     this.lastSide = c.side
     this.lastPass = this.clock

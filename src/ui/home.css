@@ -106,6 +106,17 @@ body[data-device='touch'] .menu { position: fixed; left: 50%; bottom: max(14px, 
 .pops .razor { color: #ffd75e; } .pops .threaded { color: #6fe6ff; }
 .pops .on { animation: pop 0.85s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
 @keyframes pop { from { opacity: 0; transform: scale(0.6); } 14% { opacity: 1; transform: scale(1.16); } 28% { transform: scale(1); } 65% { opacity: 1; } to { opacity: 0; transform: translateY(-46px); } }
+/* The police: red and blue take turns, softly and under three flashes a second. Only opacity moves. */
+.police { position: fixed; inset: 0; pointer-events: none; } .police[hidden] { display: none; }
+.police i { position: absolute; inset: 0; opacity: 0; will-change: opacity; animation: beacon 0.9s ease-in-out infinite; }
+.police i:nth-child(1) { background: linear-gradient(100deg, rgb(255 30 50 / 0.72), rgb(255 30 50 / 0.16) 62%); }
+.police i:nth-child(2) { background: linear-gradient(260deg, rgb(30 80 255 / 0.76), rgb(30 80 255 / 0.16) 62%); animation-delay: -0.45s; }
+@keyframes beacon { 0%, 50%, 100% { opacity: 0; } 25% { opacity: 1; } }
+.police p { position: absolute; top: 25%; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; width: max-content; max-width: 88vw; margin: 0; padding: 12px 22px 14px; border-radius: 16px; background: rgb(20 17 28 / 0.82); text-align: center; line-height: 1.1; }
+.police b { font: italic 900 clamp(26px, 4.4vw, 44px)/1 system-ui, sans-serif; letter-spacing: -0.03em; }
+.police span { margin-top: 4px; font-size: clamp(15px, 2vw, 20px); font-weight: 700; }
+.police em { margin-top: 8px; font: italic 900 clamp(22px, 3.4vw, 34px)/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #ff8f8f; }
+.highway.chased .score span { color: #ff8f8f; } .highway.chased .message { visibility: hidden; }
 .tank { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); width: min(36vw, 340px); transform: translateX(-50%); text-align: center; font-weight: 800; font-size: 14px; }
 .tank div { height: 11px; margin-top: 4px; border-radius: 6px; background: rgb(35 31 43 / 0.55); overflow: hidden; }
 .tank i { display: block; height: 100%; background: #58d6ff; transform-origin: left; }
@@ -123,6 +134,7 @@ body[data-phase='waiting'] :is(.tank, .pops), body[data-phase='finished'] :is(.f
 .numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 12px; } .numbers dt { font: italic 900 20px/1.1 system-ui, sans-serif; } .numbers dd { margin: 2px 0 0; font-size: 12px; font-weight: 500; }
 .done { list-style: none; margin: 12px 0 0; padding: 0; text-align: left; font-size: 15px; font-weight: 500; display: grid; gap: 3px; } .done .met { color: var(--good); font-weight: 700; } .done .met::before { background: var(--good); border-color: var(--good); }
 @media (max-height: 460px) {
+  .police p { top: 19%; padding: 6px 16px 8px; } .police b { font-size: 20px; } .police span { margin-top: 2px; font-size: 14px; } .police em { margin-top: 4px; font-size: 20px; }
   .panel.result .main { margin-top: 10px; min-height: 44px; }
   .highway .panel.result .big { font-size: 38px; } .highway .numbers { display: none; } .highway .medal { margin-top: 4px; } .highway .done { grid-template-columns: 1fr 1fr; margin-top: 6px; font-size: 13px; }
 }
@@ -136,4 +148,4 @@ body[data-device='touch'].highway .tank { width: 30vw; }
   body[data-device='touch'].highway .hints { top: calc(max(10px, env(safe-area-inset-top)) + 210px); }
   .highway .message { top: 33%; }
 }
-@media (prefers-reduced-motion: reduce) { .pops .on { animation: fade 0.85s both; } }
+@media (prefers-reduced-motion: reduce) { .pops .on { animation: fade 0.85s both; } .police i { animation: none; opacity: 0.6; } }

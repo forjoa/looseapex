@@ -12,11 +12,14 @@ export class ArcadeHud {
   private tank: HTMLElement
   private feats: HTMLElement
   private shown = -1
+  private police: HTMLElement
+  private fine: HTMLElement
 
   constructor(root: HTMLElement) {
     const box = document.createElement('div')
     box.className = 'arcade'
     box.innerHTML = `
+      <div class="police" hidden><i></i><i></i><p role="alert"><b>police!</b><span>get off the hard shoulder</span><em aria-hidden="true"></em></p></div>
       <div class="pops" aria-hidden="true">${'<p><b></b><span></span></p>'.repeat(5)}</div>
       <div class="tank" aria-hidden="true"><span>boost</span><div><i></i></div></div>
       <ul class="feats"></ul>`
@@ -24,6 +27,8 @@ export class ArcadeHud {
     this.pops = [...box.querySelectorAll<HTMLElement>('.pops p')]
     this.tank = box.querySelector('.tank')!
     this.feats = box.querySelector('.feats')!
+    this.police = box.querySelector('.police')!
+    this.fine = box.querySelector('.police em')!
   }
 
   /** side: +1 left. */
@@ -45,6 +50,14 @@ export class ArcadeHud {
     if (level !== this.shown) (this.tank.querySelector('i')!.style.transform = `scaleX(${level})`), (this.shown = level)
     const state = run.boosting ? 'on' : level >= 0.98 ? 'full' : ''
     if (this.tank.dataset.state !== state) this.tank.dataset.state = state
+    const chased = run.police && run.phase === 'racing'
+    if (this.police.hidden === chased) {
+      this.police.hidden = !chased
+      document.body.classList.toggle('chased', chased)
+    }
+    if (!chased) return
+    const text = `−${fmt(run.fined)} points`
+    if (this.fine.textContent !== text) this.fine.textContent = text
   }
 
   /** The result's own lines: medal, the way to the next one, and what the run was made of. */

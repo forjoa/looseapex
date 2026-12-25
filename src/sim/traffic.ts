@@ -16,6 +16,8 @@ export interface Car {
   to: number
   /** Seconds of indicator left before it moves. */
   warning: number
+  /** Changing lane without a signal. */
+  careless?: boolean
   braking: boolean
   /** Picks a colour. */
   tone: number
@@ -39,6 +41,8 @@ export class Traffic {
   private seed = 1
   private ids = 0
   private gaps: number[] = []
+  /** Seconds until someone does not look. */
+  private calm = 0
 
   /** fixed: the same cars in the same order whatever the player does, for a day that everyone shares. */
   reset(seed: number, from: number, zero = 0, fixed = false) {
@@ -49,6 +53,7 @@ export class Traffic {
     this.ids = 0
     this.cars = []
     this.gaps = Array.from({ length: LANES }, () => 90 + this.random() * 90)
+    this.calm = this.patience()
     this.fill(from, from)
   }
 
@@ -58,6 +63,9 @@ export class Traffic {
     this.random = rng(this.seed)
   }
 
+  private patience() {
+    return lerp(T.careless.every[0], T.careless.every[1], this.random())
+  }
   private hardness(s: number) {
     return clamp((s - this.zero) / T.worst, 0, 1)
   }
@@ -147,6 +155,7 @@ export class Traffic {
           if (c.lateral === goal) {
             c.lane = c.to
             c.yaw = 0
+            c.careless = false
           }
         }
         continue
@@ -158,8 +167,29 @@ export class Traffic {
       c.to = to
       c.warning = T.warning
     }
+    this.calm -= STEP
+    if (this.calm <= 0 && this.cutIn(player)) this.calm = this.patience()
     this.cars = cars.filter((c) => c.s > player.s - T.behind - c.length)
     this.fill(player.s, player.s)
+  }
+
+  /**
+   * Someone in the next lane moves over in front of the player without a signal. Far enough
+   * to brake or go round, and only where there is a lane left to go round in.
+   */
+  private cutIn(player: { s: number; lateral: number; speed: number }) {
+    for (const c of this.cars) {
+      if (c.to !== c.lane || c.spin || c.kind === 'lorry' || c.kind === 'bus') continue
+      const time = (c.s - player.s) / Math.max(1, player.speed - c.speed)
+      if (time < T.careless.away[0] || time > T.careless.away[1] || c.s - player.s < 22) continue
+      for (const to of [c.lane - 1, c.lane + 1]) {
+        if (to < 0 || to >= LANES || Math.abs(player.lateral - laneAt(to)) > 1.3 || !this.free(c, to, null)) continue
+        c.to = to
+        c.careless = true
+        return true
+      }
+    }
+    return false
   }
 
   /** How many other lanes have someone (or someone on the way) between these distances ahead of a car. */
@@ -176,13 +206,14 @@ export class Traffic {
     return n
   }
 
-  /** Nobody there, and no player about to arrive. */
-  private free(c: Car, lane: number, player: { s: number; lateral: number; speed: number }) {
+  /** Nobody there, and no player about to arrive, if anyone looks. */
+  private free(c: Car, lane: number, player: { s: number; lateral: number; speed: number } | null) {
     const middle = laneAt(lane)
     for (const o of this.cars) if (o !== c && (o.lane === lane || o.to === lane) && Math.abs(o.s - c.s) < (o.length + c.length) / 2 + 9) return false
     let taken = (1 << c.lane) | (1 << lane)
     for (const o of this.cars) if (o !== c && Math.abs(o.s - c.s) < 26) taken |= (1 << o.lane) | (1 << o.to)
     if (taken === (1 << LANES) - 1) return false
+    if (!player) return true
     const away = c.s - player.s
     return Math.abs(player.lateral - middle) > 3 || away < -20 || away > Math.max(14, (player.speed - c.speed) * 1.25)
   }

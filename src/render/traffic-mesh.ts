@@ -148,7 +148,7 @@ export class TrafficMesh {
     const blinkOn = this.time % 0.66 < 0.36
     for (const c of run.traffic.cars) {
       if (c.s - run.spot.s > reach) continue
-      this.put({ s: c.s + c.speed * ahead, lateral: c.lateral, yaw: c.yaw, kind: c.kind, tone: c.tone, id: c.id, oncoming: false, braking: c.braking, blink: c.to !== c.lane && blinkOn ? Math.sign(c.lane - c.to) : 0 }, night)
+      this.put({ s: c.s + c.speed * ahead, lateral: c.lateral, yaw: c.yaw, kind: c.kind, tone: c.tone, id: c.id, oncoming: false, braking: c.braking, blink: c.to !== c.lane && !c.careless && blinkOn ? Math.sign(c.lane - c.to) : 0 }, night)
     }
     for (const o of this.others) {
       o.s -= o.speed * dt

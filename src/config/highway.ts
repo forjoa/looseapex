@@ -1,11 +1,14 @@
 import type { CarConfig } from './car.ts'
 import type { StageConfig } from './stage.ts'
 
+/** Goes up when the same driving is worth something else, or meets something else. Older boards stay as they are. */
+export const RULES = 2
+
 /** What turns a stage into a road without an end: lanes, traffic and one life. */
 export const theHighway: StageConfig = {
   id: 'the highway',
   name: 'the highway',
-  version: 1,
+  version: RULES,
   seed: 41,
   startAt: 0,
   finishBeforeEnd: 0,
@@ -52,6 +55,11 @@ export const traffic = {
   /** Seconds of indicator before a car moves, and how fast it moves, m/s. */
   warning: 1.1,
   sidle: 1.75,
+  /**
+   * The one who changes lane in front of you and never looked. Seconds of driving between
+   * two of them, from and to, and how many seconds away from the player it happens.
+   */
+  careless: { every: [28, 75], away: [1.9, 3] },
 } as const
 
 export const rush = {
@@ -84,6 +92,14 @@ export const rush = {
   wall: 12.5,
   /** Softer than this into a car, m/s, is a nudge. */
   nudge: 4,
+  /** The hard shoulder is for breakdowns. From this far off the centre, metres, the car is on it. */
+  shoulder: 7.1,
+  /**
+   * Seconds on it, in one go, until the police turn up, and seconds off it until they leave.
+   * From then on it pays nothing and costs your speed in km/h, in points a second, once
+   * more for every second it goes on, up to `most` times.
+   */
+  police: { after: 60, leave: 2, least: 60, most: 10 },
   /** Metres that make a rush hour count for the streak. */
   counts: 1000,
   /** Runs longer than this cannot be driven again by the server, ticks. */
