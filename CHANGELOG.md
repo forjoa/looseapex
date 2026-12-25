@@ -2,6 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.4.1 — half gas
+
+- pedals of a wheel that plugs in as an xbox controller are analogue: they went to full as soon as they were touched
+
 ## v3.4.0 — the wheel
 
 - **steering wheels**: plug one in, open settings and answer eight short questions: gas, brake, left, right, and the buttons you want for the handbrake, the last checkpoint and the paddles. the browser remembers it

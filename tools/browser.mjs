@@ -1,12 +1,14 @@
 // Shared launcher for the browser checks: real GPU (ANGLE on GL/EGL), not SwiftShader.
 import { chromium } from 'playwright'
 
-export async function launch({ width = 1280, height = 720, url = 'http://localhost:4173/', software = false, ...ctx } = {}) {
+export async function launch({ width = 1280, height = 720, url = 'http://localhost:4173/', software = false, real = false, ...ctx } = {}) {
   const browser = await chromium.launch({
     channel: 'chromium',
     args: [...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu']), '--autoplay-policy=no-user-gesture-required'],
   })
   const context = await browser.newContext({ viewport: { width, height }, ...ctx })
+  // Whatever is plugged into this computer stays out of it: a real wheel would take over a touch check.
+  if (!real) await context.addInitScript(() => (navigator.getGamepads = () => []))
   const page = await context.newPage()
   const problems = []
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`))

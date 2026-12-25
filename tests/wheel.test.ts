@@ -85,7 +85,9 @@ test('pedals that are buttons, with or without a value, and one that is an axis 
   const d = new Fake(0)
   const m = setUp(d, [...button(7), ...button(6), ...turns(), ...buttons])
   d.buttons[7] = { pressed: true, value: 0.5 }
-  near(new Wheel().read({ ...d, id: '' } as Device, { ...m }).throttle, 1)
+  near(read(new Wheel(), d, m).throttle, 0.5)
+  d.buttons[7] = { pressed: true, value: 0 }
+  assert.equal(read(new Wheel(), d, m).throttle, 1)
   d.buttons[7] = { pressed: false, value: 0.5 }
   near(read(new Wheel(), d, m).throttle, 0.5)
 

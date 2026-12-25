@@ -55,7 +55,8 @@ export class Wheel {
     if (!s) return 0
     if ('button' in s) {
       const b = d.buttons[s.button]
-      return b ? Math.max(b.value, Number(b.pressed)) : 0
+      // Triggers count as pressed long before the end: how far they are is in the value.
+      return b ? b.value || Number(b.pressed) : 0
     }
     const v = d.axes[s.axis]
     if (v === undefined) return 0
