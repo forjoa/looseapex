@@ -38,6 +38,42 @@ the model: short gameplay reels that answer the community, every day. rally vend
 hook line. one line of context. free in your browser, link in bio. question.
 hashtags: #browsergame #indiegame #solodev #rallygame #racinggame plus one specific to the reel.
 
+## accounts
+
+one handle everywhere, checked for availability before creating any: looseapex if free, playlooseapex otherwise. same avatar (the crossover, three-quarter view), same bio: "rally, drift, offroad, snow. free in your browser" + game link.
+
+- **instagram** (required): reels are the main format; the community loop lives in comments.
+- **tiktok** (required): same clips, native upload, this is where browser games explode.
+- **youtube shorts** (required): same clips again; slower burn, searchable, lasts.
+- **x** (optional, cheap): the "wtf this runs in a browser?????" format, daily challenge posts, dev honesty.
+- **reddit** (later): r/webgames, r/indiegames style posts only when there is a real update; reddit punishes pure marketing.
+
+accounts are created by the owner (phone/email verification). never share passwords in chat; connect instagram through the normal connector flow if publishing help is wanted.
+
+## workflow
+
+```mermaid
+flowchart LR
+    A[muse: research<br/>monid free api tiktok/youtube/reddit<br/>+ instagram connector] --> B[muse: today's reel brief<br/>hook, clip needed, caption, question]
+    B --> C[owner or claude: gameplay clip<br/>screen recording or replay export]
+    C --> D[muse: caption + hashtags<br/>per platform]
+    D --> E[owner publishes natively<br/>instagram, tiktok, shorts, x]
+    E --> F[muse: read comments + metrics<br/>next day]
+    F --> G[best comment or complaint<br/>becomes tomorrow's reel]
+    G --> A
+```
+
+daily, about 20 minutes of owner time:
+1. muse brings one reel brief backed by what is working (competitor hooks, trending formats, yesterday's comments).
+2. clip is recorded playing the game (phone or desktop screen recording is enough) or exported from a replay feature if claude builds one.
+3. muse writes hook text, caption and hashtags per platform.
+4. owner uploads natively to instagram, tiktok and shorts (same file), x if it fits the format.
+5. next day muse reads comments/metrics; the best question, complaint or request becomes the next reel ("you said x, so i did y") and, when it is a real feature, a note for claude.
+
+weekly: muse summarises which hooks repeated, which mode people ask about, and what to stop doing. one numbers post a week max.
+
+roles: muse does research, briefs, captions and analysis. claude builds features the comments ask for and any clip/replay tooling. owner records, publishes and is the human in comments. publishing always needs owner approval; nothing posts itself.
+
 ## what not to do
 
 - no paid ads until organic posts prove a hook repeats.
