@@ -62,6 +62,10 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - a fine for living on the hard shoulder, and drivers who change lane without looking. both came out of the first evening with real players
 
+## v3.3: legs (shipped)
+
+- rally suspension on every car, a rider for the bike, and models a car person can name. from [suspension.md](suspension.md), [bike-physics.md](bike-physics.md) and [car-models.md](car-models.md)
+
 ## next, in this order
 
 - tuning the highway with real players: how long they last, whether they go again, where it annoys

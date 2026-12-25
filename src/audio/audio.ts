@@ -10,7 +10,7 @@ import { Music } from './music.ts'
 export class Audio {
   private ctx: AudioContext | null = null
   private master!: GainNode
-  private engine!: { oscs: [OscillatorNode, number][]; filter: BiquadFilterNode; gain: GainNode; air: GainNode }
+  private engine!: { oscs: [OscillatorNode, number][]; burble: GainNode; filter: BiquadFilterNode; gain: GainNode; air: GainNode }
   private tyres!: Record<'rumble' | 'squeal' | 'stones' | 'dirt' | 'snow' | 'powder' | 'wind' | 'rain', { gain: GainNode; filter: BiquadFilterNode }>
   private noise!: AudioBuffer
   private volume = 1
@@ -122,8 +122,17 @@ export class Audio {
     gain.gain.value = 0
     mix.connect(drive).connect(filter).connect(gain).connect(this.master)
 
+    // Pipes of unequal length: two beats close together, then a gap. Only the boxer has them.
+    const beat = ctx.createOscillator()
+    beat.type = 'square'
+    const burble = ctx.createGain()
+    burble.gain.value = 0
+    beat.connect(burble).connect(mix.gain)
+    beat.start()
+    oscs.push([beat, 0.25])
+
     const air = this.noiseLayer('bandpass', 1100, 0.7)
-    this.engine = { oscs, filter, gain, air: air.gain }
+    this.engine = { oscs, burble, filter, gain, air: air.gain }
   }
 
   /** Follow the car. Call once per frame. */
@@ -138,6 +147,8 @@ export class Audio {
     for (const [o, m] of this.engine.oscs) to(o.frequency, firing * m, 0.03)
     to(this.engine.filter.frequency, 220 + revs * 900 + v.load * 1900 * (0.35 + revs))
     to(this.engine.gain.gain, running ? 0.1 + revs * 0.09 + v.load * 0.13 : 0)
+    // Loudest at idle and on a light throttle; high revs blur it into a note.
+    to(this.engine.burble.gain, v.cfg.id === 'boxer' ? 0.42 * (1 - revs * 0.6) : 0)
     to(this.engine.air.gain, running ? v.load * revs * 0.06 : 0)
 
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)

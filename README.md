@@ -62,7 +62,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **the forest** is narrow and misty. you cannot see the next corner, so read the note at the top: 1 is a hairpin, 6 is barely a corner.
 
-**the bike** gains on the way out of corners and over rough ground, and loses on the way in: brake before you turn.
+**the bike** turns because it leans, so ask a moment early, and brake before you turn. gas and handbrake in a straight line lift the front; in the air the gas lifts the nose, the brakes drop it and steering throws it sideways. let go before you land.
 
 **rain and snow** are other stages on the same road, with their own boards. brake earlier: wet asphalt lets go sooner, wet dirt is soap, and in the snow you start turning before the corner does. the daily stage picks its own weather.
 
@@ -87,4 +87,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v3.2: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v3.3: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

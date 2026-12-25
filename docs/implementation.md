@@ -212,6 +212,9 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h
 - `node tools/police.mjs [url]`: the police on a laptop, a phone both ways up and with reduced motion
 - `node tools/highway-run.ts [runs] [minutes]`: how far bots of three skills get on the highway and what they score. `CAR=bike` picks the car
+- `node tools/ride.ts ['{"suspension.stiffness":20}']`: whoops, a kerb, a hole, drops and weight transfer on a rig, per car. `CAR=a,b` picks them
+- `node tools/bike.ts [wheelie|stoppie|whip|corner]`: the bike's moves, tick by tick
+- `node tools/models.mjs [url] [outDir] [cars]`: every car from four sides
 - `node tools/cards.mjs [url]`: takes the pictures on the front page again. build afterwards
 - `node tools/slow.mjs url rate [phone|laptop] [n|software]`: frame rate on a simulated weak machine: slower cpu, every frame drawn n times, or no gpu
 - `node tools/perf.mjs [url] [size] [stages] [tiers] [parts]`: what a frame costs, and which part of the picture costs it. `VIEW=inside` measures first person
@@ -232,7 +235,7 @@ a stage with a `wild` block (`src/config/mesa.ts`) is built by the same code as 
 - `Terrain.patch` lays sand on dirt and dirt on sand with the stage's noise. physics and colours read the same function, so what looks soft is soft
 - `Terrain.cliffs` raises layered walls beside the course; `placeWild` puts boulders inside it but never within 2.5 m of the middle, so the middle always goes through
 
-a surface can be marked `offroad`. each car has two multipliers for those, `tyres.offroad.grip` and `.rolling`: 1 for the crossover and the hatch, 1.25 and 0.35 for the truck. that is all the special treatment it gets; the rest is suspension, weight and tyres.
+a surface can be marked `offroad`. each car has two multipliers for those, `tyres.offroad.grip` and `.rolling`: 1 for the crossover and the hatch, 1.27 and 0.32 for the truck. that is all the special treatment it gets; the rest is suspension, weight and tyres.
 
 fixed stages live in `src/config/stages.ts`. adding one there gives it a link, a button and a leaderboard; the server deploys from the same commit and can drive it at once.
 
@@ -321,9 +324,9 @@ novice bots need two to four and a half minutes and up to four respawns, and one
 `src/config/bike.ts` runs on the same vehicle as the cars: four rays, in two pairs 54 cm apart. a real single-track model has to be balanced by steering against the fall, and keys cannot do that. two optional numbers make the difference:
 
 - `balance`: while a wheel touches the ground, a torque about the long axis holds the bike square to it. without it the prototype toppled on verges and side slopes, and novice bots needed up to 25 respawns
-- `leans`: the most it leans on screen. `CarView` tilts the model about the line where the tyres touch, by the angle that balances the sideways acceleration. recordings hold no lean, so the ghost reads it off how the bike turned between two ticks
+- `leans`: the most it leans, rad
 
-cars have neither number and their physics did not change by a bit.
+cars have neither number. since v3.3 a third block, `rider`, does the riding: see [legs](#legs-v33).
 
 | | asphalt | dirt | snow |
 | --- | --- | --- | --- |
@@ -379,3 +382,47 @@ on a simulated phone with a cpu six times slower it holds 60 fps.
 - the board is called `rush-2026-12-25:2`. like the daily stage it takes runs that day and the next
 - `src/days.ts` keeps the best result per day for both modes. a streak needs either of them. the longest one is worked out from the days, so it cannot get lost
 - `src/paints.ts` lists the paints and what they cost. a paint replaces the main colour of a car (and its darker sister) when the model is built: no extra material, no extra draw call. it is stored on the device and never sent anywhere: rivals are ghosts and have no colour
+
+## legs (v3.3)
+
+the specs are [suspension.md](suspension.md), [bike-physics.md](bike-physics.md) and [car-models.md](car-models.md). everything runs on the same raycast vehicle.
+
+### suspension
+
+- the spring is soft and the static sag is `g / (4 * stiffness)`, 11 to 20 cm. that is also how far a wheel can drop into a hole
+- damping has two stages: `firm` raises compression and rebound with the square of the travel used, so small bumps go unnoticed and landings do not
+- the last 40 % of the travel meets a progressive bump stop. the rebound damping grows with it, or the stop would throw the car back up
+- `antiRoll` moves load between left and right, only while both wheels of the axle touch. it holds the roll, so the springs stay soft
+- rapier turns unstable with damping above about 12, so `DAMPING_MOST` caps it
+- `rideHeight(cfg)` and `standing(cfg)` in `car.ts` are where the body and the wheels are drawn at rest
+
+before, a two metre drop threw the cars back up 40 to 70 cm, and the hatch and the coupe ended the whoops at 60 km/h on their roof. now nothing bounces and the body moves back up less than 10 cm.
+
+expert bot, seconds, before and after:
+
+| | crossover | boxer | hatch | coupe | truck | bike |
+| --- | --- | --- | --- | --- | --- | --- |
+| the pass | 87.6 / 87.5 | 88.4 / 88.2 | 87.1 / 86.8 | 88.6 / 89.0 | 89.8 / 89.5 | 88.7 / 86.2 |
+| the coast | 79.5 / 79.1 | 81.0 / 80.8 | 78.3 / 77.9 | 77.5 / 77.4 | 83.5 / 83.1 | 80.1 / 77.2 |
+| the forest | 87.3 / 87.2 | 87.5 / 87.3 | 86.5 / 86.3 | 90.6 / 89.7 | 87.3 / 86.9 | 85.2 / 86.2 |
+| the mesa | 88.4 / 83.5 | 86.8 / 85.9 | 87.6 / 85.0 | 91.0 / 87.7 | 84.9 / 81.3 | 84.3 / 82.7 |
+
+### the rider
+
+`src/sim/rider.ts` is numbers in, numbers out, like the arcade layer. it is not a second rigid body: a joint costs solver time in every step, and a rider who can fall off needs a way back on. what the spec wanted to feel is there without it.
+
+- **lean first**: steering asks for a lean, a spring takes a tenth of a second to get there, and the front wheel is given the angle that holds the lean it has. below 3.5 m/s the bars steer directly. on loose ground the rider adds bar when the bike runs wide, or it would push its front wheel straight on
+- **wheelie**: a tug (handbrake and gas, straight on) gives a short push, then the gas holds it. too far, and the rider shuts the gas and stamps on the back brake
+- **stoppie**: full brake in a straight line on ground that grips, for as long as there is speed
+- **air**: gas, brakes and bars aim for an attitude. the rider looks down, works out when and where the ground comes, and takes most of a whip back before that
+- **landing**: compared with the slope and with the way it travels. what is off costs up to 30 % of the speed and a wobble, never a fall
+- **ground**: a bank under a leaning bike and the rut it digs hold it; full gas takes some of that away at the back
+
+on the highway `levelled` leaves the steering alone and keeps the lean for show.
+
+### pictures
+
+- `bodywork.ts` has the hull, the cabin and the small parts; every car is one file on top of it. a car is one mesh plus lights, as before
+- the rider is one skinned mesh with eleven stiff bones, so one draw call. hands and feet are solved every frame from where grips and pegs are. it costs 0.2 to 0.4 ms of cpu per frame; the cars cost what they did
+- fork, swingarm and bars move on their own. ghosts have no recorded pose, so theirs is worked out from how the bike turned
+- the coupe's lamps come up on the highway at night, in tunnels, and under a low or weak sun

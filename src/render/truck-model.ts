@@ -1,85 +1,91 @@
 import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
+import { bar, Cabin, GAP, pair, patch, sides } from './bodywork.ts'
 import type { CarShape } from './car-model.ts'
 import { beam, box, loft, ring, tint } from './geo.ts'
 
-// Original low-poly baja truck: short nose, cab in the middle, open bed with the cage and
-// the spare in view, everything far above its wheels. The ground is about 0.95 m below the
-// body origin.
+// A small pickup that went to live in the desert: blunt nose, arches out to the tyres, a bar of
+// light on the roof, and a bed with nothing in it but tubes and the spare. Everything hangs far
+// above its wheels. The ground is about 0.95 m below the body origin.
 
-const WHEEL_Y = -0.49
-const BLUE = '#2c5aa8'
-const NAVY = '#1c3566'
-const SAND = '#f2d9a4'
-const ORANGE = '#ff8a2b'
+const WHEEL_Y = -0.486
+const [NOSE, TAIL] = [2.08, -2.14]
+const ORANGE = '#d9531e'
+const DEEP = '#8e2f10'
+const GLASS = '#1b222c'
+const cabin = new Cabin([0.42, 0.79], [0.98, 0.64])
 
 /** Belly to bonnet, waisted at the wheels: the fenders are separate and stand well clear. */
-function hull() {
-  const s = (z: number, bottom: number, top: number, w: number) => ring(z, bottom, top - 0.12, top, w - 0.08, w, w - 0.12)
+function front() {
+  const s = (z: number, bottom: number, top: number, w: number) => ring(z, bottom, top - 0.11, top, w - 0.07, w, w - 0.1)
   return loft([
-    s(-1.02, -0.3, 0.34, 0.86), s(-0.6, -0.36, 0.42, 0.88), s(0.75, -0.36, 0.42, 0.88),
-    s(1.0, -0.26, 0.42, 0.72), s(1.7, -0.2, 0.34, 0.66), s(2.12, -0.08, 0.22, 0.6),
+    s(-1.02, -0.3, 0.4, 0.88), s(-0.6, -0.36, 0.42, 0.89), s(0.78, -0.36, 0.43, 0.89),
+    s(1.0, -0.26, 0.44, 0.77), s(1.75, -0.2, 0.4, 0.76), s(2.0, -0.14, 0.36, 0.75), s(NOSE, -0.08, 0.3, 0.73),
   ])
 }
 
-const cabin = () => {
-  const side = (w: number, u: number): THREE.Vector3Tuple[] => [[w, 0.4, 0.92], [u, 0.98, 0.32], [u, 0.98, -0.62], [w, 0.4, -0.86]]
-  return loft([side(0.76, 0.62), side(-0.76, -0.62)])
-}
-
 export const truckShape: CarShape = {
-  coat: [BLUE, NAVY],
+  coat: [ORANGE, DEEP],
   wheelY: WHEEL_Y,
-  tail: { x: 0.74, y: 0.2, z: -2.16, w: 0.12, h: 0.24 },
-  plate: { x: 0.887, y: 0.08, z: -0.04, size: 0.5, number: '58' },
+  wheel: 'bead',
+  tail: { x: 0.76, y: 0.2, z: TAIL - 0.02, w: 0.12, h: 0.26 },
+  plate: { x: 0.897, y: 0.08, z: -0.04, size: 0.46, number: '58' },
   lamps: () => [
-    ...[-0.48, -0.16, 0.16, 0.48].map((x) => tint(new THREE.CylinderGeometry(0.115, 0.115, 0.03, 10).rotateX(Math.PI / 2).translate(x, 1.13, 0.31), '#fff3cf')),
-    ...[1, -1].map((s) => tint(box(0.24, 0.1, 0.05, s * 0.4, 0.1, 2.13), '#fff3cf')),
+    // One long bar of light over the windscreen, and eyes set deep in the corners.
+    tint(box(1.12, 0.055, 0.02, 0, 1.115, 0.375), '#fff6dc'),
+    ...pair(NOSE, [[0.47, 0.235], [0.68, 0.235], [0.68, 0.13], [0.5, 0.115]], 0.026).map((g) => tint(g, '#fff3cf')),
+    ...sides.map((s) => tint(box(0.16, 0.06, 0.02, s * 0.4, -0.13, NOSE + 0.17), '#ffdf9a')),
   ],
   body(add, cfg) {
     const { frontZ, rearZ } = cfg.wheels
-    add(BLUE, hull())
-    add(P.glass, cabin())
-    add(SAND, box(1.28, 0.06, 1.02, 0, 1.0, -0.15))
-    // Light bar on the roof.
-    add(P.cladding, box(1.3, 0.07, 0.08, 0, 1.02, 0.26))
-    for (const x of [-0.48, -0.16, 0.16, 0.48]) add(P.cladding, new THREE.CylinderGeometry(0.135, 0.11, 0.12, 10).rotateX(Math.PI / 2).translate(x, 1.13, 0.24))
-    for (const s of [1, -1]) {
-      add(BLUE,
-        beam([s * 0.77, 0.4, 0.93], [s * 0.63, 0.99, 0.32], 0.08),
-        beam([s * 0.77, 0.4, -0.84], [s * 0.63, 0.99, -0.6], 0.12, 0.1))
-      // Stripes along the doors.
-      add(SAND, beam([s * 0.885, 0.2, 0.74], [s * 0.885, 0.2, -0.98], 0.02, 0.09))
-      add(ORANGE, beam([s * 0.885, -0.2, 0.74], [s * 0.885, -0.2, -0.98], 0.02, 0.07))
-      add(P.cladding, box(0.16, 0.13, 0.08, s * 0.92, 0.5, 0.72), box(0.1, 0.1, 1.5, s * 0.9, -0.36, -0.1))
-      // Fenders: flat facets floating over half a metre of wheel travel.
-      for (const [cz, lift] of [[frontZ, 0.3], [rearZ, 0.32]] as const) {
-        const at = (k: number): THREE.Vector3Tuple => [s * 0.98, lift - Math.abs(k) ** 2.2 * 0.34, cz + k * 0.66]
-        for (const [a, b] of [[-1, -0.5], [-0.5, 0.5], [0.5, 1]]) add(BLUE, beam(at(a), at(b), 0.42, 0.07))
-        add(ORANGE, beam([s * 1.19, lift, cz - 0.33], [s * 1.19, lift, cz + 0.33], 0.02, 0.09))
+    add(ORANGE, front())
+    add(GLASS, cabin.block([[0.94, 0.42], [0.36, 0.96], [-0.62, 0.97], [-0.82, 0.42]]))
+    add(ORANGE, ...cabin.lid([[0.38, 0.965], [-0.1, 0.985], [-0.66, 0.965]]))
+    add(GAP, box(1.2, 0.085, 0.07, 0, 1.115, 0.335), ...sides.map((s) => box(0.04, 0.1, 0.06, s * 0.56, 1.04, 0.33)))
+    for (const s of sides) {
+      add(ORANGE,
+        cabin.beam(s, [0.96, 0.42], [0.36, 0.975], 0.075),
+        cabin.side(s, [[-0.34, 0.42], [-0.42, 0.97], [-0.66, 0.965], [-0.86, 0.42]], 0.018))
+      add(GAP, box(0.16, 0.16, 0.09, s * 0.95, 0.53, 0.72), box(0.03, 0.04, 0.17, s * 0.895, 0.24, -0.2), beam([s * 0.94, -0.36, 0.78], [s * 0.94, -0.36, -0.86], 0.09))
+      for (const z of [0.76, -0.36]) add(DEEP, box(0.012, 0.6, 0.014, s * 0.891, 0.1, z))
+      // Arches out to the tyres, dark plastic along their edge.
+      for (const [cz, lift] of [[frontZ, 0.31], [rearZ, 0.33]] as const) {
+        const at = (k: number, x = 0.98, up = 0): THREE.Vector3Tuple => [s * x, lift + up - Math.abs(k) ** 2.2 * 0.36, cz + k * 0.66]
+        for (const [a, b] of [[-1, -0.72], [-0.72, -0.36], [-0.36, 0.36], [0.36, 0.72], [0.72, 1]]) {
+          add(ORANGE, beam(at(a), at(b), 0.42, 0.06))
+          add(GAP, beam(at(a, 1.185, -0.02), at(b, 1.185, -0.02), 0.035, 0.12))
+        }
         // Arms and the coil-over: long travel, on show.
         add(P.metal, beam([s * 0.4, -0.22, cz + 0.12], [s * 0.84, -0.48, cz], 0.07), beam([s * 0.4, -0.22, cz - 0.12], [s * 0.84, -0.48, cz], 0.07))
-        add(ORANGE, beam([s * 0.62, 0.24, cz - 0.1], [s * 0.74, -0.42, cz - 0.02], 0.12))
+        add('#f2c230', beam([s * 0.62, 0.24, cz - 0.1], [s * 0.74, -0.42, cz - 0.02], 0.12))
       }
-      // The bed: rails, cage, stays.
-      add(NAVY, box(0.07, 0.3, 1.2, s * 0.74, 0.16, -1.58))
-      add(P.cladding,
-        beam([s * 0.6, 0.98, -0.66], [s * 0.62, 0.36, -2.06], 0.07),
-        beam([s * 0.66, 0.1, -0.98], [s * 0.6, 0.74, -1.18], 0.06),
-        beam([s * 0.3, -0.12, -2.0], [s * 0.3, -0.12, 2.1], 0.09, 0.12))
-      add(NAVY, box(0.04, 0.34, 0.3, s * 0.96, -0.42, rearZ - 0.72, 0.2))
+      // The bed: low sides, a cage running back from the roof, a chassis rail.
+      add(ORANGE, box(0.06, 0.3, 1.14, s * 0.76, 0.2, -1.59))
+      add(GAP,
+        beam([s * 0.6, 0.97, -0.68], [s * 0.64, 0.4, -2.04], 0.065), beam([s * 0.68, 0.1, -0.98], [s * 0.6, 0.74, -1.2], 0.055),
+        beam([s * 0.3, -0.12, -2.0], [s * 0.3, -0.12, 2.0], 0.09, 0.12), box(0.24, 0.32, 0.02, s * 0.96, -0.42, rearZ - 0.74, 0.2),
+        // Lamp pockets.
+        patch(s, NOSE, [[0.44, 0.27], [0.72, 0.27], [0.72, 0.1], [0.48, 0.09]], 0.014))
+      add('#a8141c', box(0.13, 0.28, 0.05, s * 0.76, 0.2, TAIL))
     }
-    add(P.cladding,
-      box(1.24, 0.07, 0.07, 0, 0.74, -1.18), box(1.3, 0.07, 0.07, 0, 0.36, -2.06), box(1.44, 0.05, 1.2, 0, 0.02, -1.58),
-      box(0.96, 0.09, 0.09, 0, -0.1, 2.2), box(0.8, 0.1, 0.05, 0, 0.02, 2.13),
-      box(1.0, 0.1, 0.1, 0, -0.12, -2.1), box(1.3, 0.16, 0.16, 0, -0.47, rearZ))
-    add(BLUE, box(1.46, 0.24, 0.07, 0, 0.19, -2.12))
-    add(P.metal, box(0.9, 0.05, 0.6, 0, -0.26, 1.96, -0.42))
-    // Spare wheel lying in the bed.
-    add(P.tyre, new THREE.CylinderGeometry(0.44, 0.44, 0.27, 14).rotateX(0.35).translate(0, 0.32, -1.6))
-    add(P.rim, new THREE.CylinderGeometry(0.24, 0.24, 0.29, 10).rotateX(0.35).translate(0, 0.32, -1.6))
-    // Bonnet: scoop and stripe.
-    add(SAND, box(0.4, 0.014, 0.95, 0, 0.415, 1.4, 0.1))
-    add(P.cladding, box(0.46, 0.1, 0.3, 0, 0.47, 1.12, 0.1))
+    // The grille: a tall trapezoid, wider at the foot, framed.
+    add('#4a4a52', patch(1, NOSE, [[-0.35, 0.295], [0.35, 0.295], [0.45, 0.0], [-0.45, 0.0]], 0.022))
+    add('#141419', patch(1, NOSE, [[-0.31, 0.265], [0.31, 0.265], [0.4, 0.03], [-0.4, 0.03]], 0.03))
+    for (const y of [0.2, 0.145, 0.09]) add('#4a4a52', bar(NOSE, 0.32, y - 0.008, y + 0.008, 0.038))
+    // Tubes and a skid plate for a bumper.
+    add(GAP,
+      beam([-0.62, -0.13, NOSE + 0.12], [0.62, -0.13, NOSE + 0.12], 0.08), beam([-0.4, 0.05, NOSE + 0.13], [0.4, 0.05, NOSE + 0.13], 0.05),
+      ...sides.flatMap((s) => [beam([s * 0.4, 0.05, NOSE + 0.13], [s * 0.5, -0.13, NOSE + 0.12], 0.05), beam([s * 0.62, -0.13, NOSE + 0.12], [s * 0.5, -0.1, NOSE - 0.2], 0.07)]),
+      box(1.2, 0.065, 0.065, 0, 0.75, -1.2), box(1.32, 0.065, 0.065, 0, 0.4, -2.04), box(1.48, 0.05, 1.14, 0, 0.05, -1.59),
+      box(1.1, 0.1, 0.1, 0, -0.1, -2.12), box(1.3, 0.16, 0.16, 0, -0.47, rearZ))
+    add(ORANGE, box(1.42, 0.26, 0.06, 0, 0.2, -2.12))
+    add(DEEP, box(0.9, 0.09, 0.02, 0, 0.23, -2.155))
+    add(P.metal, box(0.92, 0.05, 0.62, 0, -0.27, 1.95, -0.42))
+    // The spare, tied down in the bed.
+    add(P.tyre, new THREE.CylinderGeometry(0.44, 0.44, 0.26, 14).rotateX(0.5).translate(0, 0.38, -1.62))
+    add('#4a4a52', new THREE.CylinderGeometry(0.25, 0.25, 0.28, 10).rotateX(0.5).translate(0, 0.38, -1.62))
+    // Bonnet with a bulge.
+    add(ORANGE, box(0.62, 0.05, 0.92, 0, 0.45, 1.42, 0.05))
+    add(GAP, box(0.36, 0.03, 0.05, 0, 0.462, 1.9, 0.05))
   },
 }

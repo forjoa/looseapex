@@ -13,13 +13,13 @@ interface Seat {
   trim: string
 }
 const seats: Record<string, Seat> = {
-  crossover: { eye: [0.33, 0.69, 0.15], foot: [0.39, 0.98, 0.74], head: [0.86, 0.26, 0.6], mirror: [0.88, 0.47, 0.65], trim: '#c8431f' },
-  boxer: { eye: [0.34, 0.69, 0.21], foot: [0.41, 1.06, 0.76], head: [0.85, 0.32, 0.6], mirror: [0.93, 0.5, 0.665], trim: '#8d9099' },
-  hatch: { eye: [0.32, 0.65, 0.07], foot: [0.36, 0.86, 0.7], head: [0.82, 0.18, 0.57], mirror: [0.82, 0.43, 0.555], trim: '#1f8f8a' },
-  coupe: { eye: [0.3, 0.51, -0.21], foot: [0.26, 0.52, 0.7], head: [0.64, -0.14, 0.54], mirror: [0.8, 0.34, 0.27], trim: '#a9d13a' },
-  truck: { eye: [0.32, 0.77, 0.19], foot: [0.41, 0.92, 0.76], head: [0.95, 0.34, 0.62], mirror: [0.92, 0.5, 0.675], trim: '#ff8a2b' },
+  crossover: { eye: [0.34, 0.69, 0.21], foot: [0.41, 1.06, 0.76], head: [0.85, 0.32, 0.6], mirror: [0.93, 0.5, 0.665], trim: '#8d9099' },
+  boxer: { eye: [0.32, 0.555, 0.06], foot: [0.28, 0.98, 0.72], head: [0.69, 0.25, 0.545], mirror: [0.86, 0.345, 0.605], trim: '#c79a35' },
+  hatch: { eye: [0.33, 0.69, 0.22], foot: [0.39, 1.12, 0.765], head: [0.87, 0.36, 0.615], mirror: [0.88, 0.49, 0.705], trim: '#5d5a6a' },
+  coupe: { eye: [0.3, 0.54, 0.0], foot: [0.262, 0.86, 0.7], head: [0.7, 0.2, 0.56], mirror: [0.81, 0.34, 0.49], trim: '#b0161c' },
+  truck: { eye: [0.32, 0.78, 0.2], foot: [0.43, 0.94, 0.785], head: [0.955, 0.36, 0.64], mirror: [0.95, 0.53, 0.67], trim: '#d9531e' },
 }
-const BIKE_EYE: THREE.Vector3Tuple = [0, 1.24, 0.06]
+const BIKE_EYE: THREE.Vector3Tuple = [0, 0.92, -0.26]
 
 export interface Cockpit {
   root: THREE.Group

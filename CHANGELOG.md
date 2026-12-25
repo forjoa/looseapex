@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.3.0 — legs
+
+- **every car is a rally car**: longer, softer suspension on all of them. holes and bumps move the wheels and hardly the body, and a big jump lands once instead of bouncing. each keeps its character: the hatch is busy, the coupe sits lowest, the boxer is the calmest, the truck wallows
+- **the bike has a rider**: it leans first and turns because of it. in the air the gas lifts the nose, the brakes drop it and the bars throw it sideways; let go and it comes back straight. land it crooked and it costs you speed
+- **wheelies and stoppies**: in a straight line, pull the handbrake with the gas on and the front comes up; ease off to put it down. brake hard on asphalt and the back comes up
+- **cars with a face**: a white crossover with black arches and roof rails, an honest red hatch on wheel covers, a black and white coupe whose lamps wake up in the dark, a blue saloon with gold wheels, a wing and a burble, a desert pickup with its spare in the bed, and a supermoto. still no badges, and the paint you earned fits all of them
+
+**times**: on the roads the cars are within about one per cent of before. the mesa is one to six per cent faster. the bike gains two to four per cent everywhere but the forest, where it loses one. boards, bests and ghosts stay as they are. challenge links and board runs from before today can no longer be driven again, because the cars move differently now; the game says so when you open one.
+
+the daily stages of 10 april and 6 may 2027 got another road: the old ones were too hard for an average driver.
+
 ## v3.2.0 — the police
 
 the first evening with real players found a way to cheat: nobody drives on the hard shoulder, so one of them did, for seven minutes and most of a million points.

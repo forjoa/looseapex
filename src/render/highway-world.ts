@@ -63,6 +63,8 @@ export class HighwayWorld {
   readonly sky = new HighwaySky()
   /** 0 in the open .. 1 inside a tunnel. */
   covered = 0
+  /** 0 by day in the open .. 1 at night or in a tunnel. */
+  dark = 0
   private land: HighwayLand
   private traffic: TrafficMesh
   private kilometre = new Gantry()
@@ -128,6 +130,7 @@ export class HighwayWorld {
     if (far && this.record.at < 0 && run.phase === 'racing' && far > 150) this.record.put(run, start + far, 'your best', '#c8401a')
 
     const lit = Math.max(night, this.covered * 0.7)
+    this.dark = lit
     this.beam.visible = lit > 0.05
     if (this.beam.visible) this.shine(lit)
     this.flame += ((run.boosting ? 1 : 0) - this.flame) * (1 - Math.exp(-14 * dt))

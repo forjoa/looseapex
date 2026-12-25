@@ -11,6 +11,7 @@ import { CarView } from './car-view.ts'
 import { ChaseCamera } from './chase-camera.ts'
 import { Country } from './country.ts'
 import { Particles } from './particles.ts'
+import { seated } from './rider-model.ts'
 import { SpeedLines } from './speed-lines.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { WheelEffects } from './wheel-effects.ts'
@@ -55,12 +56,15 @@ export class View {
   drawDistance = 480
 
   private paint: string | null
+  /** Weak or low sun: people put their lamps on. */
+  private dim: boolean
 
   constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId }, antialias = true, paint: string | null = null) {
     this.race = race
     this.paint = paint
     this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
     this.sun.intensity = moods[stage.mood].sunPower
+    this.dim = moods[stage.mood].sunPower < 2 || moods[stage.mood].sunDir[1] < 0.28
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -134,8 +138,9 @@ export class View {
     this.guest = null
     this.car.model.root.visible = cfg.id === this.race.vehicle.cfg.id && paint === this.paint
     if (this.car.model.root.visible) return
-    const { root, wheels } = buildCar(cfg, false, paint)
+    const { root, wheels, bike } = buildCar(cfg, false, paint)
     for (const wheel of wheels) wheel.position.y = cfg.wheels.mountY - standing(cfg)
+    bike?.pose(seated, 0)
     this.guest = { root, up: rideHeight(cfg) - rideHeight(this.race.vehicle.cfg) }
     this.scene.add(root)
   }
@@ -189,6 +194,7 @@ export class View {
   render(dt: number, alpha: number, roughness: number) {
     const { race, chase, sun } = this
     const cam = chase.camera
+    this.car.lit = this.highway ? this.highway.dark > 0.3 : this.dim
     this.car.update(alpha, race.vehicle.braking)
     const { root } = this.car.model
     const { position, quaternion } = root

@@ -1,11 +1,12 @@
 import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
-import { buildCar, type CarModel } from './car-model.ts'
+import { buildCar, leanTo, type CarModel } from './car-model.ts'
+import type { Pose } from './rider-model.ts'
 import { buildCockpit, openUp, type Cockpit } from './cockpit.ts'
 
 /** The angle that balances a sideways acceleration, m/s^2. Left is positive. */
-export const leanFor = (most: number, sideways: number) => THREE.MathUtils.clamp(Math.atan(sideways / 9.81) * 1.15, -most, most)
+export const leanFor = (most: number, sideways: number) => THREE.MathUtils.clamp(Math.atan(sideways / 9.81), -most, most)
 
 /** The visual state of a car at one physics step. */
 class Snapshot {
@@ -14,7 +15,9 @@ class Snapshot {
   suspension = [0, 0, 0, 0]
   spin = [0, 0, 0, 0]
   steer = 0
-  lean = 0
+  /** On two wheels: what the rider is up to. */
+  bars = 0
+  pose: Pose = { lean: 0, shift: 0, stand: 0, air: 0, yaw: 0, dab: 0 }
 
   capture(v: Vehicle) {
     this.position.copy(v.body.translation())
@@ -24,9 +27,28 @@ class Snapshot {
       this.spin[i] = v.wheels[i].spin
     }
     this.steer = v.wheels[0].steer
-    // As far as the corner asks, and back up in the air.
-    if (v.cfg.leans) this.lean += (leanFor(v.cfg.leans, v.grounded ? v.yawRate * v.forwardSpeed : 0) - this.lean) * (v.grounded ? 0.16 : 0.05)
+    if (v.rider) this.watch(v, v.rider)
   }
+  /** Reads the rider's mind once per step: the big moves come from the physics, the small ones from here. */
+  private watch(v: Vehicle, r: NonNullable<Vehicle['rider']>) {
+    const { pose: p } = this
+    const flying = r.air > 0.08
+    let rough = 0
+    for (const i of [0, 2]) rough = Math.max(rough, Math.abs(v.wheels[i].suspension - this.last[i]) * 60)
+    for (const i of [0, 2]) this.last[i] = v.wheels[i].suspension
+    const loose = v.grounded > 0 && v.wheels[2].surface !== 'asphalt' && v.wheels[2].surface !== 'wet' && v.forwardSpeed > 9
+    const up = flying || r.wheelie || r.wobble > 0.1 ? 1 : Math.min(1, rough * 0.55) + (loose ? 0.55 : 0)
+    // Quick to their feet, slow to sit back down.
+    p.stand += (Math.min(1, up) - p.stand) * (up > p.stand ? 0.14 : 0.025)
+    p.air += ((flying ? 1 : 0) - p.air) * (flying ? 0.1 : 0.22)
+    p.lean = r.lean
+    p.shift = r.shift
+    p.yaw = v.arcade.slip ? -v.arcade.slip : 0
+    const dab = !flying && Math.abs(r.lean) > 0.45 && v.forwardSpeed < 24 && v.forwardSpeed > 4 ? 1 : 0
+    p.dab += (dab - p.dab) * 0.12
+    this.bars = r.bars
+  }
+  private last = [0, 0, 0, 0]
   copy(o: Snapshot) {
     this.position.copy(o.position)
     this.rotation.copy(o.rotation)
@@ -35,7 +57,8 @@ class Snapshot {
       this.spin[i] = o.spin[i]
     }
     this.steer = o.steer
-    this.lean = o.lean
+    this.bars = o.bars
+    Object.assign(this.pose, o.pose)
   }
 }
 
@@ -45,6 +68,9 @@ export class CarView {
   private prev = new Snapshot()
   private next = new Snapshot()
   private cfg: CarConfig
+  private pose: Pose = { lean: 0, shift: 0, stand: 0, air: 0, yaw: 0, dab: 0 }
+  /** Lamps on: some have to wake up first. */
+  lit = false
   private cockpit: Cockpit | null = null
   private hands = 0
   /** The body from outside, and opened up for the view from inside. */
@@ -64,7 +90,11 @@ export class CarView {
     }
     if (this.shells) shell.geometry = this.shells[on ? 1 : 0]
     if (this.cockpit) this.cockpit.root.visible = on
-    if (this.model.rider) this.model.rider.visible = !on
+    const { bike } = this.model
+    if (bike) {
+      bike.rider.mesh.visible = !on
+      bike.hands.visible = on
+    }
   }
   get eye() {
     return this.cockpit?.eye ?? null
@@ -91,13 +121,13 @@ export class CarView {
 
   /** Call after a teleport so nothing is interpolated across it. */
   snap(v: Vehicle) {
-    this.next.lean = 0
+    Object.assign(this.next.pose, { lean: 0, shift: 0, stand: 0, air: 0, yaw: 0, dab: 0 })
     this.next.capture(v)
     this.prev.copy(this.next)
   }
 
   update(alpha: number, braking: boolean) {
-    const { root, lean, wheels, brakeLights } = this.model
+    const { root, bike, pops, wheels, brakeLights } = this.model
     const { prev, next } = this
     root.position.lerpVectors(prev.position, next.position, alpha)
     root.quaternion.slerpQuaternions(prev.rotation, next.rotation, alpha)
@@ -107,7 +137,13 @@ export class CarView {
       if (i < 2) wheels[i].rotation.y = lerp(prev.steer, next.steer, alpha)
       wheels[i].children[0].rotation.x = lerp(prev.spin[i], next.spin[i], alpha)
     }
-    if (lean) lean.rotation.z = -lerp(prev.lean, next.lean, alpha)
+    if (bike) {
+      const { pose } = this
+      for (const k of Object.keys(pose) as (keyof Pose)[]) pose[k] = lerp(prev.pose[k], next.pose[k], alpha)
+      leanTo(this.model, this.cfg, pose.lean, pose.air)
+      bike.pose(pose, lerp(prev.bars, next.bars, alpha))
+    }
+    if (pops) pops.group.position.y += ((this.lit ? 0 : -pops.drop) - pops.group.position.y) * 0.12
     brakeLights?.color.set(braking ? '#ff3a20' : '#7a1010')
   }
 }

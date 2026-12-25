@@ -4,15 +4,15 @@
 
 few cars, each with a personality you feel in the first corner. a garage of thirty near-identical cars is a menu, not a game. every car is the same raycast vehicle core with different parameters and a different low-poly body; adding a car should be a tuning exercise plus a model, never new physics code.
 
-models: original low-poly designs, no licensed brands, no real badges. inspired by archetypes (awd crossover, rally hatch, baja truck), never copies of specific real cars.
+models: low-poly designs built in code, recognisable by silhouette and details, with no badges, brand names or copied liveries. which archetype each one follows: [car-models.md](car-models.md).
 
 ## roster (in build order; all in the game, and the boxer: a calm awd crossover with more grip off the road)
 
-1. **the crossover** (v1) — awd, medium suspension, forgiving. the all-rounder that teaches every surface. if only one car ever ships, it is this one, excellent.
+1. **the crossover** (v1) — awd, soft and level, forgiving. the all-rounder that teaches every surface. if only one car ever ships, it is this one, excellent.
 2. **the rally hatch** — lighter, sharper steering, more rotation, less forgiving. for players who want the tail alive.
 3. **the baja truck** — long-travel soft suspension, high clearance, slower steering, unstoppable offroad, wallowy on asphalt. personality through compromise.
 4. **the drift coupe** — rwd. the throttle breaks the tail loose at corner speeds, no handbrake needed. it scores by the same rules as everyone else in the arena; it just holds wider slides.
-5. **the motorcycle** (v2.5) — a rally bike with its rider. quick, light, short of front grip under braking. two pairs of rays instead of real lean physics; the lean is drawn.
+5. **the motorcycle** (v2.5) — a supermoto with its rider. quick, light, short of front grip under braking. it stands on two pairs of rays, and since v3.3 a rider leans it, lifts its wheels and throws it about in the air.
 
 ## what defines a car (parameter set)
 

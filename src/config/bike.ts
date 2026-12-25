@@ -84,8 +84,8 @@ export const bike: CarConfig = {
       /** Needs a surface that grips: never on dirt or snow. */
       grip: 0.95,
       delay: 0.3,
-      lift: 26,
-      top: 0.42,
+      lift: 44,
+      top: 0.55,
       calm: 3,
     },
     air: {

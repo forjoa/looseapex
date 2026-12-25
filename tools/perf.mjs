@@ -1,6 +1,6 @@
 // What a frame costs, instead of whether it fits in this machine's 16 ms.
 // GPU time comes from timer queries, CPU time from the clock around view.render and race.step.
-// VIEW=inside measures from the driver's seat.
+// VIEW=inside measures from the driver's seat, CAR=bike with another car.
 // Usage: node tools/perf.mjs [url] [WIDTHxHEIGHT] [stages] [tiers] [parts|all] [software]
 // With 'software' there is no GPU: the figure is the whole frame, drawn by the CPU.
 import { build } from 'vite'
@@ -15,7 +15,7 @@ const software = process.argv[7] === 'software'
 const bot = (await build({ configFile: false, logLevel: 'error', build: { write: false, minify: false, lib: { entry: 'tools/bot.ts', formats: ['iife'], name: 'Bot' } } }))[0].output[0].code
 const inside = process.env.VIEW === 'inside'
 for (const stage of stages) {
-  const { browser, page } = await launch({ url: `${url}?stage=${stage}&car=crossover`, width, height, software })
+  const { browser, page } = await launch({ url: `${url}?stage=${stage}&car=${process.env.CAR ?? 'crossover'}`, width, height, software })
   await page.waitForFunction(() => window.looseapex)
   await page.addScriptTag({ content: bot })
   const rows = await page.evaluate(async ({ tiers, parts, software, inside }) => {

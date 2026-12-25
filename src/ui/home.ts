@@ -28,12 +28,12 @@ const cards: [Place, string, string][] = [
   ['bowl', 'Bowl', 'Drift for points'],
 ]
 const about: Record<string, string> = {
-  crossover: 'Grips on anything',
-  boxer: 'Planted and calm',
-  hatch: 'Light and quick to turn',
-  coupe: 'Loves a slide',
-  truck: 'Heavy, soft, goes anywhere',
-  bike: 'Two wheels. Good luck.',
+  crossover: 'White, tall, grips on anything',
+  boxer: 'Gold wheels, big wing, stays calm',
+  hatch: 'Costs little, turns quickly',
+  coupe: 'Light, square, loves a slide',
+  truck: 'Half a metre of legs, goes anywhere',
+  bike: 'Leans, wheelies, whips. Good luck.',
 }
 const title = (s: string) => s.replace(/^the /, '').replace(/^./, (l) => l.toUpperCase())
 const arrow = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`

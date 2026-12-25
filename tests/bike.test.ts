@@ -102,12 +102,15 @@ test('bike: a wheelie held too long comes down by itself, on its wheels', () => 
   assert.ok(upright(s) > 0.98 && speed(s) > 60, `${speed(s)}`)
 })
 
-test('bike: hard on the brakes the back goes light on asphalt, never on snow, and it stops straight', () => {
+test('bike: hard on the brakes the back wheel comes up on asphalt, never on snow, and it stops straight', () => {
   for (const [x, light] of [[PAD.asphalt, true], [PAD.snow, false]] as const) {
     const s = on(x, 90)
-    let least = 0
-    drive(s, 5, () => (speed(s) > 4 ? { brake: 1 } : {}), () => (least = Math.min(least, nose(s))))
-    assert.equal(least < -7, light, `${least}`)
+    let [least, up] = [0, 0]
+    drive(s, 5, () => (speed(s) > 4 ? { brake: 1 } : {}), () => {
+      least = Math.min(least, nose(s))
+      if (s.vehicle.wheels[0].contact && !s.vehicle.wheels[2].contact) up += 1 / 60
+    })
+    assert.equal(up > 0.4, light, `${up} s, ${least} deg`)
     assert.ok(least > -30 && Math.abs(slip(s)) < 5 && upright(s) > 0.97)
   }
 })

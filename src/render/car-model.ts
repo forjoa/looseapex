@@ -1,73 +1,29 @@
 import * as THREE from 'three'
 import { rideHeight, type CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
-import { bikeFork, bikeShape, bikeWheel } from './bike-model.ts'
+import { BikeParts, bikeShape, bikeWheel } from './bike-model.ts'
 import { boxerShape } from './boxer-model.ts'
 import { coupeShape } from './coupe-model.ts'
+import { crossoverShape } from './crossover-model.ts'
 import { hatchShape } from './hatch-model.ts'
 import { truckShape } from './truck-model.ts'
-import { beam, box, loft, merge, ring, tint } from './geo.ts'
+import { box, merge, tint } from './geo.ts'
 
-// Original low-poly awd crossover, built in code: no download, no licensed shape.
-// Body origin matches the physics body; the ground is about 0.70 m below it.
-
-const WHEEL_Y = -0.33
-const ARCH_R = 0.47
-
-function hull(cfg: CarConfig) {
-  const { frontZ, rearZ } = cfg.wheels
-  const stations: THREE.Vector3Tuple[][] = []
-  const arch = (cz: number) =>
-    [1, 0.72, 0.3, -0.3, -0.72, -1].map((k): [number, number] => {
-      const dz = k * ARCH_R
-      return [cz + dz, WHEEL_Y + Math.sqrt(Math.max(0, ARCH_R * ARCH_R - dz * dz))]
-    })
-  const sill = -0.3
-  const lerp = THREE.MathUtils.lerp
-  const topAt = (z: number) =>
-    z > 1.95 ? 0.2 : z > 0.95 ? lerp(0.4, 0.27, (z - 0.95) / 1) : z > -1.75 ? 0.4 : 0.36
-  const add = (z: number, bottom: number) => {
-    const nose = THREE.MathUtils.smoothstep(z, 1.3, 2.06)
-    const tail = THREE.MathUtils.smoothstep(-z, 1.5, 2.02)
-    const w = 0.9 - nose * 0.14 - tail * 0.07
-    const top = topAt(z)
-    stations.push(ring(z, Math.max(bottom, sill + nose * 0.1), top - 0.1, top, w - 0.05, w, w - 0.13))
-  }
-  add(2.06, -0.16)
-  add(1.95, -0.22)
-  for (const [z, y] of arch(frontZ)) add(z, Math.max(y, sill))
-  add(0.62, sill)
-  add(-0.5, sill)
-  for (const [z, y] of arch(rearZ)) add(z, Math.max(y, sill))
-  add(-1.96, -0.2)
-  add(-2.02, -0.1)
-  // Tail to nose: that way round the faces look outwards.
-  return loft(stations.reverse())
-}
-
-function greenhouse() {
-  const cut = (z: number, y: number, w: number): THREE.Vector3Tuple[] => [
-    [w, y, z],
-    [-w, y, z],
-  ]
-  const [a, b] = [cut(0.98, 0.39, 0.74), cut(0.24, 0.88, 0.6)]
-  const [c, d] = [cut(-1.5, 0.87, 0.6), cut(-1.93, 0.39, 0.72)]
-  // Side profile extruded across the width as two rings (left, right).
-  return loft([
-    [a[0], b[0], c[0], d[0]],
-    [a[1], b[1], c[1], d[1]],
-  ])
-}
+// Builds any of the cars in code: nothing to download, no licensed shape, no badge. What each one
+// looks like is in its own file; here are the wheels, the lights and the paint they share.
 
 export interface CarModel {
   root: THREE.Group
-  /** Turns about the line where the tyres touch the ground. Two wheels only. */
+  /** Turns about the line where the tyres touch the ground, see leanTo. Two wheels only. */
   lean: THREE.Group | null
   material: THREE.Material
   /** Always four: on two wheels the right-hand pair is empty. */
   wheels: THREE.Group[]
   brakeLights: THREE.MeshBasicMaterial | null
-  rider: THREE.Mesh | null
+  /** Pop-up lamps: at 0 they are up, at `drop` below it asleep. */
+  pops: { group: THREE.Group; drop: number } | null
+  /** Fork, swingarm, bars and whoever holds them. */
+  bike: BikeParts | null
   shell: THREE.Mesh
   /** Where things that ride along belong: the body, leaning if it leans. */
   body: THREE.Group
@@ -91,90 +47,25 @@ function numberPlate(text: string): THREE.CanvasTexture {
 
 export type Add = (color: string, ...g: THREE.BufferGeometry[]) => void
 
+export type WheelStyle = 'twotone' | 'gold' | 'cover' | 'eight' | 'bead'
+
 /** What differs from car to car. Wheels, lights and materials are shared. */
 export interface CarShape {
   /** The colour a new coat of paint replaces, and its darker sister. */
   coat: [string, string?]
   body(add: Add, cfg: CarConfig): void
-  /** Whoever sits on top, in the way of a first-person view. */
-  rider?(add: Add): void
   /** Lit lamp glass, already tinted. */
   lamps(): THREE.BufferGeometry[]
   tail: { x: number; y: number; z: number; w: number; h: number }
   /** Start number on the doors. Cars without one are just cars. */
   plate: { x: number; y: number; z: number; size: number; number: string } | null
-  /** Black wheels with bright faces instead of plain ones. */
-  wheel?: 'twotone'
+  wheel?: WheelStyle
+  /** Lamps that sleep under the bonnet, and how far they sink into it. */
+  pops?: { drop: number; lids(add: Add): void; lamps(): THREE.BufferGeometry[] }
   wheelY: number
 }
 
-const crossover: CarShape = {
-  coat: [P.paint],
-  wheelY: WHEEL_Y,
-  tail: { x: 0.66, y: 0.16, z: -2.035, w: 0.26, h: 0.13 },
-  plate: { x: 0.906, y: 0.13, z: 0.22, size: 0.42, number: '7' },
-  lamps: () => [
-    ...[-0.42, -0.15, 0.15, 0.42].map((x) => tint(new THREE.CylinderGeometry(0.095, 0.095, 0.02, 10).rotateX(Math.PI / 2).translate(x, 0.33, 2.09), '#fff3cf')),
-    ...[1, -1].map((s) => tint(box(0.3, 0.09, 0.08, s * 0.6, 0.09, 2.04, 0, s * 0.16), '#fff3cf')),
-  ],
-  body(add, cfg) {
-  const { frontZ, rearZ } = cfg.wheels
-
-  add(P.paint, hull(cfg))
-  add(P.glass, greenhouse())
-  add(P.roof, box(1.24, 0.05, 1.78, 0, 0.9, -0.64), box(1.1, 0.035, 0.32, 0, 0.93, -1.6, -0.14))
-
-  for (const s of [1, -1]) {
-    // Pillars over the glass.
-    add(P.paint,
-      beam([s * 0.75, 0.39, 0.99], [s * 0.61, 0.89, 0.24], 0.07),
-      beam([s * 0.735, 0.39, -1.9], [s * 0.61, 0.88, -1.48], 0.13, 0.09),
-      beam([s * 0.745, 0.39, -1.3], [s * 0.61, 0.88, -1.12], 0.05, 0.08))
-    add(P.cladding, beam([s * 0.75, 0.39, -0.32], [s * 0.615, 0.88, -0.32], 0.05, 0.08))
-    // Roof rails, mirrors, sills, door line.
-    add(P.cladding,
-      beam([s * 0.55, 0.97, 0.1], [s * 0.55, 0.97, -1.35], 0.045),
-      box(0.05, 0.06, 0.05, s * 0.55, 0.945, 0.08),
-      box(0.05, 0.06, 0.05, s * 0.55, 0.945, -1.32),
-      box(0.17, 0.12, 0.09, s * 0.88, 0.47, 0.7),
-      box(0.09, 0.15, 1.72, s * 0.875, -0.24, 0.01),
-      box(0.02, 0.03, 0.16, s * 0.9, 0.2, -0.28))
-    // Wheel arch cladding, five flat segments per arch.
-    for (const cz of [frontZ, rearZ]) {
-      for (let i = 0; i < 5; i++) {
-        const a0 = Math.PI * (0.02 + (i / 5) * 0.96)
-        const a1 = Math.PI * (0.02 + ((i + 1) / 5) * 0.96)
-        const p = (a: number): THREE.Vector3Tuple => [s * 0.87, WHEEL_Y + Math.sin(a) * 0.5, cz + Math.cos(a) * 0.5]
-        add(P.cladding, beam(p(a0), p(a1), 0.12, 0.09))
-      }
-      add(P.cladding, box(0.24, 0.24, 0.025, s * 0.79, -0.4, cz - 0.52))
-    }
-  }
-
-  // Bumpers, skid plate, grille, rack bars, spoiler, exhaust.
-  add(P.cladding,
-    box(1.56, 0.2, 0.2, 0, -0.17, 2.0),
-    box(0.92, 0.13, 0.05, 0, 0.06, 2.06),
-    box(1.6, 0.22, 0.2, 0, -0.16, -1.96),
-    box(0.33, 0.2, 0.05, 0.66, 0.16, -2.01),
-    box(0.33, 0.2, 0.05, -0.66, 0.16, -2.01),
-    box(1.14, 0.04, 0.05, 0, 0.965, -0.15),
-    box(1.14, 0.04, 0.05, 0, 0.965, -1.1),
-    box(1.3, 0.06, 1.0, 0, 0.0, 1.32),
-    box(1.3, 0.06, 1.0, 0, 0.0, -1.3))
-  add(P.metal, box(0.8, 0.05, 0.34, 0, -0.29, 1.96, -0.45), box(0.09, 0.07, 0.12, 0.45, -0.26, -2.05))
-  // Bonnet stripe and vent.
-  add(P.roof, box(0.34, 0.012, 1.0, 0.33, 0.372, 1.46, 0.128))
-  add(P.cladding, box(0.4, 0.02, 0.22, -0.2, 0.395, 1.36, 0.13))
-  // Rally light pod.
-  for (const x of [-0.42, -0.15, 0.15, 0.42]) {
-    const lamp = new THREE.CylinderGeometry(0.115, 0.095, 0.1, 10).rotateX(Math.PI / 2).translate(x, 0.33, 2.03)
-    add(P.cladding, lamp)
-  }
-  },
-}
-
-const shapes: Record<string, CarShape> = { crossover, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape, bike: bikeShape }
+const shapes: Record<string, CarShape> = { crossover: crossoverShape, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape, bike: bikeShape }
 
 export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = null): CarModel {
   const shape = shapes[cfg.id]
@@ -204,18 +95,22 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   const shell = new THREE.Mesh(merge(parts), bodyMat)
   shell.castShadow = !ghost
   body.add(shell)
-  let rider: THREE.Mesh | null = null
-  if (shape.rider) {
-    const worn: THREE.BufferGeometry[] = []
-    shape.rider((color, ...g) => g.forEach((x) => worn.push(tint(x, coat(color)))))
-    rider = new THREE.Mesh(merge(worn), bodyMat)
-    rider.castShadow = !ghost
-    body.add(rider)
+  let pops: CarModel['pops'] = null
+  if (shape.pops) {
+    const lids: THREE.BufferGeometry[] = []
+    shape.pops.lids((color, ...g) => g.forEach((x) => lids.push(tint(x, coat(color)))))
+    const group = new THREE.Group()
+    group.add(new THREE.Mesh(merge(lids), bodyMat))
+    if (!ghost) group.add(new THREE.Mesh(merge(shape.pops.lamps()), new THREE.MeshBasicMaterial({ vertexColors: true })))
+    group.position.y = -shape.pops.drop
+    body.add(group)
+    pops = { group, drop: shape.pops.drop }
   }
 
   let brakeLights: THREE.MeshBasicMaterial | null = null
   if (!ghost) {
-    body.add(new THREE.Mesh(merge(shape.lamps()), new THREE.MeshBasicMaterial({ vertexColors: true })))
+    const lit = shape.lamps()
+    if (lit.length) body.add(new THREE.Mesh(merge(lit), new THREE.MeshBasicMaterial({ vertexColors: true })))
 
     brakeLights = new THREE.MeshBasicMaterial({ color: '#7a1010' })
     const tail = merge([1, -1].map((s) => tint(box(shape.tail.w, shape.tail.h, 0.06, s * shape.tail.x, shape.tail.y, shape.tail.z), '#fff')))
@@ -231,7 +126,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     }
   }
 
-  const wheelGeo = lean ? bikeWheel(cfg.wheels.radius, 0.065) : buildWheel(cfg.wheels.radius, shape.wheel)
+  const wheelGeo = lean ? bikeWheel(cfg.wheels.radius, 0.072) : buildWheel(cfg.wheels.radius, shape.wheel)
   for (let i = 0; i < 4; i++) {
     const pivot = new THREE.Group()
     const wheel = new THREE.Mesh(wheelGeo, bodyMat)
@@ -245,46 +140,62 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     body.add(pivot)
     wheels.push(pivot)
   }
-  if (lean) {
-    const fork = new THREE.Mesh(bikeFork(), bodyMat)
-    fork.castShadow = !ghost
-    wheels[0].add(fork)
-  }
-  return { root, lean, material: bodyMat, wheels, brakeLights, rider, shell, body }
+  const bike = lean && new BikeParts(cfg, body, wheels, bodyMat, paint, ghost)
+  return { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body }
+}
+
+/** Lays a bike over: about its tyres on the ground, about itself in the air. */
+export function leanTo({ lean, body }: CarModel, cfg: CarConfig, angle: number, air = 0) {
+  if (!lean) return
+  const height = rideHeight(cfg) * (1 - air)
+  lean.position.y = -height
+  body.position.y = height
+  lean.rotation.z = -angle
 }
 
 /** Axle along X, outer face towards +X. */
-function buildWheel(r: number, style?: 'twotone') {
+function buildWheel(r: number, style?: WheelStyle) {
   const w = r > 0.42 ? 0.17 : 0.13
+  // Thin tyres on the road cars, fat ones on the truck.
+  const rim = style === 'bead' ? 0.6 : 0.7
   const profile = [
-    [r * 0.62, -w],
+    [r * (rim - 0.02), -w],
     [r * 0.93, -w],
     [r, -w * 0.7],
     [r, w * 0.7],
     [r * 0.93, w],
-    [r * 0.66, w],
-    [r * 0.62, w * 0.5],
+    [r * (rim + 0.02), w],
+    [r * (rim - 0.02), w * 0.5],
   ].map(([x, y]) => new THREE.Vector2(x, y))
-  const parts = [tint(new THREE.LatheGeometry(profile, 16).rotateZ(-Math.PI / 2), P.tyre)]
-  parts.push(tint(new THREE.CylinderGeometry(r * 0.64, r * 0.64, 0.05, 16).rotateZ(Math.PI / 2).translate(0.02, 0, 0), P.cladding))
-  if (style) {
+  const parts = [tint(new THREE.LatheGeometry(profile, 18).rotateZ(-Math.PI / 2), P.tyre)]
+  const add = (color: string, ...g: THREE.BufferGeometry[]) => g.forEach((x) => parts.push(tint(x, color)))
+  const plate = (radius: number, x: number, wide = 0.05, n = 18) => new THREE.CylinderGeometry(radius, radius, wide, n).rotateZ(Math.PI / 2).translate(x, 0, 0)
+  const lip = (thick = 0.014) => new THREE.TorusGeometry(r * (rim - 0.01), thick, 4, 22).rotateY(Math.PI / 2).translate(w * 0.72, 0, 0)
+  /** n spokes from the hub to the rim, tilted by `lean` to make a V of two. */
+  const spokes = (n: number, wide: number, x: number, thick = 0.04, lean = 0, turn = 0) =>
+    Array.from({ length: n }, (_, i) => box(thick, r * (rim - 0.06), wide, x, r * (rim / 2), 0, lean).rotateX(((i + turn) / n) * Math.PI * 2))
+
+  add('#1b1b20', plate(r * rim, 0))
+  if (style === 'twotone') {
     // Five black spokes, each with a bright V cut into its face, inside a bright lip.
-    const black = '#17171b'
-    const bright = '#d9dde3'
-    parts.push(tint(new THREE.TorusGeometry(r * 0.63, 0.012, 4, 20).rotateY(Math.PI / 2).translate(0.09, 0, 0), bright))
-    for (let i = 0; i < 5; i++) {
-      const a = (i / 5) * Math.PI * 2
-      parts.push(tint(box(0.05, r * 0.6, 0.12, 0.07, r * 0.32, 0).rotateX(a), black))
-      for (const s of [1, -1]) parts.push(tint(box(0.012, r * 0.56, 0.03, 0.101, r * 0.35, s * 0.045, s * 0.13).rotateX(a), bright))
-    }
-    parts.push(tint(new THREE.CylinderGeometry(0.05, 0.06, 0.05, 8).rotateZ(-Math.PI / 2).translate(0.09, 0, 0), black))
-    return merge(parts)
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2
-    const spoke = box(0.05, r * 0.6, 0.085, 0.085, r * 0.32, 0)
-    parts.push(tint(spoke.rotateX(a), P.rim))
-  }
-  parts.push(tint(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 8).rotateZ(-Math.PI / 2).translate(0.09, 0, 0), P.rim))
+    add('#d9dde3', lip(0.012), ...spokes(5, 0.026, 0.101, 0.012, 0.13, 0.055), ...spokes(5, 0.026, 0.101, 0.012, -0.13, -0.055))
+    add('#17171b', ...spokes(5, 0.12, 0.07, 0.05), plate(0.055, 0.09, 0.05, 8))
+  } else if (style === 'gold') {
+    add('#c79a35', lip(0.016), ...spokes(6, 0.032, 0.085, 0.045, 0.12, 0.05), ...spokes(6, 0.032, 0.085, 0.045, -0.12, -0.05), plate(0.06, 0.088, 0.05, 10))
+  } else if (style === 'cover') {
+    // A plastic cover over a steel wheel: a dish with seven windows.
+    add('#b4b8be', plate(r * (rim - 0.02), 0.075, 0.035))
+    add('#2b2b31', ...Array.from({ length: 7 }, (_, i) => box(0.02, 0.05, 0.05, 0.086, r * 0.5, 0).rotateX((i / 7) * Math.PI * 2)), plate(0.022, 0.09, 0.02, 8))
+    add('#c9cdd2', plate(0.07, 0.085, 0.03, 10))
+  } else if (style === 'eight') {
+    // Eight straight spokes in dark metal, polished at the edge.
+    add('#d4d7dc', lip(0.022))
+    add('#5a5c64', ...spokes(8, 0.04, 0.07, 0.05), plate(0.06, 0.08, 0.05, 10))
+  } else if (style === 'bead') {
+    // Steel with a ring bolted on to hold the tyre.
+    add('#8d8f96', lip(0.024))
+    add('#4a4a52', ...spokes(8, 0.075, 0.09, 0.04), plate(0.085, 0.12, 0.06, 8))
+    add('#d9d4c8', ...Array.from({ length: 12 }, (_, i) => box(0.02, 0.022, 0.022, w * 0.72 + 0.022, r * (rim - 0.01), 0).rotateX((i / 12) * Math.PI * 2)))
+  } else add(P.rim, ...spokes(5, 0.085, 0.085, 0.05), plate(0.065, 0.09, 0.08, 8))
   return merge(parts)
 }
