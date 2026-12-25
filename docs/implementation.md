@@ -210,6 +210,7 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `tools/release.sh`: tag, push and publish the changelog section as a github release
 - `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h
+- `node tools/police.mjs [url]`: the police on a laptop, a phone both ways up and with reduced motion
 - `node tools/highway-run.ts [runs] [minutes]`: how far bots of three skills get on the highway and what they score. `CAR=bike` picks the car
 - `node tools/cards.mjs [url]`: takes the pictures on the front page again. build afterwards
 - `node tools/slow.mjs url rate [phone|laptop] [n|software]`: frame rate on a simulated weak machine: slower cpu, every frame drawn n times, or no gpu
@@ -362,12 +363,19 @@ on a simulated phone with a cpu six times slower it holds 60 fps.
 
 **the front page** (`ui/home.ts`) is drawn over the real game with the chosen car on the road, at half the frame rate. a link with a stage, a day or a run in it skips the page.
 
+## the police and the careless (v3.2)
+
+- `patrol` in `sim/highway.ts` counts seconds with the middle of the car more than 7.1 m off the centre, on either side. the count goes down as fast as it goes up, so a second in a lane does not reset it. at 60 the police come; two seconds off the shoulder and they leave
+- the fine per second is the speed in km/h (60 at least) times one, plus one for every full second of this chase, up to ten. while it runs there are no points for distance or passes, and the score stops at zero. a bot that holds the shoulder at full throttle for ten minutes made 956,000 points before and ends with none now
+- `cutIn` in `sim/traffic.ts` waits 28 to 75 seconds of driving, then for a car in the next lane that the player reaches in 1.9 to 3 seconds, with a lane left free around it. it changes lane without its indicator. the better bots met one every 80 to 120 seconds, and in 30 runs none of them crashed into one
+- `RULES` in `config/highway.ts` is the version of both boards. raise it when the same inputs would be worth something else. it does not touch the seed of the rush hour (`GENERATOR` in `sim/rush.ts`), so the day keeps its road
+
 ## rush hour and paint (v3.1)
 
 `sim/rush.ts` makes a `StageConfig` out of a date (utc): seed of the road, where on it the run starts, and `cars`, the number that decides the traffic. everything else is the ordinary highway.
 
 - on the highway one random source decides who turns up and what they do, and the controls stir it. in the rush hour the arrivals have a source per lane that nobody can stir: the same cars in the same order, whatever you do. when they change lane still depends on how you drive
 - it starts as busy as an ordinary run is after 2.5 km
-- the board is called `rush-2026-12-25:1`. like the daily stage it takes runs that day and the next
+- the board is called `rush-2026-12-25:2`. like the daily stage it takes runs that day and the next
 - `src/days.ts` keeps the best result per day for both modes. a streak needs either of them. the longest one is worked out from the days, so it cannot get lost
 - `src/paints.ts` lists the paints and what they cost. a paint replaces the main colour of a car (and its darker sister) when the model is built: no extra material, no extra draw call. it is stored on the device and never sent anywhere: rivals are ghosts and have no colour

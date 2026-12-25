@@ -58,13 +58,17 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - one highway a day with the same traffic for everyone, streaks across both daily modes, paint earned by driving
 
+## v3.2: the police (shipped)
+
+- a fine for living on the hard shoulder, and drivers who change lane without looking. both came out of the first evening with real players
+
 ## next, in this order
 
 - tuning the highway with real players: how long they last, whether they go again, where it annoys
 - a new car taken from the traffic, earned like the paint. it needs a chassis, a cockpit and tests of its own
 - a short clip of the last seconds after a crash, if it can be recorded without slowing a weak phone
 - installable, and playable without a connection
-- oncoming traffic, police, rain and fog on the highway, only if the highway proves to be what people come back for
+- oncoming traffic, rain and fog on the highway, only if the highway proves to be what people come back for
 
 ## explicitly out
 

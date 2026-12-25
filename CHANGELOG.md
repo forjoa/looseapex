@@ -2,6 +2,16 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.2.0 — the police
+
+the first evening with real players found a way to cheat: nobody drives on the hard shoulder, so one of them did, for seven minutes and most of a million points.
+
+- **the police**: after a minute on the hard shoulder the screen flashes red and blue and your points drain away, until you go back to a lane. it costs your speed in km/h every second, and more the longer you stay: at 200 km/h, 200 points in the first second and 2,000 a second after nine. the shoulder pays nothing meanwhile. dodging onto it for a moment is as fine as ever
+- the flashing is soft, under three times a second, and stands still with reduced motion
+- **someone who does not look**: now and then a car in the next lane moves over in front of you without a signal. never often, and always with time to brake or a lane to go round in
+
+the highway and rush hour start new leaderboards and bests, because the rules changed; links to old highway runs no longer play. the roads and the cars of each rush hour are the same as before, and everything outside the highway stays valid.
+
 ## v3.1.0 — rush hour
 
 - **rush hour**: one highway a day. the same bends and the same cars for everyone, starting somewhere else every day: the city at night, the desert at noon. it has a leaderboard of its own that closes when the day is over, and its links bring a friend to the same traffic
