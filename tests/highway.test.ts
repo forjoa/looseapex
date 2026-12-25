@@ -163,7 +163,9 @@ test('any run can be driven again from its inputs, and the server agrees', async
   const run = make(cars.hatch as never)
   run.restart(4242)
   const bot = highwayBot(run, 1, 9, 3)
-  while (run.phase !== 'finished') run.step(run.clock > 60 * 45 ? { ...neutral(), throttle: 1, steer: 1 } : bot())
+  // Then from one barrier to the other: leaning on one of them only scrapes along it.
+  const wild = () => ({ ...neutral(), throttle: 1, steer: run.clock % 360 < 180 ? 1 : -1 })
+  while (run.phase !== 'finished' && run.clock < 60 * 120) run.step(run.clock > 60 * 45 ? wild() : bot())
   assert.ok(run.last && run.best?.score)
   const text = await encodeTrace(run.last)
   assert.ok(text.length < 60_000)

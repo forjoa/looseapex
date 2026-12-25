@@ -18,17 +18,20 @@ export const coupe: CarConfig = {
     inertia: [1560, 1640, 480],
   },
 
-  wheels: { radius: 0.32, halfTrack: 0.78, frontZ: 1.3, rearZ: -1.22, mountY: 0.02 },
+  wheels: { radius: 0.3, halfTrack: 0.77, frontZ: 1.24, rearZ: -1.16, mountY: 0.02 },
 
   suspension: {
-    restLength: 0.37,
-    travel: 0.24,
-    stiffness: 40,
-    compression: 3.9,
-    rebound: 5,
-    bumpStop: 7,
+    // Lowest of the set, and still a rally car: slides come from the rear tyres, not from hard springs.
+    restLength: 0.4205,
+    travel: 0.33,
+    stiffness: 22,
+    compression: 2.7,
+    rebound: 4.1,
+    firm: 1.8,
+    bumpStop: 5,
+    antiRoll: 10,
     maxForce: 60000,
-    rollInfluence: 0.4,
+    rollInfluence: 0.45,
   },
 
   tyres: { gripFront: 1.02, gripRear: 1.03, offroad: { grip: 0.92, rolling: 1.2 } },

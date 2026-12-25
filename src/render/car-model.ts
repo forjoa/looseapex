@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { CarConfig } from '../config/car.ts'
+import { rideHeight, type CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
 import { bikeFork, bikeShape, bikeWheel } from './bike-model.ts'
 import { boxerShape } from './boxer-model.ts'
@@ -189,8 +189,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   let body = root
   let lean: THREE.Group | null = null
   if (cfg.leans) {
-    const { suspension: s, wheels: w } = cfg
-    const height = s.restLength - 9.81 / (4 * s.stiffness) + w.radius - w.mountY
+    const height = rideHeight(cfg)
     lean = new THREE.Group()
     lean.position.y = -height
     body = new THREE.Group()

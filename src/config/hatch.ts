@@ -17,18 +17,20 @@ export const hatch: CarConfig = {
     inertia: [1320, 1430, 440],
   },
 
-  wheels: { radius: 0.33, halfTrack: 0.79, frontZ: 1.24, rearZ: -1.16, mountY: 0.02 },
+  wheels: { radius: 0.325, halfTrack: 0.79, frontZ: 1.29, rearZ: -1.23, mountY: 0.02 },
 
   suspension: {
-    restLength: 0.37,
-    travel: 0.24,
-    // Stiffer and lower: quick to take a set, busier over rough ground.
-    stiffness: 36,
-    compression: 3.6,
-    rebound: 4.7,
-    bumpStop: 6,
+    // The shortest travel of the set and the quickest rebound: busy, never hard.
+    restLength: 0.418,
+    travel: 0.32,
+    stiffness: 21,
+    compression: 2.6,
+    rebound: 3.5,
+    firm: 1.8,
+    bumpStop: 5,
+    antiRoll: 11,
     maxForce: 60000,
-    rollInfluence: 0.45,
+    rollInfluence: 0.5,
   },
 
   tyres: { gripFront: 1.05, gripRear: 1.07, offroad: { grip: 1, rolling: 1 } },

@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { CarConfig } from '../config/car.ts'
+import { rideHeight, standing, type CarConfig } from '../config/car.ts'
 import { moods, type MoodId } from '../config/moods.ts'
 import { palette as P } from '../config/palette.ts'
 import type { Run } from '../sim/run.ts'
@@ -24,9 +24,6 @@ function blobGeometry() {
   g.setAttribute('color', new THREE.BufferAttribute(color, 4))
   return g.scale(1.45, 1, 2.8)
 }
-
-/** Height of a parked car's origin over the ground, metres. */
-const standing = ({ suspension: s, wheels: w }: CarConfig) => s.restLength - 9.81 / (4 * s.stiffness) + w.radius - w.mountY
 
 /** Everything on screen that is not UI. Reads the race, never writes to it. */
 export class View {
@@ -138,9 +135,8 @@ export class View {
     this.car.model.root.visible = cfg.id === this.race.vehicle.cfg.id && paint === this.paint
     if (this.car.model.root.visible) return
     const { root, wheels } = buildCar(cfg, false, paint)
-    const { suspension: s, wheels: w } = cfg
-    for (const wheel of wheels) wheel.position.y = w.mountY - s.restLength + 9.81 / (4 * s.stiffness)
-    this.guest = { root, up: standing(cfg) - standing(this.race.vehicle.cfg) }
+    for (const wheel of wheels) wheel.position.y = cfg.wheels.mountY - standing(cfg)
+    this.guest = { root, up: rideHeight(cfg) - rideHeight(this.race.vehicle.cfg) }
     this.scene.add(root)
   }
   private seat() {

@@ -118,6 +118,8 @@ export function onHighway(cfg: CarConfig): CarConfig {
   const power = push * body.mass
   return {
     ...cfg,
+    // Lanes, not lines: here the bike goes where the keys say, and leans because it looks right.
+    ...(cfg.rider && { rider: { ...cfg.rider, levelled: true } }),
     tyres: { ...tyres, gripFront: Math.max(tyres.gripFront, 1.02) * 1.22, gripRear: Math.max(tyres.gripRear, 1.06) * 1.32 },
     suspension: { ...cfg.suspension, rollInfluence: Math.min(cfg.suspension.rollInfluence, 0.4) },
     drivetrain: { ...d, power, maxForce: d.maxForce * 1.15, drag: power / (top * top * top), gears: [17, 28, 40, 52, 66, 96] },

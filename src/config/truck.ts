@@ -20,17 +20,20 @@ export const truck: CarConfig = {
   wheels: { radius: 0.46, halfTrack: 0.96, frontZ: 1.55, rearZ: -1.5, mountY: 0.05 },
 
   suspension: {
-    restLength: 0.68,
-    travel: 0.54,
-    stiffness: 17,
-    compression: 2.5,
-    rebound: 3.3,
-    bumpStop: 7,
+    // Two thirds of a metre, on the softest springs there are. Barely any bars: it wallows on asphalt by design.
+    restLength: 0.74,
+    travel: 0.66,
+    stiffness: 12,
+    compression: 1.9,
+    rebound: 2.9,
+    firm: 1.8,
+    bumpStop: 5,
+    antiRoll: 2.5,
     maxForce: 90000,
     rollInfluence: 0.85,
   },
 
-  tyres: { gripFront: 0.89, gripRear: 0.95, offroad: { grip: 1.25, rolling: 0.35 } },
+  tyres: { gripFront: 0.89, gripRear: 0.95, offroad: { grip: 1.27, rolling: 0.32 } },
 
   drivetrain: {
     ...crossover.drivetrain,

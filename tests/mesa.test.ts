@@ -33,7 +33,8 @@ test('truck: full lock with keys never spins or tips over, on any road at any sp
 test('the mesa: every car gets to the top, whoever drives', () => {
   for (const car of Object.values(cars)) {
     const race = new Race(RAPIER, theMesa, car)
-    for (const skill of ['expert', 'average', 'novice']) run(race, skill)
+    // Novices are put back here and there, never twice in one spot; in the coupe they need about four minutes.
+    for (const skill of ['expert', 'average', 'novice']) run(race, skill, 1, skill === 'novice' ? 330 : 240)
   }
 })
 

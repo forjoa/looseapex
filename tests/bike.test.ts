@@ -7,7 +7,9 @@ import { flatGround } from '../src/sim/ground.ts'
 import { Race } from '../src/sim/race.ts'
 import { Simulation } from '../src/sim/simulation.ts'
 import { keyboardBot, skills } from '../tools/bot.ts'
-import { PAD, drive, roll, run, slip, speed } from './helpers.ts'
+import { ramp, ride } from '../tools/bike.ts'
+import { whoops } from '../tools/ride.ts'
+import { PAD, deg, drive, roll, run, slip, speed } from './helpers.ts'
 
 const on = (x: number, kmh: number) => {
   const sim = new Simulation(RAPIER, flatGround, bike)
@@ -58,3 +60,99 @@ for (const name of ['pass', 'coast', 'forest', 'mesa'] as const)
     assert.ok(race.phase === 'finished' && race.penalties === 0, `${race.penalties}`)
     assert.ok(Math.abs(race.clock / 60 - other) < 8, `${race.clock / 60} against ${other}`)
   })
+
+const nose = (sim: Simulation) => {
+  const q = sim.vehicle.rotation
+  return deg(Math.asin(2 * (q.y * q.z - q.w * q.x)))
+}
+
+test('bike: it leans before it turns, further on asphalt than on snow', () => {
+  const most: Record<string, number> = {}
+  for (const [name, x] of Object.entries(PAD)) {
+    const s = on(x, 80)
+    let [leaned, turned] = [0, 0]
+    most[name] = 0
+    drive(s, 1.5, () => ({ throttle: 0.5, steer: 1 }), (t) => {
+      const { lean } = s.vehicle.rider!
+      if (!leaned && deg(lean) > 20) leaned = t
+      if (!turned && s.vehicle.yawRate * s.vehicle.forwardSpeed > 9.81 * Math.tan(20 / 57.3)) turned = t
+      most[name] = Math.max(most[name], deg(lean))
+    })
+    assert.ok(leaned > 0 && leaned <= turned, `${name}: leans at ${leaned}, turns at ${turned}`)
+  }
+  assert.ok(most.asphalt > 45 && most.snow < most.dirt && most.dirt < most.asphalt, JSON.stringify(most))
+})
+
+test('bike: gas and a tug on the bars lift the front; easing off puts it down', () => {
+  let [up, high] = [0, 0]
+  const s = ride(flatGround, 30, 3, (t) => ({ throttle: t < 0.75 ? 1 : 0, handbrake: t < 0.3 }), (_t, sim) => {
+    high = Math.max(high, nose(sim))
+    if (!sim.vehicle.wheels[0].contact && sim.vehicle.wheels[2].contact) up += 1 / 60
+  })
+  assert.ok(high > 18 && high < 65 && up > 0.4, `${high} deg for ${up} s`)
+  assert.ok(Math.abs(nose(s)) < 6 && upright(s) > 0.98 && speed(s) > 20)
+  // Not in a corner: there the same lever is a slide.
+  let tilted = 0
+  ride(flatGround, 50, 2, () => ({ throttle: 1, handbrake: true, steer: 1 }), (_t, sim) => (tilted = Math.max(tilted, nose(sim))))
+  assert.ok(tilted < 15, `${tilted}`)
+})
+
+test('bike: a wheelie held too long comes down by itself, on its wheels', () => {
+  const s = ride(flatGround, 30, 5, (t) => ({ throttle: 1, handbrake: t < 0.3 }), (_t, sim) => assert.ok(upright(sim) > 0.3))
+  assert.ok(upright(s) > 0.98 && speed(s) > 60, `${speed(s)}`)
+})
+
+test('bike: hard on the brakes the back goes light on asphalt, never on snow, and it stops straight', () => {
+  for (const [x, light] of [[PAD.asphalt, true], [PAD.snow, false]] as const) {
+    const s = on(x, 90)
+    let least = 0
+    drive(s, 5, () => (speed(s) > 4 ? { brake: 1 } : {}), () => (least = Math.min(least, nose(s))))
+    assert.equal(least < -7, light, `${least}`)
+    assert.ok(least > -30 && Math.abs(slip(s)) < 5 && upright(s) > 0.97)
+  }
+})
+
+/** Off the ramp, with these keys while `keys` says so. Returns the widest whip and what the landing was like. */
+const jump = (keys: (air: number, sim: Simulation) => object) => {
+  let [whip, landed, worst, air] = [0, -1, 0, 0]
+  const s = ride(ramp, 75, 6, (_t, sim) => {
+    const r = sim.vehicle.rider!
+    return { throttle: sim.vehicle.position.z < 60 ? 1 : 0, digital: true, ...(sim.vehicle.position.z > 58 && r.air > 0 ? keys(r.air, sim) : {}) }
+  }, (_t, sim) => {
+    const v = sim.vehicle
+    air = Math.max(air, v.rider!.air)
+    if (v.rider!.air > 0.2) whip = Math.max(whip, Math.abs(slip(sim)))
+    if (air > 0.6 && landed < 0 && v.grounded) landed = v.rider!.landed
+    worst = Math.max(worst, v.rider!.wobble)
+  })
+  return { whip, landed, worst, s }
+}
+
+test('bike: a whip goes wide, comes back when the keys are let go, and lands clean', () => {
+  for (const steer of [1, -1]) {
+    const j = jump((air) => ({ steer: air < 0.55 ? steer : 0 }))
+    assert.ok(j.whip > 16, `${j.whip} deg`)
+    assert.equal(j.landed, 0)
+    assert.ok(upright(j.s) > 0.97 && speed(j.s) > 60, `${speed(j.s)}`)
+  }
+})
+
+test('bike: brakes drop the nose and gas lifts it; a bad angle costs speed, not the run', () => {
+  const at = (keys: object) => {
+    let last = 0
+    const j = jump((_a, sim) => { last = nose(sim); return keys })
+    return { ...j, last }
+  }
+  const [down, up, still] = [at({ brake: 1 }), at({ throttle: 1 }), at({})]
+  assert.ok(down.last < still.last - 10 && up.last > still.last + 3, `${down.last} ${still.last} ${up.last}`)
+  assert.ok(still.worst === 0 && down.worst > 0, `${still.worst} ${down.worst}`)
+  assert.ok(upright(down.s) > 0.97)
+})
+
+test('bike: the front and the back wheel mind their own business', () => {
+  let apart = 0
+  ride(whoops(), 60, 6, () => ({ throttle: 0.4 }), (_t, { vehicle: v }) => {
+    if (v.position.z > 60) apart = Math.max(apart, Math.abs(v.wheels[0].suspension - v.wheels[2].suspension))
+  })
+  assert.ok(apart > 0.12, `${apart} m`)
+})

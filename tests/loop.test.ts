@@ -49,7 +49,7 @@ test('physics fingerprint', () => {
   const print = createHash('sha256').update(new Uint8Array(run.frames.buffer)).digest('hex').slice(0, 16)
   // Failing here means the car drives differently now. If that was the plan, bump
   // game.physics (old challenge links stop working) and paste the new print.
-  assert.deepEqual([game.physics, print], [2, 'b8b7a2ca3a512a94'])
+  assert.deepEqual([game.physics, print], [3, '9cfc669bc52966b8'])
 })
 
 test('a run survives being squeezed into a link and driven again', async () => {

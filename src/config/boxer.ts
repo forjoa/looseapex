@@ -17,7 +17,10 @@ export const boxer: CarConfig = {
     inertia: [2020, 2220, 640],
   },
 
-  wheels: { radius: 0.36, halfTrack: 0.79, frontZ: 1.33, rearZ: -1.32, mountY: 0.02 },
+  wheels: { radius: 0.335, halfTrack: 0.79, frontZ: 1.28, rearZ: -1.24, mountY: 0.02 },
+
+  // Low engine, long legs: the calmest of the set, with a little more bar than the crossover.
+  suspension: { ...crossover.suspension, restLength: 0.476, travel: 0.38, stiffness: 19, compression: 2.4, rebound: 3.7, antiRoll: 9, rollInfluence: 0.5 },
 
   tyres: { gripFront: 1.02, gripRear: 1.09, offroad: { grip: 1.1, rolling: 0.75 } },
 

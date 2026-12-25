@@ -27,16 +27,22 @@ export const crossover = {
     mountY: 0.02,
   },
 
+  /** A gravel setup: soft springs with room to move, and dampers that do the work. */
   suspension: {
-    restLength: 0.44,
-    travel: 0.3,
-    /** Per unit of chassis mass. Static sag = g / (4 * stiffness), about 9 cm. */
-    stiffness: 27,
-    /** A little under critical (critical is about 5.2): one soft wobble, then settle. */
-    compression: 3.0,
-    rebound: 3.9,
-    /** Extra stiffness over the last third of the travel, so landings do not slam. */
+    restLength: 0.49,
+    travel: 0.4,
+    /** Per unit of chassis mass. Static sag = g / (4 * stiffness), 14 cm: as far as a wheel can drop into a hole. */
+    stiffness: 17.5,
+    /** Damping near ride height. Critical is sqrt(stiffness), 4.2: small bumps go under it unnoticed. */
+    compression: 2.2,
+    /** More than compression, so the body comes back up in one slow movement. */
+    rebound: 3.4,
+    /** Second stage: both grow by this factor towards full travel. */
+    firm: 1.6,
+    /** Extra stiffness over the last 40 % of the travel: progressive, never a wall. */
     bumpStop: 5,
+    /** Bars between left and right, in the units of stiffness: they hold the roll so the springs stay soft. */
+    antiRoll: 14,
     maxForce: 60000,
     /** Share of the tyre side force that rolls the body. 1 = full physical moment. */
     rollInfluence: 0.55,
@@ -181,4 +187,27 @@ export type CarConfig = Loose<typeof crossover> & {
   readonly leans?: number
   /** And the rider who keeps it up while a wheel touches the ground, 1/s^2. */
   readonly balance?: number
+  /** What the rider does with it: see src/sim/rider.ts, and bike.ts for what each number feels like. */
+  readonly rider?: {
+    /** Steered from outside, as on the highway: the lean is only for show. */
+    readonly levelled?: boolean
+    readonly weight: number
+    /** Slides the back tyre out under power on loose ground, and holds the bike in a bank. */
+    readonly slide: number
+    readonly bank: number
+    readonly rut: number
+    readonly lean: { readonly from: number; readonly full: number; readonly quick: number; readonly calm: number; readonly nerve: number; readonly wide: number; readonly counter: number }
+    readonly wheelie: { readonly from: number; readonly until: number; readonly straight: number; readonly start: number; readonly pull: number; readonly gas: number; readonly top: number; readonly over: number; readonly calm: number; readonly catch: number }
+    readonly stoppie: { readonly grip: number; readonly delay: number; readonly lift: number; readonly top: number; readonly calm: number }
+    readonly air: { readonly gas: number; readonly brake: number; readonly pitch: number; readonly calm: number; readonly whip: number; readonly flat: number; readonly late: number; readonly yaw: number; readonly yawCalm: number; readonly most: number }
+    readonly landing: { readonly after: number; readonly best: number; readonly pitch: number; readonly yaw: number; readonly cost: number; readonly settle: number }
+  }
+  /** The back axle, where it is not sprung like the front. Same length at rest, or it stands crooked. */
+  readonly rearSuspension?: Springs
 }
+export type Springs = Pick<CarConfig['suspension'], 'restLength' | 'travel' | 'stiffness' | 'compression' | 'rebound' | 'firm' | 'bumpStop'>
+
+/** Length of the front suspension with the car standing on it, m. */
+export const standing = ({ suspension: s }: CarConfig) => s.restLength - 9.81 / (4 * s.stiffness)
+/** Height of the body origin above flat ground at rest, m. */
+export const rideHeight = (cfg: CarConfig) => standing(cfg) + cfg.wheels.radius - cfg.wheels.mountY

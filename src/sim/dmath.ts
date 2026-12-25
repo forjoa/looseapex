@@ -48,6 +48,8 @@ export function atan2(y: number, x: number): number {
   return y > 0 ? 1.5707963267948966 : y < 0 ? -1.5707963267948966 : 0
 }
 
+export const asin = (x: number) => atan2(x, Math.sqrt(Math.max(0, 1 - x * x)))
+
 export function exp(x: number): number {
   if (x < -700) return 0
   const n = Math.floor(x / 0.6931471805599453 + 0.5)
