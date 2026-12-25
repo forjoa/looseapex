@@ -2,7 +2,7 @@ import type { CarConfig } from './car.ts'
 import type { StageConfig } from './stage.ts'
 
 /** Goes up when the same driving is worth something else, or meets something else. Older boards stay as they are. */
-export const RULES = 2
+export const RULES = 3
 
 /** What turns a stage into a road without an end: lanes, traffic and one life. */
 export const theHighway: StageConfig = {
@@ -44,6 +44,8 @@ export const traffic = {
   /** Cars exist this far ahead of the player and this far behind, metres. */
   ahead: 640,
   behind: 70,
+  /** Whoever is faster than the player comes from this far back, with room to brake. */
+  back: 170,
   /** Metres between cars in one lane: at the start, and once it is as bad as it gets. */
   spacing: [140, 46],
   /** Chance per second that a car near the player wants another lane, likewise. */
@@ -67,6 +69,8 @@ export const rush = {
   start: 27,
   /** Most sideways speed the steering asks for, m/s. */
   sideways: 10.5,
+  /** Hardest pull to the side a bike is asked for, m/s^2: 53 degrees of lean, well inside what its tyres hold. */
+  leaning: 13,
   /** Metres between flanks. Closer than `close` counts, closer than `razor` counts a lot. */
   close: 1.25,
   razor: 0.5,
@@ -118,8 +122,6 @@ export function onHighway(cfg: CarConfig): CarConfig {
   const power = push * body.mass
   return {
     ...cfg,
-    // Lanes, not lines: here the bike goes where the keys say, and leans because it looks right.
-    ...(cfg.rider && { rider: { ...cfg.rider, levelled: true } }),
     tyres: { ...tyres, gripFront: Math.max(tyres.gripFront, 1.02) * 1.22, gripRear: Math.max(tyres.gripRear, 1.06) * 1.32 },
     suspension: { ...cfg.suspension, rollInfluence: Math.min(cfg.suspension.rollInfluence, 0.4) },
     drivetrain: { ...d, power, maxForce: d.maxForce * 1.15, drag: power / (top * top * top), gears: [17, 28, 40, 52, 66, 96] },

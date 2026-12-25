@@ -61,6 +61,7 @@ export class Rider {
   landed = 0
   private wobbling = 0
   private pulled = 0
+  private wide = 0
   /** Went too far: the front is on its way down, gas or not. */
   dropping = false
 
@@ -90,14 +91,15 @@ export class Rider {
     const asked = clamp(atan2(v * v * tan(s.bars), s.wheelbase * G), -cap, cap)
     this.wobbling += dt * 21
     const target = asked + sin(this.wobbling) * this.wobble * 0.3
-    this.swing(target, c.lean.quick, c.lean.calm, dt)
+    this.swing(target, lerp(c.lean.quick, c.lean.heavy, clamp((s.speed - 30) / 20, 0, 1)), c.lean.calm, dt)
     const pull = G * tan(this.lean)
-    const wide = clamp((pull / Math.max(v, 5) - s.yawRate) * c.lean.wide * (s.loose ? 1 : 0.2), -0.08, 0.08)
-    const held = atan2(s.wheelbase * pull, v * v) + wide
-    this.wheelAngle = c.levelled ? s.bars : lerp(s.bars, held, smoothstep(c.lean.from, c.lean.full, s.speed))
+    // Felt over a tenth of a second: answered at once, the bars shake at 100 km/h and up.
+    const wide = clamp((pull / Math.max(v, 5) - s.yawRate) * c.lean.wide * (s.loose ? 1 : 0.2) * Math.min(1, 40 / v), -0.08, 0.08)
+    this.wide = lerp(this.wide, wide, 1 - exp(-10 * dt))
+    const held = atan2(s.wheelbase * pull, v * v) + this.wide
+    this.wheelAngle = lerp(s.bars, held, smoothstep(c.lean.from, c.lean.full, s.speed))
     // Pushing the inside bar is what starts the lean.
     this.bars = this.wheelAngle - this.leanRate * c.lean.counter * smoothstep(c.lean.from, c.lean.full, s.speed)
-    if (c.levelled) return
 
     const straight = Math.abs(this.lean) < c.wheelie.straight
     this.pullUp(c, s, straight, dt)

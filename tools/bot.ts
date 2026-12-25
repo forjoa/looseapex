@@ -139,6 +139,8 @@ export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) 
   let keys: Controls = { ...neutral(), throttle: 1 }
   let goal = run.spot.lateral
   let wait = 0
+  // A bike has to lean first: start earlier, and let go earlier.
+  const [pace, before, lead] = run.vehicle.rider ? [5, 0.3, 0.6] : [7, 0, 0.3]
   return (): Controls => {
     if (--wait > 0) return keys
     wait = Math.max(1, Math.round(late * (0.6 + r() * 0.8)))
@@ -157,7 +159,7 @@ export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) 
         const there = c.to !== c.lane && time > 0.6 ? laneAt(c.to) : c.lateral
         for (const lateral of [c.lateral, there]) {
           const gap = Math.abs(lateral - at) - (c.width + width) / 2
-          const reachable = Math.abs(at - spot.lateral) / 7
+          const reachable = Math.abs(at - spot.lateral) / pace + before
           if (gap < 0.35 + (1 - nerve) * 0.7) {
             cost += time < reachable + 0.5 ? 60 : 22 / (0.5 + time)
             if (time < 4) open = Math.min(open, away)
@@ -169,7 +171,7 @@ export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) 
       if (cost < least) [best, least, clear] = [at, cost, open]
     }
     goal = best
-    const off = goal - spot.lateral - run.sideways * 0.3
+    const off = goal - spot.lateral - run.sideways * lead
     const steer = Math.abs(off) < 0.25 ? 0 : Math.sign(off)
     const danger = least > 25 || clear < 30
     keys = { ...neutral(), steer, throttle: danger ? 0 : 1, brake: danger && speed > 30 ? 1 : 0, handbrake: !danger && nerve > 0.4 && run.boost > (run.boosting ? 0.05 : 0.6) }

@@ -344,9 +344,9 @@ expert bot, seconds: the pass 88 to 91, the coast 79 to 81, the forest 85, the m
 `src/config/highway.ts` holds every number: lanes, traffic, points, boost, medals.
 
 - `sim/highway-path.ts` grows the road as you go, from a seed: straights and long bends, radius 630 m or more, never turning back on itself. the simulation is flat; hills are only drawn (`lift` in `render/highway-land.ts`)
-- `sim/traffic.ts` moves the other cars. they keep their distance, signal before changing lane, and never close all four lanes: one that would complete a wall hangs back
+- `sim/traffic.ts` moves the other cars. they keep their distance, signal before changing lane, and never close all four lanes: one that would complete a wall hangs back. a lane that is faster than the player fills from 170 m behind, any other from the horizon, so a player who stops is overtaken instead of left alone
 - `sim/highway.ts` is the run itself. it has the same shape as a `Race`, and `sim/run.ts` picks one or the other; `race.terrain` is null on the highway
-- steering sets a sideways speed instead of an angle, so a lane change takes about a second at any speed and a key press is enough. all cars are levelled: the choice is taste, not an advantage
+- steering sets a sideways speed instead of an angle, so a lane change takes about a second at any speed and a key press is enough. the bike leans for it. all cars are levelled: the choice is taste, not an advantage
 
 **fair and repeatable.** the first tick of a run carries a random number that seeds the traffic, and every change of the controls stirs it. so no two runs meet the same cars, but the inputs alone replay a run to the last bit, in chromium, firefox and on the server. a run ends after 15 minutes at the latest.
 
@@ -402,10 +402,10 @@ expert bot, seconds, before and after:
 
 | | crossover | boxer | hatch | coupe | truck | bike |
 | --- | --- | --- | --- | --- | --- | --- |
-| the pass | 87.6 / 87.5 | 88.4 / 88.2 | 87.1 / 86.8 | 88.6 / 89.0 | 89.8 / 89.5 | 88.7 / 86.2 |
-| the coast | 79.5 / 79.1 | 81.0 / 80.8 | 78.3 / 77.9 | 77.5 / 77.4 | 83.5 / 83.1 | 80.1 / 77.2 |
-| the forest | 87.3 / 87.2 | 87.5 / 87.3 | 86.5 / 86.3 | 90.6 / 89.7 | 87.3 / 86.9 | 85.2 / 86.2 |
-| the mesa | 88.4 / 83.5 | 86.8 / 85.9 | 87.6 / 85.0 | 91.0 / 87.7 | 84.9 / 81.3 | 84.3 / 82.7 |
+| the pass | 87.6 / 87.5 | 88.4 / 88.2 | 87.1 / 86.8 | 88.6 / 89.0 | 89.8 / 89.5 | 88.7 / 86.1 |
+| the coast | 79.5 / 79.1 | 81.0 / 80.8 | 78.3 / 77.9 | 77.5 / 77.4 | 83.5 / 83.1 | 80.1 / 77.0 |
+| the forest | 87.3 / 87.2 | 87.5 / 87.3 | 86.5 / 86.3 | 90.6 / 89.7 | 87.3 / 86.9 | 85.2 / 85.8 |
+| the mesa | 88.4 / 83.5 | 86.8 / 85.9 | 87.6 / 85.0 | 91.0 / 87.7 | 84.9 / 81.3 | 84.3 / 84.0 |
 
 ### the rider
 
@@ -418,7 +418,9 @@ expert bot, seconds, before and after:
 - **landing**: compared with the slope and with the way it travels. what is off costs up to 30 % of the speed and a wobble, never a fall
 - **ground**: a bank under a leaning bike and the rut it digs hold it; full gas takes some of that away at the back
 
-on the highway `levelled` leaves the steering alone and keeps the lean for show.
+since v3.3.1 the highway rides the same bike. there steering asks for a turn rate, capped at `rush.leaning` (13 m/s², 53 degrees), and the lean delivers it. above 30 m/s the bike tips over more slowly (`lean.heavy`). the extra bar for running wide is felt over a tenth of a second: answered at once, it shook the bars at 100 km/h and up.
+
+bots of three skills last about as long on it as in the truck and the coupe if they are average or novice, and shorter than in any car if they are experts. a bike needs more time to change lanes.
 
 ### pictures
 

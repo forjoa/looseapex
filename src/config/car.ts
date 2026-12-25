@@ -189,14 +189,12 @@ export type CarConfig = Loose<typeof crossover> & {
   readonly balance?: number
   /** What the rider does with it: see src/sim/rider.ts, and bike.ts for what each number feels like. */
   readonly rider?: {
-    /** Steered from outside, as on the highway: the lean is only for show. */
-    readonly levelled?: boolean
     readonly weight: number
     /** Slides the back tyre out under power on loose ground, and holds the bike in a bank. */
     readonly slide: number
     readonly bank: number
     readonly rut: number
-    readonly lean: { readonly from: number; readonly full: number; readonly quick: number; readonly calm: number; readonly nerve: number; readonly wide: number; readonly counter: number }
+    readonly lean: { readonly from: number; readonly full: number; readonly quick: number; readonly heavy: number; readonly calm: number; readonly nerve: number; readonly wide: number; readonly counter: number }
     readonly wheelie: { readonly from: number; readonly until: number; readonly straight: number; readonly start: number; readonly pull: number; readonly gas: number; readonly top: number; readonly over: number; readonly calm: number; readonly catch: number }
     readonly stoppie: { readonly grip: number; readonly delay: number; readonly lift: number; readonly top: number; readonly calm: number }
     readonly air: { readonly gas: number; readonly brake: number; readonly pitch: number; readonly calm: number; readonly whip: number; readonly flat: number; readonly late: number; readonly yaw: number; readonly yawCalm: number; readonly most: number }

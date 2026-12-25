@@ -68,13 +68,13 @@ test('the server drives a rush hour again, on its own board, which closes', asyn
   run.restart()
   const bot = highwayBot(run, 1, 9, 3)
   while (run.phase !== 'finished') run.step(run.clock > 60 * 40 ? { ...neutral(), throttle: 1, steer: 1 } : bot())
-  const stage = stageOf(`rush-${DAY}:2`)!
-  assert.equal(boardOf(stage), `rush-${DAY}:2`)
+  const stage = stageOf(`rush-${DAY}:3`)!
+  assert.equal(boardOf(stage), `rush-${DAY}:3`)
   assert.deepEqual(await verify(stage, await encodeTrace(run.last!)), { ok: true, car: 'crossover', ticks: run.clock, score: run.best!.score })
-  assert.equal(stageOf('rush-2999-01-01:2'), null)
-  assert.equal(stageOf('rush-2026-13-01:2'), null)
+  assert.equal(stageOf('rush-2999-01-01:3'), null)
+  assert.equal(stageOf('rush-2026-13-01:3'), null)
   const noon = Date.parse('2027-01-10T12:00:00Z')
-  assert.ok(isOpen('rush-2027-01-09:2', noon) && !isOpen('rush-2027-01-08:2', noon) && isOpen('highway:2', noon))
+  assert.ok(isOpen('rush-2027-01-09:3', noon) && !isOpen('rush-2027-01-08:3', noon) && isOpen('highway:3', noon))
 })
 
 test('streaks and paints: everything can be earned, and stays earned', () => {

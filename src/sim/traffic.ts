@@ -54,7 +54,7 @@ export class Traffic {
     this.cars = []
     this.gaps = Array.from({ length: LANES }, () => 90 + this.random() * 90)
     this.calm = this.patience()
-    this.fill(from, from)
+    this.fill(from, from, Infinity)
   }
 
   /** Every change of the player's mind changes what the others do next: no two runs are alike. */
@@ -73,9 +73,14 @@ export class Traffic {
     return this.arrivals?.[lane] ?? this.random
   }
 
-  private fill(s: number, start: number) {
+  private fill(s: number, start: number, speed: number) {
     const hard = this.hardness(s)
     for (let lane = 0; lane < LANES; lane++) {
+      // A lane that is faster than the player fills up from behind, any other from the horizon.
+      if (T.speeds[lane] * 0.94 > speed + 2) {
+        this.arrive(lane, s, hard)
+        continue
+      }
       for (let guard = 0; guard < 30; guard++) {
         let last = start
         for (const c of this.cars) if ((c.lane === lane || c.to === lane) && c.s + c.length / 2 > last) last = c.s + c.length / 2
@@ -88,7 +93,18 @@ export class Traffic {
     }
   }
 
-  private spawn(lane: number, s: number) {
+  /** The next one in a lane that overtakes the player. */
+  private arrive(lane: number, s: number, hard: number) {
+    let last = Infinity
+    for (const c of this.cars) if (c.lane === lane || c.to === lane) last = Math.min(last, c.s - c.length / 2)
+    if (last - this.gaps[lane] < s - T.back) return
+    const c = this.spawn(lane, s - T.back, -1)
+    // Being overtaken is not a pass.
+    c.passed = true
+    this.gaps[lane] = lerp(T.spacing[0], T.spacing[1], hard) * (0.35 + this.dice(lane)() * 1.3)
+  }
+
+  private spawn(lane: number, s: number, way = 1) {
     const r = this.dice(lane)
     let roll = r() * 100
     let kind: Kind = 'sedan'
@@ -101,13 +117,15 @@ export class Traffic {
     if (lane === 3 && kind === 'sports') kind = 'hatch'
     const { width, length } = kinds[kind]
     // Never a wall: with three lanes taken at one spot, the fourth car stands back.
-    let at = s + length / 2
-    for (let i = 0; i < 4 && new Set(this.cars.filter((c) => Math.abs(c.s - at) < 16).map((c) => c.lane)).size >= LANES - 1; i++) at += 18
+    let at = s + (way * length) / 2
+    for (let i = 0; i < 4 && new Set(this.cars.filter((c) => Math.abs(c.s - at) < 16).map((c) => c.lane)).size >= LANES - 1; i++) at += 18 * way
     const cruise = T.speeds[lane] * (0.94 + r() * 0.12) * (kind === 'lorry' ? 0.95 : kind === 'sports' ? 1.08 : 1)
-    this.cars.push({
+    const car: Car = {
       id: ++this.ids, kind, width, length, s: at, lateral: laneAt(lane) + (r() - 0.5) * 0.5, speed: cruise, cruise, lane, to: lane, warning: 0,
       braking: false, tone: r(), gap: 9, side: 0, passed: false, spin: 0, yaw: 0,
-    })
+    }
+    this.cars.push(car)
+    return car
   }
 
   /** player: where they are, how fast, how long. */
@@ -127,6 +145,7 @@ export class Traffic {
       // Whoever is in front, in this lane or the one it is moving to.
       let room = 1e9
       let ahead = 0
+      let stuck = false
       for (const o of cars) {
         if (o === c || o.s <= c.s || Math.abs(o.lateral - c.lateral) > (o.width + c.width) / 2 + 0.3) continue
         const gap = o.s - c.s - (o.length + c.length) / 2
@@ -134,13 +153,15 @@ export class Traffic {
       }
       if (player.s > c.s && Math.abs(player.lateral - c.lateral) < (player.width + c.width) / 2) {
         const gap = player.s - c.s - (player.length + c.length) / 2
-        if (gap < room) [room, ahead] = [gap, player.speed]
+        if (gap < room) [room, ahead, stuck] = [gap, player.speed, true]
       }
-      let wanted = room < 90 ? Math.min(c.cruise, Math.max(0, ahead + (room - 11) * 0.45)) : c.cruise
+      // Someone crawling in the fast lane: whoever comes up behind sees it in time, and stands on the brakes.
+      const brakes = stuck ? clamp((c.speed - ahead) ** 2 / (2 * Math.max(room - 8, 1)), 8, 14) : 8
+      let wanted = room < (stuck ? 130 : 90) ? Math.min(c.cruise, Math.max(0, ahead + (room - 11) * 0.45)) : c.cruise
       // The last to arrive hangs back: four abreast would be a wall.
       if (this.abreast(c, -3, 24) >= LANES - 1) wanted = Math.min(wanted, c.speed - 5)
       const before = c.speed
-      c.speed = approach(c.speed, wanted, (wanted < c.speed ? 8 : 2.2) * STEP)
+      c.speed = approach(c.speed, wanted, (wanted < c.speed ? brakes : 2.2) * STEP)
       c.braking = c.speed < before - 0.02
       c.s += c.speed * STEP
 
@@ -161,7 +182,10 @@ export class Traffic {
         continue
       }
       const near = c.s - player.s
-      if (near < 60 || near > 420 || this.random() > restless * (room < 45 ? 5 : 1)) continue
+      // Held up by the player, it looks for a way round at once.
+      const round = stuck && c.speed > player.speed - 1 && c.speed > 3 && near > -130
+      if (!round && (near < 60 || near > 420)) continue
+      if (this.random() > (round ? 1.5 * STEP : restless * (room < 45 ? 5 : 1))) continue
       const to = c.lane + (this.random() < 0.5 ? 1 : -1)
       if (to < 0 || to >= LANES || (to < 2 && (c.kind === 'lorry' || c.kind === 'bus')) || !this.free(c, to, player)) continue
       c.to = to
@@ -169,8 +193,11 @@ export class Traffic {
     }
     this.calm -= STEP
     if (this.calm <= 0 && this.cutIn(player)) this.calm = this.patience()
-    this.cars = cars.filter((c) => c.s > player.s - T.behind - c.length)
-    this.fill(player.s, player.s)
+    // Gone: left behind by the player, or away over the horizon.
+    this.cars = cars.filter((c) => (c.speed > player.speed ? c.s > player.s - T.back - 90 && c.s < player.s + T.ahead + 60 : c.s > player.s - T.behind - c.length))
+    // Someone who overtook and is met again further on is a new one to pass.
+    for (const c of this.cars) if (c.passed && c.s > player.s + 120) [c.passed, c.gap] = [false, 9]
+    this.fill(player.s, player.s, player.speed)
   }
 
   /**

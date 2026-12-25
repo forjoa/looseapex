@@ -220,7 +220,9 @@ export class Highway {
     if (off > Math.PI) off -= Math.PI * 2
     if (off < -Math.PI) off += Math.PI * 2
     const aim = clamp((c.steer * R.sideways) / speed, -0.42, 0.42)
-    const rate = speed * this.spot.curve + (aim - off) * 6.5
+    let rate = speed * this.spot.curve + (aim - off) * 6.5
+    // A bike has to lean for every bit of it.
+    if (v.rider) rate = clamp(rate, -R.leaning / speed, R.leaning / speed)
     const base = this.car.wheels.frontZ - this.car.wheels.rearZ
     const steer = clamp(atan2(base * rate, speed) / table(this.car.steering.lock, speed), -1, 1)
 

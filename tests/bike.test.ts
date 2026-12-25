@@ -159,3 +159,15 @@ test('bike: the front and the back wheel mind their own business', () => {
   })
   assert.ok(apart > 0.12, `${apart} m`)
 })
+
+test('bike: fast and in a corner the bars hold still', () => {
+  for (const kmh of [60, 100, 140, 170]) {
+    let [last, was, flips] = [0, 0, 0]
+    ride(flatGround, kmh, 3, (t) => ({ throttle: 0.7, steer: t > 1 && t < 2 ? 0.5 : 0 }), (_t, { vehicle: v }) => {
+      const step = v.yawRate - last
+      if (step * was < 0 && Math.abs(step) > 0.02) flips++
+      ;[last, was] = [v.yawRate, step]
+    })
+    assert.ok(flips < 4, `${flips} shakes at ${kmh} km/h`)
+  }
+})

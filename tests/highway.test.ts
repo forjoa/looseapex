@@ -79,9 +79,10 @@ test('a lane change takes about half a second and stops when the key does', () =
     drive(run, 8, {})
     const from = run.spot.lateral
     drive(run, 0.5, { steer: 1 })
-    drive(run, 0.7, {})
+    drive(run, run.vehicle.rider ? 1 : 0.7, {})
     const moved = run.spot.lateral - from
-    assert.ok(moved > 2.8 && moved < 7.5, `${car.id} moved ${moved.toFixed(2)} m`)
+    // The bike has to lean over and back up for it.
+    assert.ok(moved > (run.vehicle.rider ? 2 : 2.8) && moved < 7.5, `${car.id} moved ${moved.toFixed(2)} m`)
     assert.ok(Math.abs(run.sideways) < 0.9, `${car.id} still sliding at ${run.sideways.toFixed(2)}`)
   }
 })
@@ -172,7 +173,7 @@ test('any run can be driven again from its inputs, and the server agrees', async
   const replay = new Replay(RAPIER, theHighway, cars.hatch as never, (await decodeTrace(text))!)
   while (!replay.done) replay.advance(50)
   assert.equal(replay.ghost?.score, run.best.score)
-  assert.equal(stageOf('highway:2')?.id, theHighway.id)
+  assert.equal(stageOf('highway:3')?.id, theHighway.id)
   assert.deepEqual(await verify(theHighway, text), { ok: true, car: 'hatch', ticks: run.clock, score: run.best.score })
 })
 
@@ -258,4 +259,43 @@ test('now and then someone cuts in without a signal, and there is always time an
     seconds += run.clock / 60
   }
   assert.ok(seen > 0 && seconds / seen > 28, `${seen} in ${seconds.toFixed(0)} s`)
+})
+
+test('stand still or crawl, and the road stays busy: others come from behind and go round', () => {
+  for (const [name, pace] of [['stopped', 0], ['at 60 km/h', 16.7]] as const) {
+    for (const nonce of [3, 77, 4001]) {
+      const run = make()
+      go(run, nonce)
+      const seen = new Set<number>()
+      for (let i = 0; i < 60 * 120; i++) {
+        const v = run.vehicle.forwardSpeed
+        run.step({ ...neutral(), throttle: v < pace ? 1 : 0, brake: v > pace + 0.5 ? 1 : 0, digital: false })
+        assert.equal(run.phase, 'racing', `${name}: run over from behind after ${i / 60} s`)
+        for (const c of run.traffic.cars) if (Math.abs(c.s - run.spot.s) < 300) seen.add(c.id)
+        assert.ok(run.traffic.cars.length < 60)
+        if (i > 60 * 15 && i % 60 === 0) assert.ok(run.traffic.cars.some((c) => c.s > run.spot.s && c.s < run.spot.s + 400), `${name}: nobody ahead at ${i / 60} s`)
+      }
+      assert.ok(seen.size > 25, `${name}: ${seen.size} cars in two minutes`)
+      assert.equal(run.passes, 0, 'being overtaken pays nothing')
+    }
+  }
+})
+
+test('the bike leans into a lane change on the highway too, and never snaps over', () => {
+  const run = make(cars.bike as never)
+  go(run)
+  run.traffic.step = () => {}
+  run.traffic.cars = []
+  drive(run, 8, {})
+  let [fastest, most, turned, leaned] = [0, 0, 0, 0]
+  for (let i = 0; i < 90; i++) {
+    run.step({ ...neutral(), throttle: 1, steer: i < 25 ? 1 : i < 50 ? -1 : 0 })
+    const { lean, leanRate } = run.vehicle.rider!
+    fastest = Math.max(fastest, Math.abs(leanRate))
+    most = Math.max(most, Math.abs(lean))
+    if (!leaned && lean > 0.3) leaned = i
+    if (!turned && run.vehicle.yawRate * run.vehicle.forwardSpeed > 9.81 * Math.tan(0.3)) turned = i
+  }
+  assert.ok(leaned > 0 && leaned <= turned, `leans at ${leaned}, turns at ${turned}`)
+  assert.ok(fastest < 13 && most > 0.6 && most < 1.05, `${fastest} rad/s to ${most}`)
 })

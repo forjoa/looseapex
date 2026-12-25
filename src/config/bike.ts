@@ -56,6 +56,8 @@ export const bike: CarConfig = {
       full: 9,
       /** How fast it falls into a corner (rad/s) and how little it overshoots. 21 is a tenth of a second: at 10 the lag had keys weaving down the road. */
       quick: 21,
+      /** The same at 50 m/s and up, coming in from 30: wheels spinning that fast do not like to be tipped over. */
+      heavy: 13.5,
       calm: 0.9,
       /** Share of the grip it dares to lean on. */
       nerve: 1.03,

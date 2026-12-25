@@ -3,7 +3,7 @@ export const game = {
    * Bump whenever a change makes the car drive differently, even slightly: runs inside links
    * are inputs, and only mean something on the physics they were driven on. A test pins it.
    */
-  physics: 3,
+  physics: 4,
   /** Seconds between countdown beats. Short, because it also runs on every restart. */
   countdownBeat: 0.55,
   countdownBeats: 3,

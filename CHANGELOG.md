@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.3.1 — from behind
+
+found by a player and a friend on the first night.
+
+- **the bike is the same bike everywhere**: on the highway it used to steer like a car and only look like it leaned, and it threw itself on its side in a blink. now it leans to turn there too, starts gently and takes longer the faster you go. changing lanes takes a little more planning than in a car
+- the bike's bars no longer shake at 100 km/h and up
+- **first person on the bike** is calmer: the head follows the lean late and only part of the way, and with reduced motion the horizon stays level
+- **the highway never empties**: stop or crawl and the others now come from behind, brake or go round you. before, they drove off and nobody else came
+
+the highway and rush hour start new leaderboards, because the traffic changed. everything else keeps its boards and bests; on them the bike is within two per cent of v3.3.0. challenge links and board runs from before today can no longer be driven again.
+
 ## v3.3.0 — legs
 
 - **every car is a rally car**: longer, softer suspension on all of them. holes and bumps move the wheels and hardly the body, and a big jump lands once instead of bouncing. each keeps its character: the hatch is busy, the coupe sits lowest, the boxer is the calmest, the truck wallows

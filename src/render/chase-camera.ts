@@ -35,6 +35,8 @@ export class ChaseCamera {
   /** 0..1 how far into a slide we are, and its signed version for the horizon. */
   private slide = 0
   private roll = 0
+  /** The rider's head: comes along with a lean later than the bike, and not all the way. */
+  private head = 0
   private lastSpeed = 0
   private accel = 0
   private time = 0
@@ -50,7 +52,7 @@ export class ChaseCamera {
     this.distance = 5.6
     this.lastSpeed = 0
     this.accel = 0
-    this.shake = this.dip = this.dipSpeed = this.slide = this.roll = 0
+    this.shake = this.dip = this.dipSpeed = this.slide = this.roll = this.head = 0
   }
 
   /** The car came down: the camera drops with it and springs back. */
@@ -148,11 +150,12 @@ export class ChaseCamera {
     cam.position.copy(eye).add(this.sway)
     cam.position.y += clamp(this.dip, -0.3, 0.3) * 0.16 + Math.sin(this.time * 61) * jitter
     cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
-    if (v.cfg.leans) cam.position.applyAxisAngle(AXIS_Z, this.leaning)
+    this.head = damp(this.head, this.leaning * (this.calm ? 0.6 : 0.85), 7, dt)
+    if (v.cfg.leans) cam.position.applyAxisAngle(AXIS_Z, this.head)
     cam.position.applyQuaternion(carRot).add(carPos)
-    // Half of a lean reaches the horizon: the neck does the rest.
+    // A little of a lean reaches the horizon: the neck does the rest. More than this made people sick.
     cam.quaternion.copy(this.soft)
-    cam.quaternion.multiply(this.turn.setFromAxisAngle(AXIS_Z, this.leaning * 0.32))
+    cam.quaternion.multiply(this.turn.setFromAxisAngle(AXIS_Z, this.head * (this.calm ? 0 : 0.2)))
     cam.quaternion.multiply(this.turn.setFromAxisAngle(UP, Math.PI + this.look))
     cam.rotateX(-0.045)
     const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
