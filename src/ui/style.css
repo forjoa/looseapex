@@ -193,3 +193,14 @@ body[data-device='touch'] .intro .pickers { position: fixed; bottom: max(14px, e
 @media (max-height: 460px) and (max-width: 800px) { .intro .picker button { padding: 0 5px; font-size: 13px; } }
 /* Light letters over snow need an edge of their own. */
 body[data-weather='snow'] :is(.where, .cta, .hints dd, .clock, .speed, .message, .picker kbd) { text-shadow: 0 0 3px rgb(35 31 43 / 0.9), 0 1px 10px rgb(35 31 43 / 0.75); }
+
+/* Steering wheel setup. */
+.wheel .note, .count-steps { font-weight: 500; opacity: 0.85; }
+.wheel .count-steps { margin-top: 12px; }
+.wheel .ask { font-size: 30px; line-height: 1.1; font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
+.meter { position: relative; height: 20px; margin-top: 6px; border-radius: 6px; background: rgb(255 246 230 / 0.16); overflow: hidden; }
+.meter i { position: absolute; inset: 0; background: var(--good); transform: scaleX(0); transform-origin: 0 50%; }
+.meter.stop i { background: var(--bad); }
+.meter span { position: absolute; left: 8px; font-size: 13px; line-height: 20px; }
+.meter.turn { margin-top: 12px; }
+.meter.turn i { background: linear-gradient(90deg, transparent 49%, var(--paper) 49% 51%, transparent 51%); transform: none; }

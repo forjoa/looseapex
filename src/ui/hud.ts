@@ -6,7 +6,7 @@ import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
 import type { Standings } from '../board.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
-export type Device = 'keyboard' | 'gamepad' | 'touch'
+export type Device = 'keyboard' | 'gamepad' | 'wheel' | 'touch'
 
 export const formatTime = (ticks: number) => {
   const cs = Math.round((ticks * 100) / 60)
@@ -35,6 +35,11 @@ const hints: Record<Device, [string, string][]> = {
     ['Y', 'last checkpoint'],
     ['menu', 'restart'],
   ],
+  wheel: [
+    ['wheel, pedals', 'drive'],
+    ['your button', 'handbrake, go again'],
+    ['paddles', 'next road, next car'],
+  ],
   touch: [
     ['left thumb', 'slide to steer'],
     ['right thumb', 'gas, brake, drift'],
@@ -53,6 +58,11 @@ const highwayHints: Record<Device, [string, string][]> = {
     ['A', 'boost'],
     ['menu', 'restart'],
   ],
+  wheel: [
+    ['wheel, pedals', 'drive'],
+    ['your button', 'boost, go again'],
+    ['paddles', 'next road, next car'],
+  ],
   touch: [
     ['left thumb', 'slide to steer'],
     ['right thumb', 'boost, brake'],
@@ -61,6 +71,7 @@ const highwayHints: Record<Device, [string, string][]> = {
 const callToAction: Record<Device, string> = {
   keyboard: 'press any key to start',
   gamepad: 'pull the trigger to start',
+  wheel: 'press the gas to start',
   touch: 'tap to start',
 }
 
@@ -93,6 +104,7 @@ export interface HudActions {
   restart(): void
   respawn(): void
   toggleSettings(): void
+  setUpWheel(): void
   home(): void
   camera(): void
   share(): void
@@ -188,6 +200,7 @@ export class Hud {
         <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
         <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
         <label>Music on the highway <input type="checkbox" data-set="music" ${settings.music ? 'checked' : ''} /></label>
+        <button class="second" data-act="wheel" data-el="wheel" hidden></button>
         <button class="second" data-act="home">Main menu</button>
         <button class="second" data-act="leave" data-el="leave" hidden>Remove my runs from the boards</button>
         <button class="main" data-act="settings">Back to driving</button>
@@ -208,6 +221,7 @@ export class Hud {
       if (act.dataset.act === 'race') actions.race(act.dataset.to!)
       if (act.dataset.act === 'leave') actions.leaveBoard()
       if (act.dataset.act === 'settings') actions.toggleSettings()
+      if (act.dataset.act === 'wheel') actions.setUpWheel()
     })
     this.el.post.addEventListener('submit', (e) => {
       e.preventDefault()
@@ -356,6 +370,12 @@ export class Hud {
 
   canLeave(yes: boolean) {
     this.el.leave.hidden = !yes
+  }
+
+  /** What is plugged in, if anything, and whether it has been set up. */
+  offerWheel(name: string | null, known: boolean) {
+    this.el.wheel.hidden = !name
+    if (name) this.text('wheel', known ? `Steering wheel: ${name}` : `Use ${name} as a steering wheel`)
   }
 
   toggleSettings(open: boolean) {

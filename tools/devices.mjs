@@ -80,6 +80,79 @@ async function gamepad() {
   await browser.close()
 }
 
+/** A wheel no browser has a layout for: pedals that rest at 1 and say 0 until they move. */
+async function wheel() {
+  const { browser, context, page, problems } = await launch({ url: stage, width: 1100, height: 620 })
+  await context.addInitScript(() => {
+    const wheel = { connected: true, mapping: '', id: 'FR-TEC Turbo Cup (Vendor: 0079 Product: 189c)', index: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 13 }, () => ({ pressed: false, value: 0 })), timestamp: 0 }
+    wheel.vibrationActuator = { playEffect: async () => { window.shaken = (window.shaken ?? 0) + 1 } }
+    window.wheel = wheel
+    window.press = (i, on) => (wheel.buttons[i] = { pressed: on, value: Number(on) })
+    navigator.getGamepads = () => [wheel, null, null, null]
+  })
+  await ready(page)
+  await page.reload()
+  await ready(page)
+  await page.waitForTimeout(400)
+  check('wheel: says it was found', (await page.locator('[data-el=message]').innerText()).includes('wheel found'))
+  await page.screenshot({ path: `${out}/wheel-found.png` })
+  await page.keyboard.press('Escape')
+  await page.click('[data-act=wheel]')
+  const asks = (text) => page.waitForFunction((t) => document.querySelector('.wheel .ask')?.textContent === t, text, { timeout: 4000 })
+  const axis = async (i, ...values) => { for (const v of values) { await page.evaluate(([i, v]) => (wheel.axes[i] = v), [i, v]); await page.waitForTimeout(60) } }
+  const push = async (i) => { await page.evaluate((i) => press(i, true), i); await page.waitForTimeout(120); await page.evaluate((i) => press(i, false), i) }
+  await asks('Press the gas')
+  await page.screenshot({ path: `${out}/wheel-ask.png` })
+  await axis(2, 0.9, 0, -1, -0.2, 1)
+  await asks('Press the brake')
+  await axis(3, 0.8, -0.4, -1, 0, 1)
+  await asks('Turn left and hold')
+  await axis(0, -0.3, -0.7)
+  await asks('Now right, and hold')
+  await axis(0, 0, 0.7)
+  await asks('Handbrake and boost')
+  await axis(0, 0)
+  await push(2)
+  await asks('Back to the last checkpoint')
+  await page.click('[data-wheel=skip]')
+  await asks('Next road')
+  await push(4)
+  await asks('Next car')
+  await push(5)
+  await page.waitForSelector('[data-tune=lock]')
+  await axis(0, -0.35); await axis(2, 0)
+  await page.screenshot({ path: `${out}/wheel-tune.png` })
+  await axis(0, 0); await axis(2, 1)
+  await page.click('[data-wheel=close]')
+  const go = async (what) => {
+    await axis(2, 0.9, -1)
+    await racing(page)
+    await page.waitForTimeout(2600)
+    check(`wheel: ${what}, the gas starts and drives`, (await kmh(page)) > 40, `${await kmh(page)} km/h`)
+  }
+  await page.keyboard.press('Escape')
+  await go('set up')
+  await axis(0, -0.35)
+  await page.waitForTimeout(400)
+  const half = await page.evaluate(() => looseapex.race.vehicle.steer)
+  check('wheel: half a turn is half the steering', half > 0.3 && half < 0.6, half.toFixed(2))
+  check('wheel: hints speak of a wheel', (await page.locator('.hints').innerText()).includes('pedals'))
+  await axis(0, 0); await axis(2, 1)
+  await page.reload()
+  await ready(page)
+  await axis(2, 0.9, 1)
+  check('wheel: nothing moves by itself after a reload', (await page.evaluate(() => looseapex.race.phase)) === 'waiting')
+  await go('after a reload')
+  await axis(2, 1)
+  const before = page.url()
+  await page.evaluate(() => press(4, true))
+  await page.waitForTimeout(200)
+  check('wheel: paddles do nothing while racing', page.url() === before)
+  check('wheel: it shakes', await page.evaluate(() => (looseapex.race.vehicle.body.setLinvel({ x: 0, y: -9, z: 0 }, true), new Promise((r) => setTimeout(() => r((window.shaken ?? 0) > 0), 500)))))
+  check('wheel: console clean', !problems.length, problems.join('; '))
+  await browser.close()
+}
+
 async function pauseAndQuality() {
   const { browser, page, problems } = await launch({ url: stage, width: 1280, height: 720 })
   await ready(page)
@@ -151,7 +224,7 @@ async function highway(name, size) {
   const from = await page.evaluate(() => looseapex.race.spot.lateral)
   await send('touchStart', [boost, left])
   await send('touchMove', [boost, { ...left, x: left.x - 50 }])
-  await page.waitForTimeout(400)
+  await page.waitForTimeout(550)
   const moved = (await page.evaluate(() => looseapex.race.spot.lateral)) - from
   check(`${name}: slide left changes lane to the left`, moved > 1, `${moved.toFixed(1)} m`)
   await send('touchEnd', [])
@@ -222,6 +295,8 @@ await Promise.all([
   gamepad(),
   pauseAndQuality(),
 ])
+// On its own: the checks above are about timing, and one more browser makes them late.
+await wheel()
 await Promise.all([[360, 740], [390, 844], [844, 390], [740, 360]].map(home))
 await Promise.all([[1280, 720], [1024, 768], [1920, 1080], [820, 1180]].map(home))
 process.exit(failed ? 1 : 0)

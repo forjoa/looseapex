@@ -2,6 +2,16 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v3.4.0 — the wheel
+
+- **steering wheels**: plug one in, open settings and answer eight short questions: gas, brake, left, right, and the buttons you want for the handbrake, the last checkpoint and the paddles. the browser remembers it
+- steering and pedals are analogue, also where both pedals share one axis
+- a turn as far as you like is full steering, so nobody has to cross their arms. sliders for that, the dead zone and how calm the middle is, with meters to try them
+- the paddles pick the next road and the next car between runs. the gearbox stays automatic
+- vibration for the ground, slides and crashes where the browser allows it, with a switch. real force feedback is out of a browser's reach
+
+keyboard, gamepad and touch work as before, and so do all boards, bests and links from v3.3.1.
+
 ## v3.3.1 — from behind
 
 found by a player and a friend on the first night.

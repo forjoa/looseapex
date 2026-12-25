@@ -54,6 +54,8 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | change car: crossover, boxer, hatch, coupe, truck, bike (before or after a run) | V | LB | buttons |
 | change weather on the pass, the coast and the forest: dry, rain, snow (before or after a run) | B | d-pad up | buttons |
 
+**a steering wheel** works too: plug it in, press something on it, and set it up in settings. it takes a minute, once.
+
 **the highway** never ends, you do. pass close to build the chain and fill the boost, and keep out of everyone's boot. on a phone the gas is always on: steer with the left thumb, boost and brake with the right. a minute on the hard shoulder brings the police, and they take points until you are back in a lane.
 
 **rush hour** is the highway of the day: everyone in the world meets the same cars, and tomorrow there are others. a kilometre of it, or the daily stage, keeps your streak alive. streaks and highway goals earn paint for your cars.
@@ -87,4 +89,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v3.3.1: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v3.4: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

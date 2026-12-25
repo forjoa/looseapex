@@ -12,6 +12,7 @@ import { surfaces } from './config/surfaces.ts'
 import { Feats } from './feats.ts'
 import type { Controls } from './input/controls.ts'
 import { GamepadInput } from './input/gamepad.ts'
+import { looksLikeWheel, nameOf } from './input/wheel.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { POLE_SPACING } from './render/roadside.ts'
@@ -28,6 +29,7 @@ import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
 import { decodeTrace, encodeTrace } from './sim/trace.ts'
 import { Home, type Choice } from './ui/home.ts'
+import { WheelPanel } from './ui/wheel-panel.ts'
 import { formatRun, Hud, type Device, type StageInfo } from './ui/hud.ts'
 
 const boot = document.querySelector<HTMLElement>('#boot')!
@@ -60,6 +62,7 @@ async function start() {
   const setPaused = (p: boolean, panel = p) => {
     if (paused === p) return
     paused = p
+    wheelPanel.close()
     hud.toggleSettings(panel)
     if (!p) hud.openBoard(false)
     audio.setPaused(p)
@@ -227,6 +230,10 @@ async function start() {
     restart,
     respawn,
     toggleSettings: () => setPaused(!paused),
+    setUpWheel() {
+      hud.toggleSettings(false)
+      wheelPanel.open()
+    },
     change(s) {
       audio.setVolume(s.volume)
       view.showGhost = s.ghost
@@ -245,6 +252,8 @@ async function start() {
   const idle = () => race.phase === 'waiting' || race.phase === 'finished'
   const keyboard = new Keyboard((code) => {
     audio.unlock()
+    // Out of the wheel setup, back to the settings it came from.
+    if (wheelPanel.isOpen) return code === 'Escape' ? wheelPanel.close() : undefined
     useDevice('keyboard')
     if (home && !paused) {
       if (code === 'Enter' || code === 'Space') {
@@ -268,9 +277,11 @@ async function start() {
     else if (race.phase === 'waiting' && !paused) restart()
   })
   const pad = new GamepadInput((action) => {
-    useDevice('gamepad')
+    // Trying out the buttons of a wheel in its setup.
+    if (wheelPanel.isOpen) return
+    useDevice(pad.map ? 'wheel' : 'gamepad')
     if (home && !paused) {
-      if (action === 'switch') home.turnPlace(1)
+      if (action === 'switch' || action === 'place') home.turnPlace(1)
       else if (action === 'car') home.turnCar(1)
       else if (action === 'settings') setPaused(true)
       else if (action === 'any' || action === 'restart') play(home.choice)
@@ -278,13 +289,29 @@ async function start() {
     else if (action === 'settings') setPaused(!paused)
     else if (action === 'switch') {
       if (idle()) goHome()
+    } else if (action === 'place') {
+      if (idle()) switchStage()
     } else if (action === 'weather') {
       if (idle()) switchWeather()
     } else if (action === 'car') {
       if (idle()) switchCar()
-    } else if (action === 'restart' || race.phase === 'waiting' || race.phase === 'finished') restart()
+    } else if (action === 'any' && pad.map && paused) setPaused(false)
+    else if (action === 'restart' || race.phase === 'waiting' || race.phase === 'finished') restart()
     else if (action === 'respawn') respawn()
   })
+  const wheelPanel = new WheelPanel(hud.root, pad, () => hud.toggleSettings(paused))
+  let plugged: string | null = null
+  let known = false
+  /** Something new is plugged in, or it has just been set up. */
+  const greet = () => {
+    if (pad.id === plugged && !!pad.map === known) return
+    known = !!pad.map
+    hud.offerWheel(pad.id && nameOf(pad.id), known)
+    if (pad.id === plugged) return
+    plugged = pad.id
+    const device = [...navigator.getGamepads()].find((p) => p?.id === plugged)
+    if (device && !pad.map && looksLikeWheel(device)) hud.message('wheel found: set it up in settings', '', 6)
+  }
   const touch = new TouchInput(hud.root, () => useDevice('touch'))
   addEventListener('pointerdown', (e) => {
     audio.unlock()
@@ -298,10 +325,11 @@ async function start() {
   const readControls = (padState: Controls | null): Controls => {
     if (padState) {
       const busy = Math.abs(padState.steer) > 0.1 || padState.throttle > 0.1 || padState.brake > 0.1 || padState.handbrake
-      if (busy && device !== 'gamepad') useDevice('gamepad')
+      const mine = pad.map ? 'wheel' : 'gamepad'
+      if (busy && device !== mine) useDevice(mine)
       if (busy && race.phase === 'waiting' && !home) restart()
     }
-    if (device === 'gamepad' && padState) return padState
+    if ((device === 'gamepad' || device === 'wheel') && padState) return padState
     if (device === 'touch') return touch.read()
     return keyboard.read()
   }
@@ -477,6 +505,8 @@ async function start() {
     }
     const slip = Math.max(...v.wheels.map((w) => w.slip))
     if (slip > 0.35) pad.rumble(slip * 0.22, 60)
+    // A wheel is in both hands: they feel what the tyres roll over.
+    else if (pad.map && v.grounded) pad.rumble(surfaces[v.wheels[0].surface].roughness * Math.min(1, Math.abs(v.forwardSpeed) / 25) * 9, 60)
 
     wrongWay = race.phase === 'racing' && race.wrongWay ? wrongWay + STEP : 0
     if (wrongWay > 1.2) {
@@ -501,6 +531,8 @@ async function start() {
     const elapsed = now - last
     last = now
     const padState = pad.read()
+    greet()
+    wheelPanel.frame()
     if (replay) {
       // The friend's run is driven again here, a few milliseconds per frame.
       replay.advance(race.phase === 'waiting' ? 9 : 3)

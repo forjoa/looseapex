@@ -66,6 +66,10 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - rally suspension on every car, a rider for the bike, and models a car person can name. from [suspension.md](suspension.md), [bike-physics.md](bike-physics.md) and [car-models.md](car-models.md)
 
+## v3.4: the wheel (shipped)
+
+- steering wheels with guided setup, from [wheel-support.md](wheel-support.md)
+
 ## next, in this order
 
 - tuning the highway with real players: how long they last, whether they go again, where it annoys

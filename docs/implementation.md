@@ -4,7 +4,7 @@ the simulation knows nothing about the browser. everything under `src/sim` runs 
 
 ```mermaid
 flowchart LR
-    I[keyboard / gamepad / touch] -->|Controls| R
+    I[keyboard / gamepad / wheel / touch] -->|Controls| R
     subgraph sim [src/sim, 60 hz, no DOM]
         R[Race<br/>countdown, clock, gates, penalty] --> S[Simulation]
         S --> V[Vehicle<br/>rapier raycast controller]
@@ -201,7 +201,7 @@ when measuring: compare two builds in turns, never against an old number. an idl
 
 - `npm test`: the matrix from [cars.md](cars.md), race rules, determinism, bots pressing keys only
 - `node tools/play.mjs [url]`: a full run in chromium with real key events, frame times, ghost after reload
-- `node tools/devices.mjs [url]`: touch, gamepad, pause, adaptive quality
+- `node tools/devices.mjs [url]`: touch, gamepad, a make-believe steering wheel, pause, adaptive quality
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
 - `node tools/board.mjs`: the leaderboard end to end with its own server: post, get beaten, race the leader, leave
 - `node tools/board-live.mjs [query]`: the same on the real site with a run called "test", removed at the end
@@ -428,3 +428,14 @@ bots of three skills last about as long on it as in the truck and the coupe if t
 - the rider is one skinned mesh with eleven stiff bones, so one draw call. hands and feet are solved every frame from where grips and pegs are. it costs 0.2 to 0.4 ms of cpu per frame; the cars cost what they did
 - fork, swingarm and bars move on their own. ghosts have no recorded pose, so theirs is worked out from how the bike turned
 - the coupe's lamps come up on the highway at night, in tunnels, and under a low or weak sun
+
+## steering wheels (v3.4)
+
+the spec is [wheel-support.md](wheel-support.md). `src/input/wheel.ts` has no browser in it, so `tests/wheel.test.ts` can push it around.
+
+- a `WheelMap` says which axis steers and where left and right are, and gives every pedal and button a `Source`: a button, or an axis with the value at rest and the value pushed. two pedals on one axis are two sources that go opposite ways, nothing special
+- `Calibration` asks for one control at a time. pedals and buttons are pushed **and let go**, which shows both ends whatever the driver calls rest. the wheel is turned and held, and how far is up to the driver: that is full lock
+- browsers report 0 for a pedal that has not moved yet, which would be half gas. a pedal that rests elsewhere counts as released until it says something else
+- `GamepadInput` reads a device through its map if it has one, and as a standard gamepad if not. maps live in `localStorage` under the id of the device
+- a run stores steering in 31 steps to each side and pedals in 7, as for any stick. finer would change the format of every link
+- a wheel and pedals that plug in as two devices are not supported
