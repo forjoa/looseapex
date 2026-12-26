@@ -21,9 +21,8 @@ beautiful, not just realistic: warm low end, clean top, no harsh digital fizz, m
 three routes exist. procedural synthesis was prototyped by muse on 2026-12-26 and the owner rejected it twice: "que falso suena por dios", then worse. a crude pulse model sounds like a toy; do not ship pure synthesis as the engine voice. **the route is sample-based, like gran turismo and forza**: short steady-rpm loops of real engines, crossfaded and pitch-shifted by rpm, separate on-load and off-load layers, intake + exhaust perspectives. loops every ~500 rpm so pitch never stretches far. procedural layers only around the samples: turbo whistle, pops, tyre, wind, shift cuts.
 
 owner approved this route on 2026-12-26 after hearing a simulation built from a cc0 wrx recording with a 1st-2nd-3rd gear run ("me gusta, me gusta mucho la verdad"). youtube rips are out: copyright on publish. sources, in order of preference:
-1. **record our own cars**: owner's subaru xv (the crossover must be his actual car) and alvaro's dacia sandero (the hatch), phone or recorder at exhaust and intake, steady holds at idle/1500/2500/3500/4500 rpm plus a slow ramp, parked, warm engine. this is also marketing: "recorded from the real car".
-2. cc0 libraries (freesound cc0 boxer/wrx recordings exist) for coupe, boxer, truck, bike, licence checked per file and recorded in docs.
-3. paid game-audio libraries only if a voice cannot be found free; owner approves any spend.
+1. cc0 libraries (freesound cc0 boxer/wrx recordings exist) for every car, licence checked per file and recorded in docs. owner will not record his own cars ("no voy a grabar nada que pereza", 2026-12-26) — do not ask again.
+2. paid game-audio libraries only if a voice cannot be found free; owner approves any spend.
 
 budget: ogg/opus loops, a few seconds each, target under 300 kb per car, lazy-loaded per selected car so first load stays light.
 
