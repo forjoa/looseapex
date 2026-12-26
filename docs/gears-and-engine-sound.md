@@ -18,7 +18,14 @@ beautiful, not just realistic: warm low end, clean top, no harsh digital fizz, m
 
 ## engine sound: what is realistic in a browser
 
-three routes exist. samples of real engines sound best per byte but need licensed recordings per car, add megabytes, and pitch-stretched loops turn into lawnmowers outside a narrow rpm band. granular synthesis from recorded ramps is what big studios use, too heavy here. **procedural physical synthesis in an audioworklet is the right route for looseapex**: zero audio files, continuous response to rpm and load, each engine defined by a few dozen numbers. proven in browser projects: per-cylinder firing events at real crank angles, exhaust pipe as feedback delay line (waveguide), muffler lowpass, saturation under load, turbo spool/blow-off, overrun pops, rev limiter ignition cut.
+three routes exist. procedural synthesis was prototyped by muse on 2026-12-26 and the owner rejected it twice: "que falso suena por dios", then worse. a crude pulse model sounds like a toy; do not ship pure synthesis as the engine voice. **the route is sample-based, like gran turismo and forza**: short steady-rpm loops of real engines, crossfaded and pitch-shifted by rpm, separate on-load and off-load layers, intake + exhaust perspectives. loops every ~500 rpm so pitch never stretches far. procedural layers only around the samples: turbo whistle, pops, tyre, wind, shift cuts.
+
+sources, in order of preference:
+1. **record our own cars**: owner's subaru xv (the crossover must be his actual car) and alvaro's dacia sandero (the hatch), phone or recorder at exhaust and intake, steady holds at idle/1500/2500/3500/4500 rpm plus a slow ramp, parked, warm engine. this is also marketing: "recorded from the real car".
+2. cc0 libraries (freesound cc0 boxer/wrx recordings exist) for coupe, boxer, truck, bike, licence checked per file and recorded in docs.
+3. paid game-audio libraries only if a voice cannot be found free; owner approves any spend.
+
+budget: ogg/opus loops, a few seconds each, target under 300 kb per car, lazy-loaded per selected car so first load stays light.
 
 ### spec
 
@@ -35,4 +42,4 @@ three routes exist. samples of real engines sound best per byte but need license
 - manual mode: paddles shift, rpm drops on upshift and jumps on downshift, limiter bounces, engine braking slows the car, automatic mode unchanged.
 - blind test: owner can tell crossover, coupe, boxer and bike apart by ear with screen covered; xv sounds like a quiet flat-4, not a race car.
 - signature test: a 10-second clip with no visuals is recognisable as looseapex and shareable as marketing; if it could be any browser game, it is not done.
-- no audio files added; bundle growth only code; audio worklet cpu negligible on low-end; fps budgets unchanged; determinism of physics/leaderboards untouched (audio reads state, never writes it).
+- audio budget: under 300 kb per car, lazy-loaded; fps budgets unchanged; determinism of physics/leaderboards untouched (audio reads state, never writes it). owner ear is the final gate: he rejected two procedural prototypes on 2026-12-26, so iterate in small audible passes he approves.
