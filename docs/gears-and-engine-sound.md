@@ -6,7 +6,7 @@ owner request 2026-12-26: add gear shifting, optional, because his steering whee
 
 owner decision 2026-12-26: engine sound is looseapex's signature against every other browser driving game. other browser games sound like lawnmowers or midi; looseapex must sound like real engines, and beautiful ones. this outranks new modes and new cars. treat sound design as a headline feature: it goes in the readme, the marketing hooks ("close your eyes, which car is this?"), and every release note. tuning time is budgeted like physics time: iterate per car against reference recordings the owner approves, in small passes, and never ship a car whose voice is generic.
 
-beautiful, not just realistic: warm low end, clean top, no harsh digital fizz, musical exhaust note under load, quiet dignity at cruise. the xv at steady speed should be almost silent, then growl honestly when floored. the coupe should sing near redline. the boxer should burble at idle like it means it.
+beautiful, not just realistic: warm low end, clean top, no harsh digital fizz, musical exhaust note under load, quiet dignity at cruise. owner ear note 2026-12-26: pitch-shifted loops carry a vacuum-cleaner whine that grates ("tienen un pitido como de aspiradora, eso es lo que me chirria"). kill it: more loops closer in rpm so pitch shifts stay small, lowpass that tracks rpm, cut the 3.5-9 khz whistle band, warm saturation. no car ships with audible whine. the xv at steady speed should be almost silent, then growl honestly when floored. the coupe should sing near redline. the boxer should burble at idle like it means it.
 
 ## gears
 
