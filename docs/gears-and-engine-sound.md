@@ -24,6 +24,8 @@ owner approved this route on 2026-12-26 after hearing a simulation built from a 
 1. cc0 libraries (freesound cc0 boxer/wrx recordings exist) for every car, licence checked per file and recorded in docs. owner will not record his own cars ("no voy a grabar nada que pereza", 2026-12-26) — do not ask again.
 2. paid game-audio libraries only if a voice cannot be found free; owner approves any spend.
 
+candidate cc0 sources found 2026-12-26 (verify licence on the freesound page before shipping, previews used for owner simulations): boxer/wrx freesound 273334 (owner approved), crossover flat-4 forester 397351, coupe revving 535041, truck diesel 386790, bike/atv 419091. hatch still to source: small humble inline engine, same method. owner instruction: use things that already exist, make every car as realistic as the approved boxer simulation.
+
 budget: ogg/opus loops, a few seconds each, target under 300 kb per car, lazy-loaded per selected car so first load stays light.
 
 ### spec
