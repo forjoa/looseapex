@@ -2,6 +2,12 @@
 
 owner request 2026-12-26: add gear shifting, optional, because his steering wheel has paddles. with it must come per-engine sound, as realistic as possible. researched before writing this spec.
 
+## this is the differentiator
+
+owner decision 2026-12-26: engine sound is looseapex's signature against every other browser driving game. other browser games sound like lawnmowers or midi; looseapex must sound like real engines, and beautiful ones. this outranks new modes and new cars. treat sound design as a headline feature: it goes in the readme, the marketing hooks ("close your eyes, which car is this?"), and every release note. tuning time is budgeted like physics time: iterate per car against reference recordings the owner approves, in small passes, and never ship a car whose voice is generic.
+
+beautiful, not just realistic: warm low end, clean top, no harsh digital fizz, musical exhaust note under load, quiet dignity at cruise. the xv at steady speed should be almost silent, then growl honestly when floored. the coupe should sing near redline. the boxer should burble at idle like it means it.
+
 ## gears
 
 - **optional, default automatic.** settings toggle: automatic / manual. automatic behaves exactly as today, no regression, leaderboards unaffected.
@@ -28,4 +34,5 @@ three routes exist. samples of real engines sound best per byte but need license
 
 - manual mode: paddles shift, rpm drops on upshift and jumps on downshift, limiter bounces, engine braking slows the car, automatic mode unchanged.
 - blind test: owner can tell crossover, coupe, boxer and bike apart by ear with screen covered; xv sounds like a quiet flat-4, not a race car.
+- signature test: a 10-second clip with no visuals is recognisable as looseapex and shareable as marketing; if it could be any browser game, it is not done.
 - no audio files added; bundle growth only code; audio worklet cpu negligible on low-end; fps budgets unchanged; determinism of physics/leaderboards untouched (audio reads state, never writes it).
