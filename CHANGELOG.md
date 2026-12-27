@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.6.0 — how many of you are there?
+
+- the game now counts, and says so at the foot of the menu: runs started, finished, begun again and left on each road, streaks, and whether it ran smoothly. sums per day and nothing else. no cookies, no trackers, no names, nothing that tells one player from another
+- one message of about a hundred bytes when you close the page, never while you drive. a browser that asks not to be tracked is not counted
+- a tool that writes "gracias" with the names on the week's boards, for the day there are enough of you
+
 ## v4.5.0 — road therapy
 
 - **cruise.** three long roads that never end: round an island, through the mountains, through a forest. no clock, no score, no police, no gates, no board. you cannot lose

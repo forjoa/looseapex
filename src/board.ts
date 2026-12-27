@@ -3,7 +3,7 @@ import { boardOf } from './sim/board-id.ts'
 import { cleanName } from './sim/player-name.ts'
 
 /** The server that drives submitted runs again. VITE_BOARD points a build somewhere else. */
-const SERVER = import.meta.env.VITE_BOARD ?? 'https://looseapex.vercel.app'
+export const SERVER = import.meta.env.VITE_BOARD ?? 'https://looseapex.vercel.app'
 const KEY = 'looseapex:player'
 
 export interface Row {

@@ -78,6 +78,21 @@ if (better > low) {
   await a.page.screenshot({ path: `${out}/placed.png` })
   check('a new best posts itself', true, await a.page.locator('[data-el=toBoard]').innerText())
 }
+// Leaving the page says what was driven, once, and in very few bytes.
+const beats = []
+server.stdout.on('data', (d) => beats.push(...String(d).split('\n').filter((l) => l.startsWith('beat'))))
+{
+  const d = await launch({ url: 'http://localhost:4174/?stage=pass' })
+  await ready(d.page)
+  await d.page.evaluate(() => Object.defineProperty(navigator, 'webdriver', { value: false }))
+  await d.page.keyboard.press('KeyW')
+  await d.page.waitForFunction(() => looseapex.race.phase === 'racing')
+  await d.page.goto('about:blank')
+  await new Promise((r) => setTimeout(r, 1200))
+  check('one small message when the page closes', beats.length >= 1 && beats.at(-1).length < 200 && JSON.parse(beats.at(-1).slice(5)).starts === 1, beats.at(-1))
+  await d.browser.close()
+}
+
 // The same board from the menu, without driving.
 const c = await launch({ url: 'http://localhost:4174/' })
 await ready(c.page)

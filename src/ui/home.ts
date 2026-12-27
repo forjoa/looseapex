@@ -88,7 +88,7 @@ export class Home {
         </div>
         <button class="play">Play</button>
       </div>
-      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></footer>`
+      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who.</footer>`
     this.colours.className = 'panel paints'
     this.colours.hidden = true
     this.colours.setAttribute('role', 'dialog')

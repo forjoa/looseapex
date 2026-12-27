@@ -17,6 +17,7 @@ if (import.meta.main) {
     const parts: Buffer[] = []
     for await (const p of req) parts.push(p as Buffer)
     const body = req.method === 'POST' ? { body: Buffer.concat(parts) } : {}
+    if (req.url === '/api/beat') console.log(`beat ${Buffer.concat(parts)}`)
     const r = await handle(new Request(`http://localhost:${port}${req.url}`, { method: req.method, ...body }), sql)
     res.writeHead(r.status, Object.fromEntries(r.headers)).end(await r.text())
   }).listen(port, () => console.log(`board on http://localhost:${port}`))

@@ -166,3 +166,4 @@ body[data-device='touch'].highway .tank { width: 30vw; }
 }
 @media (prefers-reduced-motion: reduce) { .pops .on { animation: fade 0.85s both; } .police i { animation: none; opacity: 0.6; } }
 @media (max-width: 400px) { .choices { gap: 6px; } .home :is(.choices:has(.roads:not([hidden])) .picker) { padding: 3px; } .home .choices:has(.roads:not([hidden])) .picker button { padding-inline: 5px; font-size: 12.5px; } }
+@media (orientation: portrait) and (max-width: 400px) { .home footer { font-size: 9px; line-height: 1.25; } .car span { display: none; } }

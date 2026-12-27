@@ -55,3 +55,19 @@ milestone), it is not collected.
   words.
 - if the beacon cannot stay this small, ship leaderboard aggregation
   only and say so. analytics never outranks the game feeling good.
+
+## as built (v4.6)
+
+- **pilots this week** is defined once, in `server/numbers.ts`: different players whose run went up on a board in the last seven days. only a new best goes up, and only under a name, so it is a floor and never an exaggeration
+- **the message** (`src/pulse.ts`): road, runs started, finished, begun again, the quarter of the road where the last one was left, whether a streak was alive, and one of three frame rates (under 30, 30 to 57, 60). about 100 bytes, once, when the page closes. phones that kill a page without telling it are not counted, so finishes against starts is a share and not a total
+- **on the server** they become sums in `counts` (day, what, how many). no addresses, no player key, no time of day. the table makes itself
+- not sent at all: with global privacy control or do not track, on localhost, by automated browsers
+- **the owner's page** is `/api/numbers?key=...` on the board's server. only the hash of the key is in the code, and without it the page does not exist. `&names` gives the week's names, `&json` the same numbers for a machine. to change the key, put the sha-256 of a new one in `OWNER`
+- cruise has no board, so it has starts and no pilots
+
+```mermaid
+flowchart LR
+    G[page closes] -->|100 bytes, no name| B[POST /api/beat] --> C[(counts: day, what, n)]
+    R[(runs: the public boards)] --> N[GET /api/numbers?key]
+    C --> N -->|&names| T[tools/gracias.mjs] --> P[picture for the reel]
+```

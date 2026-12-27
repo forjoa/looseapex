@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { today } from '../src/sim/daily.ts'
 import { cleanName } from '../src/sim/player-name.ts'
+import { beat, isOwner, names, numbers, page } from './numbers.ts'
 import { isOpen, stageOf, verify } from './verify.ts'
 
 /** Parameterised query in, rows out. Neon in production, PGlite in tests. */
@@ -45,6 +46,20 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
     const route = `${request.method} ${url.pathname}`
     if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player'), url.searchParams.has('today')))
     if (route === 'GET /api/run') return json(await run(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player') ?? ''))
+    if (route === 'POST /api/beat') {
+      limit(`beat ${request.headers.get('x-real-ip') ?? 'local'}`, 60)
+      await beat(sql, await read(request, 1000))
+      return new Response(null, { status: 204, headers })
+    }
+    if (route === 'GET /api/numbers') {
+      limit(`numbers ${request.headers.get('x-real-ip') ?? 'local'}`, 30)
+      // A wrong key looks like a page that is not there.
+      if (!isOwner(url.searchParams.get('key'))) throw new Refusal(404, 'not found')
+      const quiet = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' }
+      if (url.searchParams.has('names')) return new Response((await names(sql)).join('\n'), { headers: { ...quiet, 'content-type': 'text/plain; charset=utf-8' } })
+      const n = await numbers(sql)
+      return url.searchParams.has('json') ? json(n) : new Response(page(n), { headers: { ...quiet, 'content-type': 'text/html; charset=utf-8' } })
+    }
     if (route === 'POST /api/run' || route === 'POST /api/forget') {
       limit(request.headers.get('x-real-ip') ?? 'local')
       const body = await read(request)
@@ -58,9 +73,9 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
   }
 }
 
-async function read(request: Request): Promise<Record<string, unknown>> {
+async function read(request: Request, most = 70_000): Promise<Record<string, unknown>> {
   const text = await request.text()
-  if (text.length > 70_000) throw new Refusal(413, 'too big')
+  if (text.length > most) throw new Refusal(413, 'too big')
   try {
     const v = JSON.parse(text)
     if (v && typeof v === 'object') return v

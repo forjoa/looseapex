@@ -14,3 +14,11 @@ create table if not exists runs (
 create index if not exists runs_rank on runs (board, value, created_at);
 create unique index if not exists runs_copy on runs (board, md5(trace));
 create index if not exists runs_player on runs (player);
+
+-- Sums per day, nothing else: 'start pass', 'left coast 2', 'fps full'. The server makes it by itself if it is missing.
+create table if not exists counts (
+  day date not null,
+  what text not null,
+  n integer not null,
+  primary key (day, what)
+);

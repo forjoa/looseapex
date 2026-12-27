@@ -221,6 +221,8 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/devices.mjs [url]`: touch, gamepad, a make-believe steering wheel, pause, adaptive quality
 - `node tools/check-days.ts [from] [days]`: bots drive every daily stage in advance
 - `node tools/board.mjs`: the leaderboard end to end with its own server: post, get beaten, race the leader, leave
+- `node tools/cruise.mjs`: a cruise from the menu: the screen empties, the speed holds, rain, photo, radio, nothing kept
+- `node tools/gracias.mjs names.txt [word]`: the thank-you picture ([analytics](analytics.md))
 - `node tools/board-live.mjs [query]`: the same on the real site with a run called "test", removed at the end
 - `node tools/tour.mjs [url]`: screenshots of every place, car and screen, desktop and phone
 - `node tools/arena-run.ts [seeds]`: what bots score in the bowl, per car

@@ -21,6 +21,7 @@ import { POLE_SPACING } from './render/roadside.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
 import { newPaints, paintOf } from './paints.ts'
+import { Pulse } from './pulse.ts'
 import { chooseCar, homeUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
 import { prettyDay, today } from './sim/daily.ts'
@@ -79,7 +80,11 @@ async function start() {
     cruise?.tape.open(false)
     // There is nothing to start again on a cruise: only the road to get back to.
     if (cruise && race.phase === 'racing') race.respawn()
-    else race.restart()
+    else {
+      if (race.phase === 'racing') pulse.restart()
+      pulse.start(day ? streak(loadDays()) : 0)
+      race.restart()
+    }
   }
   const respawn = () => {
     if (!paused) race.respawn()
@@ -315,6 +320,13 @@ async function start() {
     },
   })
 
+  /** How far a run got before it was left, in quarters. The highway and a cruise have no part to leave. */
+  const pulse = new Pulse(place, () => {
+    if (!race.terrain || stage.cruise || (race.phase !== 'racing' && race.phase !== 'countdown')) return -1
+    const { gates } = race
+    const share = race.drift ? race.clock / race.limit : race.rolling ? 0 : (race.roadIndex - gates[0]) / (gates[gates.length - 1] - gates[0])
+    return Math.min(3, Math.max(0, Math.floor(share * 4)))
+  })
   const cruise = stage.cruise && race.terrain
     ? new Cruise(race, view, audio, hud, settings, !!stage.night, {
         drive() {
@@ -516,6 +528,7 @@ async function start() {
         audio.beep(262, 0.16)
         break
       case 'finish':
+        pulse.finish()
         if (e.best && race.best) saveGhost(stage, car.id, race.best)
         if (arcade) {
           arcade.after((summary) => {
@@ -688,6 +701,7 @@ async function start() {
     }
     if (paused) return
     if (!home) quality.frame(elapsed)
+    if (race.phase === 'racing') pulse.frame(elapsed)
     arcade?.frame(elapsed / 1000)
     cruise?.frame(elapsed / 1000)
     // Below 12 fps the game slows down rather than changing how the car behaves.
