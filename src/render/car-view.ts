@@ -86,7 +86,7 @@ export class CarView {
   set inside(on: boolean) {
     const { shell } = this.model
     if (on && !this.cockpit) {
-      this.model.body.add((this.cockpit = buildCockpit(this.cfg)).root)
+      this.model.coach.add((this.cockpit = buildCockpit(this.cfg)).root)
       this.shells = [shell.geometry, openUp(shell.geometry, this.cfg)]
     }
     if (this.shells) shell.geometry = this.shells[on ? 1 : 0]
@@ -146,5 +146,22 @@ export class CarView {
     }
     if (pops) pops.group.position.y += ((this.lit ? 0 : -pops.drop) - pops.group.position.y) * 0.12
     brakeLights?.color.set(braking ? '#ff3a20' : '#7a1010')
+    // The coachwork rides its suspension: roll, pitch and bob read off the four corners,
+    // smoothed so it settles like a body on springs rather than snapping with the physics.
+    if (!bike) {
+      const s = [0, 1, 2, 3].map((i) => lerp(prev.suspension[i], next.suspension[i], alpha))
+      const roll = THREE.MathUtils.clamp(((s[0] + s[2]) - (s[1] + s[3])) * 0.16, -0.045, 0.045)
+      const pitch = THREE.MathUtils.clamp(((s[0] + s[1]) - (s[2] + s[3])) * 0.13, -0.04, 0.04)
+      const bob = THREE.MathUtils.clamp(-(s[0] + s[1] + s[2] + s[3]) * 0.012, -0.03, 0.03)
+      const { coach } = this.model
+      coach.rotation.z += (roll - coach.rotation.z) * 0.18
+      coach.rotation.x += (pitch - coach.rotation.x) * 0.18
+      coach.position.y += (bob - coach.position.y) * 0.18
+    }
+    const { glow } = this.model
+    if (glow) {
+      glow.front.opacity += ((this.lit ? 0.75 : 0) - glow.front.opacity) * 0.15
+      glow.brake.opacity += ((braking ? 0.85 : this.lit ? 0.25 : 0) - glow.brake.opacity) * 0.3
+    }
   }
 }

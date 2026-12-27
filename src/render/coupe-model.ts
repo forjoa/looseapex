@@ -18,6 +18,7 @@ export const coupeShape: CarShape = {
   coat: [WHITE, BLACK],
   wheelY: WHEEL_Y,
   wheel: 'eight',
+  nose: { x: 0.51, y: 0.21, z: 1.79 },
   tail: { x: 0.56, y: 0.13, z: TAIL - 0.012, w: 0.3, h: 0.1 },
   plate: null,
   // Position lamps in the black band of the nose.

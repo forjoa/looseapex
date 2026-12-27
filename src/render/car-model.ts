@@ -27,6 +27,10 @@ export interface CarModel {
   shell: THREE.Mesh
   /** Where things that ride along belong: the body, leaning if it leans. */
   body: THREE.Group
+  /** The sprung coachwork: everything but the wheels. It rolls and pitches on its suspension. */
+  coach: THREE.Group
+  /** Lamp glow, front pair and brake pair. Lit from CarView. */
+  glow: { front: THREE.SpriteMaterial; brake: THREE.SpriteMaterial } | null
 }
 
 function numberPlate(text: string): THREE.CanvasTexture {
@@ -60,6 +64,10 @@ export interface CarShape {
   /** Start number on the doors. Cars without one are just cars. */
   plate: { x: number; y: number; z: number; size: number; number: string } | null
   wheel?: WheelStyle
+  /** Rally mudflaps behind every wheel. */
+  flaps?: boolean
+  /** Where the headlamps sit, for their glow. */
+  nose?: { x: number; y: number; z: number }
   /** Lamps that sleep under the bonnet, and how far they sink into it. */
   pops?: { drop: number; lids(add: Add): void; lamps(): THREE.BufferGeometry[] }
   wheelY: number
@@ -91,10 +99,12 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   const wheels: THREE.Group[] = []
   const bodyMat = ghost
     ? new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.28, depthWrite: false })
-    : new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 55, specular: new THREE.Color('#8fa3b8') })
+  const coach = new THREE.Group()
+  body.add(coach)
   const shell = new THREE.Mesh(merge(parts), bodyMat)
   shell.castShadow = !ghost
-  body.add(shell)
+  coach.add(shell)
   let pops: CarModel['pops'] = null
   if (shape.pops) {
     const lids: THREE.BufferGeometry[] = []
@@ -103,18 +113,18 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     group.add(new THREE.Mesh(merge(lids), bodyMat))
     if (!ghost) group.add(new THREE.Mesh(merge(shape.pops.lamps()), new THREE.MeshBasicMaterial({ vertexColors: true })))
     group.position.y = -shape.pops.drop
-    body.add(group)
+    coach.add(group)
     pops = { group, drop: shape.pops.drop }
   }
 
   let brakeLights: THREE.MeshBasicMaterial | null = null
   if (!ghost) {
     const lit = shape.lamps()
-    if (lit.length) body.add(new THREE.Mesh(merge(lit), new THREE.MeshBasicMaterial({ vertexColors: true })))
+    if (lit.length) coach.add(new THREE.Mesh(merge(lit), new THREE.MeshBasicMaterial({ vertexColors: true })))
 
     brakeLights = new THREE.MeshBasicMaterial({ color: '#7a1010' })
     const tail = merge([1, -1].map((s) => tint(box(shape.tail.w, shape.tail.h, 0.06, s * shape.tail.x, shape.tail.y, shape.tail.z), '#fff')))
-    body.add(new THREE.Mesh(tail, brakeLights))
+    coach.add(new THREE.Mesh(tail, brakeLights))
 
     const { plate: door } = shape
     const plateMat = door && new THREE.MeshLambertMaterial({ map: numberPlate(door.number) })
@@ -122,10 +132,32 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
       const plate = new THREE.Mesh(new THREE.PlaneGeometry(door.size, door.size * 0.8), plateMat)
       plate.position.set(s * door.x, door.y, door.z)
       plate.rotation.y = (s * Math.PI) / 2
-      body.add(plate)
+      coach.add(plate)
     }
   }
 
+  let glow: CarModel['glow'] = null
+  if (!ghost && !lean) {
+    if (shape.flaps) {
+      const flaps: THREE.BufferGeometry[] = []
+      for (const cz of [frontZ, rearZ]) for (const side of [1, -1])
+        flaps.push(tint(box(0.3, 0.34, 0.03, side * cfg.wheels.halfTrack, shape.wheelY - cfg.wheels.radius + 0.2, cz - cfg.wheels.radius - 0.09, -0.12), '#1c1c21'))
+      coach.add(new THREE.Mesh(merge(flaps), bodyMat))
+    }
+    const halo = (color: string) => new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+    glow = { front: halo('#ffedb8'), brake: halo('#ff2a18') }
+    const nose = shape.nose ?? { x: shape.tail.x, y: shape.tail.y, z: 2.05 }
+    for (const side of [1, -1]) {
+      const f = new THREE.Sprite(glow.front)
+      f.position.set(side * nose.x, nose.y, nose.z + 0.06)
+      f.scale.setScalar(0.55)
+      coach.add(f)
+      const b = new THREE.Sprite(glow.brake)
+      b.position.set(side * shape.tail.x, shape.tail.y, shape.tail.z - 0.06)
+      b.scale.setScalar(0.5)
+      coach.add(b)
+    }
+  }
   const wheelGeo = lean ? bikeWheel(cfg.wheels.radius, 0.072) : buildWheel(cfg.wheels.radius, shape.wheel)
   for (let i = 0; i < 4; i++) {
     const pivot = new THREE.Group()
@@ -141,7 +173,23 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     wheels.push(pivot)
   }
   const bike = lean && new BikeParts(cfg, body, wheels, bodyMat, paint, ghost)
-  return { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body }
+  return { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow }
+}
+
+let haloTex: THREE.CanvasTexture | null = null
+/** A soft round falloff, drawn once and shared by every lamp. */
+function glowTexture() {
+  if (haloTex) return haloTex
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const g = c.getContext('2d')!
+  const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32)
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)')
+  grad.addColorStop(0.4, 'rgba(255,255,255,0.35)')
+  grad.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = grad
+  g.fillRect(0, 0, 64, 64)
+  return (haloTex = new THREE.CanvasTexture(c))
 }
 
 /** Lays a bike over: about its tyres on the ground, about itself in the air. */
@@ -176,6 +224,11 @@ function buildWheel(r: number, style?: WheelStyle) {
     Array.from({ length: n }, (_, i) => box(thick, r * (rim - 0.06), wide, x, r * (rim / 2), 0, lean).rotateX(((i + turn) / n) * Math.PI * 2))
 
   add('#1b1b20', plate(r * rim, 0))
+  // Brake disc and caliper behind the spokes, a raised sidewall ring, tread blocks on the shoulder.
+  add('#9aa0a8', plate(r * 0.42, 0.028, 0.024, 20))
+  add('#b02020', box(0.05, r * 0.3, 0.09, 0.035, r * 0.3, -r * 0.18))
+  add('#2e2e34', new THREE.TorusGeometry(r * 0.88, 0.012, 4, 24).rotateY(Math.PI / 2).translate(w * 0.92, 0, 0))
+  add('#232329', ...Array.from({ length: 20 }, (_, i) => box(w * 1.5, 0.028, 0.07, 0, r - 0.004, 0, i % 2 ? 0.35 : -0.35).rotateX((i / 20) * Math.PI * 2)))
   if (style === 'twotone') {
     // Five black spokes, each with a bright V cut into its face, inside a bright lip.
     add('#d9dde3', lip(0.012), ...spokes(5, 0.026, 0.101, 0.012, 0.13, 0.055), ...spokes(5, 0.026, 0.101, 0.012, -0.13, -0.055))

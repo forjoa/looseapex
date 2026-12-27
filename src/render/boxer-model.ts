@@ -18,6 +18,8 @@ export const boxerShape: CarShape = {
   coat: [BLUE, DEEP],
   wheelY: WHEEL_Y,
   wheel: 'gold',
+  flaps: true,
+  nose: { x: 0.52, y: 0.03, z: NOSE },
   tail: { x: 0.6, y: 0.155, z: TAIL - 0.015, w: 0.34, h: 0.1 },
   plate: null,
   lamps: () => [

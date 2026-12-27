@@ -19,6 +19,7 @@ export const hatchShape: CarShape = {
   coat: [RED, DARK],
   wheelY: WHEEL_Y,
   wheel: 'cover',
+  nose: { x: 0.55, y: 0.12, z: NOSE },
   tail: { x: 0.685, y: 0.3, z: TAIL - 0.012, w: 0.13, h: 0.13 },
   plate: null,
   lamps: () => pair(NOSE, [[0.42, 0.165], [0.66, 0.195], [0.68, 0.06], [0.45, 0.05]], 0.032).map((g) => tint(g, '#f6f3ea')),

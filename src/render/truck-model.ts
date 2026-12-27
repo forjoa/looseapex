@@ -28,6 +28,8 @@ export const truckShape: CarShape = {
   coat: [ORANGE, DEEP],
   wheelY: WHEEL_Y,
   wheel: 'bead',
+  flaps: true,
+  nose: { x: 0.57, y: 0.18, z: NOSE },
   tail: { x: 0.76, y: 0.2, z: TAIL - 0.02, w: 0.12, h: 0.26 },
   plate: { x: 0.897, y: 0.08, z: -0.04, size: 0.46, number: '58' },
   lamps: () => [

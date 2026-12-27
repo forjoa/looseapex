@@ -66,6 +66,8 @@ export const crossoverShape: CarShape = {
   coat: [WHITE],
   wheelY: WHEEL_Y,
   wheel: 'twotone',
+  flaps: true,
+  nose: { x: 0.58, y: 0.14, z: NOSE },
   tail: { x: 0.57, y: 0.275, z: TAIL - 0.01, w: 0.3, h: 0.045 },
   plate: null,
   lamps: () => s2.flatMap((s) => [
