@@ -18,7 +18,7 @@ const mine = await page.evaluate(() => {
 })
 try {
   await page.click('.result [data-act=board]')
-  await page.fill('.board input', 'test')
+  await page.fill('.board form input', 'test')
   const t0 = Date.now()
   await page.click('.board form .main')
   await page.locator('.board li.me').waitFor({ timeout: 30000 })

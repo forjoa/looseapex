@@ -47,7 +47,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | first person or behind | F | right stick | eye button |
 | last checkpoint (+5 s) | C | Y | flag button |
 | restart | R | menu | arrow button |
-| leaderboard | L | on screen | chart button |
+| leaderboard, also of any road from the menu | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
 | back to the menu | M | on screen | on screen |
 | change stage: the highway, rush hour, the pass, today, the coast, the forest, the mesa, the bowl, the circuits (before or after a run) | T | X | buttons |
@@ -94,4 +94,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v4.3: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.4: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

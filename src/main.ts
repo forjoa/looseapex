@@ -19,9 +19,9 @@ import { POLE_SPACING } from './render/roadside.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
 import { newPaints, paintOf } from './paints.ts'
-import { chooseCar, homeUrl, places, prettyDay, readRoute, stageUrl, startNext, startsNow, type Place } from './route.ts'
+import { chooseCar, homeUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
-import { today } from './sim/daily.ts'
+import { prettyDay, today } from './sim/daily.ts'
 import { FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
 import { ROAD_STEP } from './sim/road.ts'
@@ -35,7 +35,7 @@ import { formatRun, Hud, type Device, type StageInfo } from './ui/hud.ts'
 const boot = document.querySelector<HTMLElement>('#boot')!
 
 async function start() {
-  const { stage, place, day, weather, car, challenge, home: atHome } = readRoute()
+  const { stage, place, day, weather, car, challenge, home: atHome, board: lookAtBoard } = readRoute()
   applyMood(stage.mood)
   // Imported late on purpose: materials read the palette the mood has just painted.
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
@@ -81,7 +81,6 @@ async function start() {
 
   const info = (): StageInfo => ({
     title: !race.terrain ? (day ? `rush hour, ${prettyDay(day)}: the same cars for everyone` : 'pass close, chain it, do not touch anyone') : day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
-    board: day ? `${stage.name}, ${prettyDay(day)}` : stage.name,
   })
   /** Without a name, the next one round. */
   const switchStage = (to?: Place) => {
@@ -122,30 +121,68 @@ async function start() {
     }
   }
 
-  const board = new Board(stage)
+  /** The board on screen: the one of this road, or of any other from the menu. */
+  const here = { place, day, weather, stage, board: new Board(stage) }
+  let at = here
   let standings: Standings | null = null
+  let since = false
   /** Best run on this device, if the server can still drive it. */
-  const postable = () => (race.best?.trace?.physics === game.physics ? race.best : null)
+  const postable = () => {
+    const best = at === here ? race.best : loadGhost(at.stage, home?.choice.car ?? car.id)
+    return best?.trace?.physics === game.physics ? best : null
+  }
+  const boardTitle = () => `${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}`
   const boardNote = () => {
     if (!standings) return ''
     const { total, open, rows } = standings
-    const own = rows.find((r) => r.player === board.me)
-    if (!total) return open ? 'Nobody yet. The first run takes it.' : 'Nobody drove here that day.'
-    return `${total} ${total === 1 ? 'driver' : 'drivers'}${own ? `, you are ${own.place}.` : '.'} Pick one to race their ghost.`
+    const own = rows.find((r) => r.player === at.board.me)
+    if (!total) return since ? 'Nobody has set a best here today. Yours would be the only one.' : open ? 'Nobody yet. The first run takes it.' : 'Nobody drove here that day.'
+    return `${total} ${total === 1 ? 'driver' : 'drivers'}${own ? `, you are ${own.place}.` : since ? '.' : `. You have no ${rows[0].score === null ? 'time' : 'points'} here yet.`} Pick one to race their ghost.`
   }
-  const drawBoard = (note = boardNote()) => hud.showBoard(note, standings, board.me, !board.name && !!postable() && standings?.open === true)
+  const drawBoard = (note = boardNote()) => hud.showBoard(note, standings, at.board.me, !at.board.name && !!postable() && standings?.open === true)
   const post = async (name: string) => {
     const run = postable()
+    const { board } = at
     if (!run?.trace) return
     if (hud.boardOpen) drawBoard('Driving your run again on the server…')
     try {
-      standings = await board.submit(name, await encodeTrace(run.trace))
-      const place = standings.rows.find((r) => r.player === board.me)?.place
-      if (place) hud.placed(`Board: ${place} of ${standings.total}`)
+      const now = await board.submit(name, await encodeTrace(run.trace))
+      const place = now.rows.find((r) => r.player === board.me)?.place
+      if (place && board === here.board) hud.placed(`Board: ${place} of ${now.total}`)
       hud.canLeave(true)
-      drawBoard()
+      if (board !== at.board) return
+      if (since) await loadBoard()
+      else {
+        standings = now
+        drawBoard()
+      }
     } catch (e) {
       drawBoard(explain(e))
+    }
+  }
+  const postBest = () => {
+    at = here
+    if (at.board.name) void post(at.board.name)
+  }
+  const loadBoard = async () => {
+    const { board } = at
+    const asked = since
+    standings = null
+    hud.openBoard(true, boardTitle(), at.day ? null : since, !!home)
+    drawBoard('Loading…')
+    try {
+      const got = await board.standings(asked)
+      // Someone may have looked elsewhere meanwhile.
+      if (board !== at.board || asked !== since) return
+      standings = got
+      drawBoard()
+      // A better run than the one up there, driven while offline or before there was a name.
+      const own = got.rows.find((r) => r.player === board.me)
+      const run = postable()
+      const better = run && (!own || (own.score === null ? run.ticks < own.ticks : (run.score ?? 0) > own.score))
+      if (board.name && got.open && better && !asked) await post(board.name)
+    } catch (e) {
+      if (board === at.board) drawBoard(explain(e))
     }
   }
   const toggleBoard = async () => {
@@ -153,25 +190,39 @@ async function start() {
     // Mid-run the clock waits behind the panel.
     if (open && race.phase !== 'waiting' && race.phase !== 'finished') setPaused(true, false)
     if (!open && paused) setPaused(false)
-    hud.openBoard(open, info().board)
-    if (!open) return
-    drawBoard('Loading…')
+    if (!open) return hud.openBoard(false)
+    if (!home) at = here
+    since = false
+    await loadBoard()
+  }
+  /** Any board, straight from its card. */
+  const lookAt = (c: Choice) => {
+    const sky = changeable.includes(c.place) ? c.weather : null
+    const day = c.place === 'daily' || c.place === 'rush' ? today() : null
+    const stage = stageAt(c.place, today(), c.weather)
+    at = { place: c.place, day, weather: sky, stage, board: new Board(stage) }
+    since = false
+    void loadBoard()
+  }
+  const shareBoard = async () => {
+    const url = stageUrl(at.place, at.day, '', at.weather, true)
     try {
-      standings = await board.standings()
-      drawBoard()
-      // A better run than the one up there, driven while offline or before there was a name.
-      const own = standings.rows.find((r) => r.player === board.me)
-      const run = postable()
-      const better = run && (!own || (own.score === null ? run.ticks < own.ticks : (run.score ?? 0) > own.score))
-      if (board.name && standings.open && better) await post(board.name)
+      if (device === 'touch' && navigator.share) {
+        await navigator.share({ title: 'looseapex', text: `The board of ${boardTitle()}`, url })
+        hud.sharedBoard('sent')
+      } else {
+        await navigator.clipboard.writeText(url)
+        hud.sharedBoard('copied')
+      }
     } catch (e) {
-      drawBoard(explain(e))
+      if ((e as Error).name !== 'AbortError') hud.sharedBoard(url)
     }
   }
   const raceAgainst = async (player: string) => {
     drawBoard('Fetching the run…')
     try {
-      const next = stageUrl(place, day, await board.trace(player), weather)
+      const next = stageUrl(at.place, at.day, await at.board.trace(player), at.weather)
+      if (home) chooseCar(home.choice.car)
       if (next === location.href) location.reload()
       else location.href = next
     } catch (e) {
@@ -180,7 +231,8 @@ async function start() {
   }
   const leaveBoard = async () => {
     try {
-      await board.leave()
+      await here.board.leave()
+      at.board = here.board = new Board(stage)
       standings = null
       hud.canLeave(false)
       hud.message('your runs are off the boards', '', 3)
@@ -207,6 +259,7 @@ async function start() {
     if (c.place === place && c.car === car.id && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry')) {
       home?.close()
       home = null
+      hud.openBoard(false)
       document.body.classList.remove('home-open')
       view.show = false
       view.inside = settings.inside[seat]
@@ -225,6 +278,12 @@ async function start() {
     camera: toggleCamera,
     share: () => void share(),
     toggleBoard: () => void toggleBoard(),
+    since(today) {
+      since = today
+      void loadBoard()
+    },
+    playBoard: () => home && play(home.choice),
+    shareBoard: () => void shareBoard(),
     post: (name) => void post(name),
     race: (player) => void raceAgainst(player),
     leaveBoard: () => void leaveBoard(),
@@ -268,8 +327,11 @@ async function start() {
     // Out of the wheel setup, back to the settings it came from.
     if (wheelPanel.isOpen) return code === 'Escape' ? wheelPanel.close() : undefined
     useDevice('keyboard')
-    if (home && !paused) {
-      if (code === 'Enter' || code === 'Space') {
+    if (home && hud.boardOpen) {
+      if (code === 'Escape' || code === 'KeyL') hud.openBoard(false)
+    } else if (home && !paused) {
+      if (code === 'KeyL') lookAt(home.choice)
+      else if (code === 'Enter' || code === 'Space') {
         // A button with the focus gets the key itself.
         if (!document.activeElement?.closest('.home, .paints')) play(home.choice)
       } else if (code === 'ArrowRight' || code === 'ArrowDown' || code === 'KeyT') home.turnPlace(1)
@@ -297,8 +359,12 @@ async function start() {
     // Trying out the buttons of a wheel in its setup.
     if (wheelPanel.isOpen) return
     useDevice(pad.map ? 'wheel' : 'gamepad')
-    if (home && !paused) {
-      if (action === 'switch' || action === 'place') home.turnPlace(1)
+    if (home && hud.boardOpen) {
+      if (action === 'settings' || action === 'respawn') hud.openBoard(false)
+      else if (action === 'restart') play(home.choice)
+    } else if (home && !paused) {
+      if (action === 'respawn') lookAt(home.choice)
+      else if (action === 'switch' || action === 'place') home.turnPlace(1)
       else if (action === 'car') home.turnCar(1)
       else if (action === 'settings') setPaused(true)
       else if (action === 'any' || action === 'restart') play(home.choice)
@@ -422,11 +488,11 @@ async function start() {
             hud.finish(e, day ? rushNotes(day) : news(), summary)
             if (e.best) for (const [i, f] of [523, 659, 784, 1046].entries()) audio.beep(f, 0.3, i * 0.11)
           })
-          if (e.best && board.name) void post(board.name)
+          if (e.best) postBest()
           break
         }
         hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...(day ? dayNotes(day, e.ticks) : news())])
-        if (e.best && board.name) void post(board.name)
+        if (e.best) postBest()
         for (const [i, f] of (e.best ? [523, 659, 784, 1046] : [523, 659, 523]).entries()) audio.beep(f, 0.3, i * 0.11)
         break
     }
@@ -434,7 +500,7 @@ async function start() {
   const arcade = race.terrain ? null : new Arcade(race, view, audio, hud, pad)
   if (arcade) arcade.music = settings.music
   hud.setPhase('waiting')
-  hud.canLeave(!!board.name)
+  hud.canLeave(!!here.board.name)
 
   /** What the run has earned. */
   const news = () => {
@@ -598,9 +664,10 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, { play, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
+    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, { play, board: lookAt, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
     view.show = true
-  } else if (startsNow()) restart()
+  } else if (lookAtBoard) void toggleBoard()
+  else if (startsNow()) restart()
   boot.remove()
 
   // A handle for the console and for the automated browser checks in tools/.

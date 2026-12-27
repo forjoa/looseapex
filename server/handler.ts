@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { today } from '../src/sim/daily.ts'
 import { cleanName } from '../src/sim/player-name.ts'
 import { isOpen, stageOf, verify } from './verify.ts'
 
@@ -42,7 +43,7 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
   try {
     const url = new URL(request.url)
     const route = `${request.method} ${url.pathname}`
-    if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player')))
+    if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player'), url.searchParams.has('today')))
     if (route === 'GET /api/run') return json(await run(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player') ?? ''))
     if (route === 'POST /api/run' || route === 'POST /api/forget') {
       limit(request.headers.get('x-real-ip') ?? 'local')
@@ -69,16 +70,17 @@ async function read(request: Request): Promise<Record<string, unknown>> {
   throw new Refusal(400, 'bad request')
 }
 
-async function board(sql: Sql, name: string, player: string | null) {
+/** Everyone's best, or only the bests set since midnight, UTC. */
+async function board(sql: Sql, name: string, player: string | null, fresh = false) {
   if (!stageOf(name)) throw new Refusal(404, 'no such board')
   const rows = await sql(
     `with ranked as (
-       select player, name, car, ticks, score,
+       select player, name, car, ticks, score, to_char(created_at at time zone 'utc', 'YYYY-MM-DD') as day,
          (row_number() over (order by value, created_at))::int as place,
          (count(*) over ())::int as total
-       from runs where board = $1)
+       from runs where board = $1 and created_at >= $4)
      select * from ranked where place <= $2 or player = $3 order by place`,
-    [name, TOP, player && PLAYER.test(player) ? player : ''],
+    [name, TOP, player && PLAYER.test(player) ? player : '', fresh ? `${today()}T00:00:00Z` : '2000-01-01T00:00:00Z'],
   )
   return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r) }
 }

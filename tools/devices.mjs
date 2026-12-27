@@ -253,11 +253,21 @@ async function home([width, height]) {
   await page.reload()
   await ready(page)
   const misplaced = () => page.evaluate(() => {
-    const all = [...document.querySelectorAll('.home button, .buttons [data-act=settings]')].filter((e) => e.offsetParent).map((e) => ({ n: e.textContent.trim().slice(0, 12), r: e.getBoundingClientRect() }))
+    const all = [...document.querySelectorAll('.home button:not([data-board]), .buttons [data-act=settings]')].filter((e) => e.offsetParent).map((e) => ({ n: e.textContent.trim().slice(0, 12), r: e.getBoundingClientRect() }))
     const out = all.filter(({ r }) => r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5).map((x) => `${x.n} outside`)
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.n} over ${b.n}`) }))
     return out
   })
+  // A board without a run: one tap, whatever the road, and it fits.
+  await page.route('**/api/board*', (r) => r.fulfill({ json: { total: 23, open: true, rows: Array.from({ length: 10 }, (_, i) => ({ player: String(i), name: 'Sixteen letters!', car: 'crossover', ticks: 6000 + i, score: null, place: i + 1, day: '2026-12-27' })) } }))
+  const small = await page.evaluate(() => [...document.querySelectorAll('[data-board]')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 40 || r.height < 40 || r.right > innerWidth || !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }).length)
+  check(`menu ${width}x${height}: every board button can be hit`, !small, String(small))
+  await page.click('[data-board=forest]')
+  await page.locator('.board li').nth(9).waitFor({ state: 'attached' })
+  await page.screenshot({ path: `${out}/board-${width}x${height}.png` })
+  const panel = await page.evaluate(() => { const r = document.querySelector('.panel.board').getBoundingClientRect(); return { fits: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, title: document.querySelector('.board h2').textContent } })
+  check(`menu ${width}x${height}: a board opens over the menu and fits`, panel.fits && panel.title === 'the forest', JSON.stringify(panel))
+  await page.click('.board [data-act=board]')
   await page.click('[data-place=hills]')
   await page.click('[data-lap=wood]')
   const crowded = await misplaced()

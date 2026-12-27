@@ -29,3 +29,11 @@ a button to view the leaderboard without having to play the mode first.
   refreshed after a submitted run.
 - optimisation budgets hold; this is ui over existing data, it must not
   grow the bundle meaningfully or touch gameplay code paths.
+
+## as built (v4.4)
+
+- one tap: a button on every card, L on a keyboard, Y on a gamepad. the circuits share a card, so theirs is pick, then tap
+- the panel is the one from the result, over the menu. all time and today, except where a board lasts a day anyway
+- "today" means bests set today: the server keeps one run per player and board, the best. a slower run of today is not there, and the button says "set today"
+- `day` on every row and `today=1` on `/api/board` are the only changes on the server. an answer is kept for 30 seconds, and thrown away when a run goes up
+- `&board` at the end of a link opens the board. from the menu nothing of the game itself runs

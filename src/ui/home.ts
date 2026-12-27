@@ -46,6 +46,8 @@ const about: Record<string, string> = {
 const title = (s: string) => s.replace(/^the /, '').replace(/^./, (l) => l.toUpperCase())
 const arrow = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 
+const bars = arrow('M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M3 20h18')
+
 /** The front page: what to drive, in what, and a big button. */
 export class Home {
   choice: Choice
@@ -58,7 +60,7 @@ export class Home {
   private days = longestStreak(loadDays())
   private onChange: () => void
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, actions: { play(c: Choice): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, actions: { play(c: Choice): void; board(c: Choice): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
     this.choice = choice
     this.settings = settings
     this.onCar = actions.car
@@ -67,7 +69,7 @@ export class Home {
     this.root.innerHTML = `
       <header><h1>looseapex</h1><p>Pick a road. Drive it better than last time.</p></header>
       <div class="cards" role="group" aria-label="What to drive">${cards.map(([id, name, line]) => `
-        <button data-place="${id}" style="background-image:url(./cards/${id}.jpg)"><b>${name}</b><span>${line}</span><em></em></button>`).join('')}
+        <div><button data-place="${id}" style="background-image:url(./cards/${id}.jpg)"><b>${name}</b><span>${line}</span><em></em></button><button data-board="${id}" title="Leaderboard" aria-label="Leaderboard: ${name}">${bars}</button></div>`).join('')}
       </div>
       <div class="garage">
         <div class="car" role="group" aria-label="Car">
@@ -101,8 +103,13 @@ export class Home {
       if (this.closePaints()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
-      const { place, turn, inside, sky, lap } = b.dataset
+      const { place, turn, inside, sky, lap, board } = b.dataset
       if (b.classList.contains('play')) actions.play(this.choice)
+      else if (board) {
+        // Of the circuits, the one already chosen.
+        if (!(isCircuit(board) && isCircuit(this.choice.place))) this.pick(board as Place)
+        actions.board(this.choice)
+      }
       // A second tap on the chosen card means go.
       else if (place && place === this.choice.place && e.detail > 1) actions.play(this.choice)
       else if (place) this.pick(place as Place)

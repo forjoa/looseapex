@@ -2,6 +2,13 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.4.0 — who is first?
+
+- **the board of any road, without driving it.** every card in the menu has a button for it, on a keyboard it is L. thank you, álvaro
+- all time, or only the bests set today. every run now says when it was driven, and your own is always in sight
+- from there: play, pick someone and race their ghost, or share the board itself with a link
+- an empty board says it is empty
+
 ## v4.3.0 — four more circuits
 
 - **the proving ground**: small, flat and honest. two hairpins, one long last corner, and a lap that is won on the gas pedal. good company for the hatch, the coupe and a new steering wheel

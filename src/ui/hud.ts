@@ -4,6 +4,7 @@ import type { RaceEvent, RacePhase } from '../sim/race.ts'
 import type { Run } from '../sim/run.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
 import type { Standings } from '../board.ts'
+import { prettyDay } from '../sim/daily.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
 export type Device = 'keyboard' | 'gamepad' | 'wheel' | 'touch'
@@ -97,8 +98,6 @@ const noteText = (n: Note) => (n.kind !== 'corner' ? n.kind : n.grade === 1 ? 'h
 export interface StageInfo {
   /** One line under the banner: which stage, which day. */
   title: string
-  /** Heading of the leaderboard. */
-  board: string
 }
 
 export interface HudActions {
@@ -110,6 +109,10 @@ export interface HudActions {
   camera(): void
   share(): void
   toggleBoard(): void
+  /** Bests set today, or of all time. */
+  since(today: boolean): void
+  playBoard(): void
+  shareBoard(): void
   post(name: string): void
   race(player: string): void
   leaveBoard(): void
@@ -183,6 +186,7 @@ export class Hud {
       </section>
       <section class="panel board" data-el="board" hidden>
         <h2 data-el="boardTitle"></h2>
+        <div class="picker" data-el="since" role="group" aria-label="Since when"><button data-act="ever">All time</button><button data-act="fresh">Set today</button></div>
         <p class="note" data-el="boardNote" role="status"></p>
         <ol data-el="rows"></ol>
         <form data-el="post" hidden>
@@ -190,7 +194,12 @@ export class Hud {
           <button class="main">Post my run</button>
           <p class="fine">The name and the run become public. Later bests post themselves.</p>
         </form>
-        <button class="second" data-act="board">Close</button>
+        <button class="main" data-act="playBoard" data-el="playBoard">Play</button>
+        <div class="row">
+          <button class="second" data-act="shareBoard" data-el="shareBoard">Share this board</button>
+          <button class="second" data-act="board">Close</button>
+        </div>
+        <label class="link" data-el="boardLink" hidden>Copy this link <input readonly /></label>
       </section>
       <section class="panel settings" data-el="settings" hidden>
         <h2>Settings</h2>
@@ -224,6 +233,10 @@ export class Hud {
       if (act.dataset.act === 'camera') actions.camera()
       if (act.dataset.act === 'share') actions.share()
       if (act.dataset.act === 'board') actions.toggleBoard()
+      if (act.dataset.act === 'ever') actions.since(false)
+      if (act.dataset.act === 'fresh') actions.since(true)
+      if (act.dataset.act === 'playBoard') actions.playBoard()
+      if (act.dataset.act === 'shareBoard') actions.shareBoard()
       if (act.dataset.act === 'race') actions.race(act.dataset.to!)
       if (act.dataset.act === 'leave') actions.leaveBoard()
       if (act.dataset.act === 'settings') actions.toggleSettings()
@@ -360,9 +373,25 @@ export class Hud {
     return !this.el.board.hidden
   }
 
-  openBoard(open: boolean, title = '') {
+  /** today: null where a board lasts a day anyway. play: offer to drive there, from the menu. */
+  openBoard(open: boolean, title = '', today: boolean | null = null, play = false) {
     this.el.board.hidden = !open
-    if (open) this.text('boardTitle', title)
+    if (!open) return
+    this.text('boardTitle', title)
+    this.text('shareBoard', 'Share this board')
+    this.el.boardLink.hidden = true
+    this.el.playBoard.hidden = !play
+    this.el.since.hidden = today === null
+    this.el.since.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === today)))
+  }
+
+  sharedBoard(how: 'copied' | 'sent' | string) {
+    if (how === 'copied') return this.text('shareBoard', 'Link copied')
+    if (how === 'sent') return
+    const field = this.el.boardLink.querySelector('input')!
+    field.value = how
+    this.el.boardLink.hidden = false
+    field.select()
   }
 
   /** canPost: there is a run worth posting and no name to post it under yet. */
@@ -377,7 +406,7 @@ export class Hud {
       Object.assign(b.dataset, { act: 'race', to: r.player })
       b.title = `Race ${r.name}`
       if (r.player === me) li.className = 'me'
-      for (const [name, text] of [['place', String(r.place)], ['who', r.name], ['with', r.car], ['run', r.score === null ? formatTime(r.ticks) : formatScore(r.score)]]) {
+      for (const [name, text] of [['place', String(r.place)], ['who', r.name], ['with', r.day ? `${r.car}, ${prettyDay(r.day)}` : r.car], ['run', r.score === null ? formatTime(r.ticks) : formatScore(r.score)]]) {
         const span = document.createElement('span')
         span.className = name
         span.textContent = text

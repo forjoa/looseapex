@@ -24,6 +24,10 @@ const pick = <T>(r: R, list: readonly T[]) => list[Math.floor(r() * list.length)
 export const today = (now = Date.now()) => new Date(now).toISOString().slice(0, 10)
 export const isDay = (s: string) => /^20\d\d-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && today(Date.parse(s)) === s
 
+/** For people: 27 Dec. */
+export const prettyDay = (day: string) =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
 export function hash(text: string) {
   let h = 2166136261
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)

@@ -13,6 +13,8 @@ export interface Row {
   ticks: number
   score: number | null
   place: number
+  /** When it was driven, UTC. */
+  day?: string
 }
 export interface Standings {
   total: number
@@ -26,6 +28,10 @@ interface Player {
   key: string
   name: string
 }
+
+/** Looking from one board to the next and back should not ask twice. */
+const seen = new Map<string, { at: number; standings: Standings }>()
+const FRESH = 30_000
 
 /** Leaderboard of one stage. Nothing is sent until the player has chosen a name. */
 export class Board {
@@ -43,9 +49,15 @@ export class Board {
     return this.player?.name ?? ''
   }
 
-  async standings(): Promise<Standings> {
+  /** today: only bests set today. */
+  async standings(today = false): Promise<Standings> {
     await this.identify()
-    return ask(`/api/board?${new URLSearchParams({ board: this.id, ...(this.me && { player: this.me }) })}`)
+    const path = `/api/board?${new URLSearchParams({ board: this.id, ...(this.me && { player: this.me }), ...(today && { today: '1' }) })}`
+    const known = seen.get(path)
+    if (known && Date.now() - known.at < FRESH) return known.standings
+    const standings = await ask<Standings>(path)
+    seen.set(path, { at: Date.now(), standings })
+    return standings
   }
 
   async trace(player: string): Promise<string> {
@@ -58,6 +70,7 @@ export class Board {
     if (!name) throw new Error('name')
     const key = this.player?.key ?? crypto.randomUUID()
     const s = await ask<Standings>('/api/run', { board: this.id, key, name, trace })
+    seen.clear()
     this.player = { key, name }
     try {
       localStorage.setItem(KEY, JSON.stringify(this.player))
@@ -72,6 +85,7 @@ export class Board {
   async leave() {
     if (!this.player) return
     await ask('/api/forget', { key: this.player.key })
+    seen.clear()
     this.player = null
     this.me = ''
     localStorage.removeItem(KEY)

@@ -22,6 +22,8 @@ export interface Route {
   challenge: string | null
   /** A bare link: show the menu first. */
   home: boolean
+  /** A link to a board: open it at once. */
+  board: boolean
 }
 
 const LAST = 'looseapex:last'
@@ -55,16 +57,17 @@ export function readRoute(url = new URL(location.href)): Route {
   write(LAST, place)
   write(WEATHER, weather)
   const stage = stageAt(place, day ?? today(), weather)
-  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge, home }
+  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge, home, board: url.searchParams.has('board') }
 }
 
 /** What a place is on a given day. */
 export const stageAt = (place: Place, day: string, weather: Weather): StageConfig =>
   place === 'daily' ? dailyStage(day) : place === 'rush' ? rushStage(day) : stageIn(place, changeable.includes(place) ? weather : 'dry')
 
-export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null) {
+export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null, board = false) {
   const url = new URL(location.href)
   url.search = place === 'daily' ? `?day=${day ?? today()}` : place === 'rush' ? `?rush=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
+  if (board) url.search += '&board'
   url.hash = challenge && `r=${challenge}`
   return url.href
 }
@@ -119,6 +122,3 @@ const write = (k: string, v: string) => {
     // Private mode: a bare link simply opens the pass, in the crossover.
   }
 }
-
-export const prettyDay = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })

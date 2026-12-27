@@ -58,6 +58,17 @@ test('board: runs are driven again, ranked, and only the best is kept', async ()
   assert.ok(!JSON.stringify(three).includes(key(2)))
 })
 
+test('board: today shows only bests set today', async () => {
+  const all = await call(`/api/board?board=${pass}`)
+  const day = await call(`/api/board?board=${pass}&today=1`)
+  assert.equal(day.total, all.total)
+  assert.equal(day.rows[0].day, today())
+  await sql("update runs set created_at = now() - interval '2 days' where board = $1 and name = $2", [pass, 'Bob'])
+  const later = await call(`/api/board?board=${pass}&today=1`)
+  assert.deepEqual([later.total, later.rows[0].name, later.rows[0].place], [all.total - 1, 'Ana B', 1])
+  assert.equal((await call(`/api/board?board=${pass}`)).total, all.total)
+})
+
 test('board: invented times, wrong stages and old versions are refused', async () => {
   const send = async (t: typeof fast, board = pass) => (await call('/api/run', { board, key: key(9), name: 'x', trace: await encodeTrace(t) })).error
   assert.equal(await send({ ...fast, ticks: fast.ticks - 100 }), 'invalid')
