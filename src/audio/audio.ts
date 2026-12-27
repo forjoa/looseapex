@@ -81,7 +81,7 @@ export class Audio {
       dirt: this.noiseLayer('bandpass', 420, 0.6),
       snow: this.noiseLayer('bandpass', 620, 0.8, crunch),
       powder: this.noiseLayer('bandpass', 1900, 0.6),
-      wind: this.noiseLayer('bandpass', 500, 0.35),
+      wind: this.noiseLayer('lowpass', 200, 0),
       rain: this.noiseLayer('highpass', 2600, 0.3),
     }
   }
@@ -175,17 +175,18 @@ export class Audio {
     }
     to(t.rain.gain.gain, this.raining ? 0.045 + pace * 0.05 : 0, 0.3)
     const air = clamp(speed / 36, 0, 1.2)
-    to(t.wind.gain.gain, air * air * 0.5)
-    to(t.wind.filter.frequency, 320 + air * 950 + Math.sin(now * 1.7) * 60 * air)
+    // Low, and always under the engine: with its top left in, wind is only white noise.
+    to(t.wind.gain.gain, air * air * 0.24)
+    to(t.wind.filter.frequency, 180 + air * 260 + Math.sin(now * 1.7) * 40 * air)
   }
 
   /** Boost: the roar of it. Call once per frame on the highway. */
   boost(on: boolean) {
     if (!this.ctx) return
-    this.rush ??= this.noiseLayer('bandpass', 420, 0.8)
+    this.rush ??= this.noiseLayer('lowpass', 260, 3)
     const t = this.ctx.currentTime
-    this.rush.gain.gain.setTargetAtTime(on ? 0.5 : 0, t, on ? 0.05 : 0.12)
-    this.rush.filter.frequency.setTargetAtTime(on ? 1500 : 380, t, 0.25)
+    this.rush.gain.gain.setTargetAtTime(on ? 0.36 : 0, t, on ? 0.05 : 0.12)
+    this.rush.filter.frequency.setTargetAtTime(on ? 620 : 260, t, 0.25)
   }
 
   /** Passing someone: a chime that climbs with the chain. */

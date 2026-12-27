@@ -11,6 +11,9 @@ await page.evaluate(() => {
   const b = new Float32Array(2048)
   window.rms = async () => { let s = 0; for (let i = 0; i < 12; i++) { a.getFloatTimeDomainData(b); s += Math.sqrt(b.reduce((x, y) => x + y * y, 0) / 2048) / 12; await new Promise((r) => setTimeout(r, 25)) } return +s.toFixed(4) }
 })
+// The engine is a download: listen once it is running, not while it arrives.
+await page.evaluate(() => looseapex.audio.ready)
+await page.waitForTimeout(700)
 const idle = await page.evaluate(() => rms())
 await page.waitForFunction(() => looseapex.race.phase === 'racing')
 await page.keyboard.down('ArrowUp')

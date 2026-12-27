@@ -240,7 +240,8 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/cards.mjs [url]`: takes the pictures on the front page again. build afterwards
 - `node tools/slow.mjs url rate [phone|laptop] [n|software]`: frame rate on a simulated weak machine: slower cpu, every frame drawn n times, or no gpu
 - `node tools/perf.mjs [url] [size] [stages] [tiers] [parts]`: what a frame costs, and which part of the picture costs it. `VIEW=inside` measures first person
-- `node tools/sound.mjs [url]`: the master bus is audible and follows the car
+- `node tools/mix.mjs [url] [out.raw]`: how loud wind, tyres and boost are next to the engine, by band. fails when they come within 8 dB of it on asphalt, 5 with the boost on
+- `node tools/sound.mjs [url with ?stage=pass]`: the master bus is audible and follows the car
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding
 - `node tools/map.ts out.svg`: the route from above, and how close its legs get
 

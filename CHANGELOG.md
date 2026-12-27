@@ -2,6 +2,11 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.9.1 — less hiss, more engine
+
+- the wind was white noise, and flat out it was louder than the engine. now it is a low rush that stays under it, on every road and in every vehicle, and so is the boost on the highway
+- clips sound like that too. same roads, same times, same boards
+
 ## v4.9.0 — you had to be there
 
 - **export clip.** a button on every result, and in the settings in the middle of a run: a vertical video of what you just drove, 1080x1920, with the engine in it, your time or points and where to play. it works on the highway, the roads, the daily, the bowl, the circuits, on a cruise and on the bike
