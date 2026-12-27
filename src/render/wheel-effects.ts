@@ -19,14 +19,14 @@ interface Look {
 const looks: Record<SurfaceId, Look> = {
   asphalt: { dust: '#d8d2d0', roll: 0, slide: 34, size: 1.7, life: 0.9, chunks: 0 },
   dirt: { dust: '#c4966a', roll: 17, slide: 34, size: 2.9, life: 1.5, chunk: '#7a5232', chunks: 14 },
-  snow: { dust: '#f6f7fb', roll: 15, slide: 40, size: 2.1, life: 1.0, chunk: '#ffffff', chunks: 24 },
+  snow: { dust: '#f6f7fb', roll: 19, slide: 48, size: 2.1, life: 1.0, chunk: '#ffffff', chunks: 24 },
   gravel: { dust: '#b3a08a', roll: 12, slide: 28, size: 2.2, life: 1.1, chunk: '#6d6058', chunks: 26 },
   grass: { dust: '#b5a372', roll: 7, slide: 16, size: 1.8, life: 0.9, chunk: '#5c5a2c', chunks: 22 },
-  deepSnow: { dust: '#ffffff', roll: 26, slide: 44, size: 2.6, life: 1.2, chunk: P.snow, chunks: 34 },
+  deepSnow: { dust: '#ffffff', roll: 32, slide: 52, size: 2.6, life: 1.2, chunk: P.snow, chunks: 34 },
   sand: { dust: '#e8c899', roll: 26, slide: 44, size: 3.1, life: 1.6, chunk: '#d3a86e', chunks: 30 },
   rock: { dust: '#cf9c7c', roll: 4, slide: 22, size: 1.9, life: 1.0, chunk: '#8d4b34', chunks: 6 },
   mud: { dust: '#7d6a55', roll: 5, slide: 12, size: 1.7, life: 0.7, chunk: '#3d2d20', chunks: 60 },
-  wet: { dust: '#c5d0d8', roll: 30, slide: 26, size: 2.3, life: 0.65, chunk: '#dbe6ec', chunks: 34 },
+  wet: { dust: '#c5d0d8', roll: 36, slide: 32, size: 2.3, life: 0.65, chunk: '#dbe6ec', chunks: 34 },
   wetDirt: { dust: '#8d7a68', roll: 9, slide: 14, size: 1.8, life: 0.7, chunk: '#4d3828', chunks: 42 },
 }
 

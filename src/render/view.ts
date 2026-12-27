@@ -74,9 +74,10 @@ export class View {
     this.dim = light.sunPower < 2 || light.sunDir[1] < 0.28
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFShadowMap
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
-    this.renderer.toneMappingExposure = 1.05
+    // Colour grade per mood: warm sunset, cold snow, night teal, one aces curve under all.
+    this.renderer.toneMappingExposure = stage.night ? 1.02 : stage.mood === 'snowfall' ? 1.14 : stage.mood === 'coast' || stage.mood === 'golden' || stage.mood === 'dusk' ? 1.1 : stage.mood === 'rain' || stage.mood === 'overcast' ? 1.0 : 1.06
 
     const { scene } = this
     scene.fog = new THREE.Fog(P.fog, 60, this.drawDistance)
@@ -89,6 +90,8 @@ export class View {
     s.near = 1
     s.far = 160
     this.sun.shadow.normalBias = 0.05
+    this.sun.shadow.bias = -0.0002
+    this.sun.shadow.radius = 4
 
     this.car = new CarView(cfg, paint)
     this.chase.calm = this.calm
@@ -99,6 +102,7 @@ export class View {
     this.blob.renderOrder = 2
     // Near things first: what they cover is then skipped, not painted over.
     this.car.model.root.traverse((m) => { if (m instanceof THREE.Mesh && !(m.material as THREE.Material).transparent) m.renderOrder = -4 })
+    this.car.model.root.add(this.cones)
     scene.add(this.car.model.root, this.blob, this.marks.mesh, this.lines.mesh, this.particles.points)
     if (race.terrain) {
       const country = (this.country = new Country(race, cfg, stage.title ?? stage.name, this.sunDir, this.calm, stage.night))
@@ -123,6 +127,21 @@ export class View {
     this.car.model.root.add(beam, beam.target)
   }
   private beam: THREE.SpotLight | null = null
+  /** Two additive cones from the lamps: cheap volumetrics for dusk, night and snow. */
+  private cones = (() => {
+    const group = new THREE.Group()
+    const geo = new THREE.CylinderGeometry(0.12, 1.45, 13, 12, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 6.5)
+    const mat = new THREE.MeshBasicMaterial({ color: '#ffe3b0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })
+    for (const x of [-0.62, 0.62]) {
+      const cone = new THREE.Mesh(geo, mat)
+      cone.position.set(x, 0.55, 1.6)
+      cone.rotation.x = 0.045
+      cone.renderOrder = 7
+      group.add(cone)
+    }
+    group.visible = false
+    return group
+  })()
   /** The switch, where there is a night to use it in. */
   lamps = true
 
@@ -191,7 +210,7 @@ export class View {
       this.renderer.shadowMap.enabled = on
       this.sun.castShadow = on
     }
-    this.blob.visible = !on
+    this.blob.visible = true // contact occlusion under the car, shadow map or not
     if (on && this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size)
       this.sun.shadow.map?.dispose()
@@ -239,8 +258,13 @@ export class View {
     if (this.blob.visible) {
       this.blob.position.set(position.x, ground + 0.06, position.z)
       this.blob.quaternion.copy(quaternion)
-      ;(this.blob.material as THREE.MeshBasicMaterial).opacity = 0.6 * THREE.MathUtils.clamp(1.6 - (position.y - ground), 0.15, 1)
+      const shadowed = this.renderer.shadowMap.enabled
+      ;(this.blob.material as THREE.MeshBasicMaterial).opacity = (shadowed ? 0.28 : 0.6) * THREE.MathUtils.clamp(1.6 - (position.y - ground), 0.15, 1)
     }
+    // Volumetric headlight cones: additive, only when the lamps earn them.
+    const dark = this.highway ? this.highway.dark : this.dim && this.lamps ? 0.8 : 0
+    this.cones.visible = dark > 0.25
+    if (this.cones.visible) (this.cones.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.opacity = 0.055 * dark
 
     const pixels = this.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360))
     if (this.highway) {

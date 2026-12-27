@@ -63,7 +63,10 @@ export class Sea {
             c = mix(c, vec3(1.0, 0.98, 0.93), smoothstep(0.84, 0.88, chop * 0.6 + swell * 0.45) * near * 0.7);
             // The sun's road across the water.
             vec3 n = normalize(vec3((swell - 0.5) * 0.35 + (chop - 0.5) * 0.3, 1.0, (chop - 0.5) * 0.4));
-            c += glow * pow(max(dot(reflect(look, n), sun), 0.0), 60.0) * 0.9;
+            float fres = pow(1.0 - abs(look.y), 3.0);
+            c = mix(c, haze, fres * 0.45);
+            c += glow * pow(max(dot(reflect(look, n), sun), 0.0), 60.0) * 1.25;
+            c += glow * pow(max(dot(reflect(look, n), sun), 0.0), 8.0) * 0.12;
             c = mix(c, haze, pow(1.0 - abs(look.y), 8.0) * 0.2 + smoothstep(300.0, 1450.0, d) * 0.7);
             gl_FragColor = vec4(c, mix(0.84, 1.0, smoothstep(20.0, 120.0, d)));
             #include <tonemapping_fragment>

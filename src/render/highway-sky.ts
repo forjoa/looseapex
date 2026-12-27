@@ -47,12 +47,28 @@ export class HighwaySky {
         fragmentShader: `
           uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 glow; uniform vec3 sun; uniform float night; varying vec3 dir;
           float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+
+          float vnoise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1, 0), 1.0)), f.x),
+                       mix(hash(vec3(i + vec2(0, 1), 1.0)), hash(vec3(i + vec2(1, 1), 1.0)), f.x), f.y);
+          }
+          // Cloud bands: stretched noise, lit on the sun side, gone at the horizon and overhead.
+          vec3 clouds(vec3 d, vec3 sunDir, vec3 lit, vec3 shade, float amount) {
+            vec2 p = d.xz / (abs(d.y) + 0.18);
+            float n = vnoise(p * 1.4) * 0.65 + vnoise(p * 3.7 + 9.0) * 0.35;
+            float band = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y));
+            vec3 c = mix(shade, lit, pow(max(dot(d, sunDir), 0.0), 3.0) * 0.85 + 0.15);
+            return c * band * amount;
+          }
           void main() {
             vec3 d = normalize(dir);
             float h = max(d.y, 0.0);
             float s = max(dot(d, sun), 0.0);
             vec3 c = mix(low, mid, smoothstep(0.0, 0.2, h));
             c = mix(c, top, smoothstep(0.12, 0.6, h));
+            c = mix(c, clouds(d, sun, low, mid, 1.0), smoothstep(0.52, 0.78, vnoise(d.xz / (abs(d.y) + 0.18) * 1.4) * 0.65 + vnoise(d.xz / (abs(d.y) + 0.18) * 3.7 + 9.0) * 0.35) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y)) * (1.0 - night * 0.85) * 0.55);
             float disc = smoothstep(mix(0.9975, 0.9988, night), mix(0.998, 0.9991, night), s);
             // The sun is cut into bands towards its foot, as it should be on a night like this.
             float bands = mix(smoothstep(0.25, 0.3, fract((d.y - sun.y) * 95.0)), 1.0, step(sun.y, d.y));

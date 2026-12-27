@@ -44,3 +44,21 @@ requirements; every effect needs a cheap tier fallback.
 - fps on weak laptop and bundle within existing budgets; each
   effect degrades by quality tier, minimal tier unchanged.
 - export clip inherits the grade; reels are the proof.
+
+## as built (v4.11.0)
+
+- ground shader: three noise octaves, micro grain, grazing sheen on
+  dark wet ground, snow sparkle glints; strength by quality tier
+  (minimal 0.35, low 0.6, else 1), close range only.
+- sky: cloud bands in both domes, sun-lit, horizon haze kept.
+- soft shadows (pcf soft, radius 4, tuned bias), contact occlusion
+  blob always under the car, subtler when the shadow map is on.
+- headlight volumetric cones, additive, dusk/night/highway-dark.
+- colour grade: exposure per mood over the aces curve.
+- sea: fresnel sky reflection plus stronger sun glitter (cheap
+  planar feel, no extra pass).
+- pressed tyre tracks deepened on snow and dirt; snow/wet wheel
+  spray raised. speed lines and fov kick already existed.
+- left out: true planar reflection pass and full-screen motion
+  blur, both against the performance budget; tree-level ao discs
+  (baked terrain occlusion plus contact blob cover it).
