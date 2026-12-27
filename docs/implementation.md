@@ -264,7 +264,29 @@ flowchart LR
 - `src/feel.ts` holds dust, knocks, chimes and slow motion for the game and the clip alike. what is added to one is in the other
 - a cruise keeps its inputs now, about ten a second and in memory only, and rounds them as every other mode always has. after an hour of cruising, the export first drives that hour again without a picture
 - the sound is laid out before it is played: an offline context whose `currentTime` says what it is told. pausing the context on the way would be simpler, and firefox cannot
-- `node tools/clip.mjs [url] [outDir] [cases]` exports every mode in a real browser and counts the pictures with ffprobe
+### cameras (v4.10)
+
+```mermaid
+flowchart LR
+    S[scout: every tick of the run<br/>where the car was, what happened] --> T[track.ts]
+    T --> C[cuts: where one shot ends<br/>moments in one piece]
+    C --> D[direct: which camera, from where<br/>tries places, counts what it sees]
+    W[set.ts: hills, trees, rocks,<br/>walls, traffic] --> D
+    D --> P[pose: tick in, camera out]
+    P --> V[picture]
+    P --> H[hearing: loud, dull, left or right, higher or lower]
+```
+
+- all of it is in `src/clip` (`track.ts`, `set.ts`, `shots.ts`), about 5 kB of the lazy chunk, and runs in node: `tests/clip.test.ts`
+- the scout has driven the whole run before the first picture, so a camera knows where the car is going to be. `pose` remembers nothing between pictures: the same at 30 and at 60 fps, and in slow motion
+- places are tried out, about fifty for a tripod and four for anything that travels: what is seen along the line to the car, against the land, the crowns of the trees, rocks, houses and banners. a travelling camera that is blocked twice is not used
+- a tripod waits where the car will come from, goes with it and lets it go. its lens keeps the car about the same size
+- the pitch is the real one, 343 m/s against how fast the distance changes. it is applied to the engine recordings; the noise of tyres only gets louder and duller
+- on the highway nothing flies: lamps, signs and tunnels. tripods stand at the barriers, 340 m of road are kept behind the car and the haze is nearer, because the road is only ever built around the car
+- slow motion is 1.6 seconds of the run at half speed. the physics stay at 60 steps a second and the pictures fall between them, as they do on a fast screen
+- `path` in the result is a number made from where the car was at every step: `tools/clip.mjs` checks that it is the same for every camera
+
+`node tools/clip.mjs [url] [outDir] [cases]` exports every mode in a real browser and counts the pictures with ffprobe
 
 ## data and credits
 

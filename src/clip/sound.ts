@@ -12,6 +12,7 @@ export class Soundtrack {
   readonly audio: Audio
   private ctx: OfflineAudioContext
   private now = 0
+  private ear: { open: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode } | null = null
 
   constructor(car: string, seconds: number) {
     this.ctx = new OfflineAudioContext(2, Math.ceil(RATE * seconds), RATE)
@@ -25,6 +26,23 @@ export class Soundtrack {
 
   at(seconds: number) {
     this.now = seconds
+  }
+
+  /** From now on it is heard from beside the road, or from up in the air. `cut`: at once, with the picture. */
+  hear(h: { gain: number; open: number; pan: number; pitch: number; air: number }, cut: boolean) {
+    const { ctx, audio, now } = this
+    if (!this.ear) {
+      const ear = (this.ear = { open: new BiquadFilterNode(ctx, { frequency: h.open, Q: 0.3 }), gain: new GainNode(ctx, { gain: h.gain }), pan: new StereoPannerNode(ctx, { pan: h.pan }) })
+      ear.open.connect(ear.gain).connect(ear.pan)
+      audio.via(ear.open, ear.pan)
+    }
+    // Quick enough for a cut, slow enough not to click.
+    const tau = cut ? 0.006 : 0.03
+    this.ear.open.frequency.setTargetAtTime(h.open, now, tau)
+    this.ear.gain.gain.setTargetAtTime(h.gain, now, tau)
+    this.ear.pan.pan.setTargetAtTime(h.pan, now, tau)
+    audio.engine!.pitch = h.pitch
+    audio.air = h.air
   }
 
   /** The first `seconds` of it, as loud as it goes without breaking, and faded out over the last `fade`. */

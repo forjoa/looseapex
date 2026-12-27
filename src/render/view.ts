@@ -53,6 +53,10 @@ export class View {
   private stand = false
   /** Another car on show in place of the loaded one, and how much higher it stands. */
   private guest: { root: THREE.Group; up: number } | null = null
+  /** Somebody else's camera, for a clip. null: the one that follows the car. */
+  other: THREE.PerspectiveCamera | null = null
+  /** Streaks of air belong to a camera that travels. */
+  streaks = true
   /** Fog end, metres. The main lever on how much world gets drawn. */
   drawDistance = 480
 
@@ -209,7 +213,7 @@ export class View {
 
   render(dt: number, alpha: number, roughness: number) {
     const { race, chase, sun } = this
-    const cam = chase.camera
+    const cam = this.other ?? chase.camera
     this.car.lit = this.highway ? this.highway.dark > 0.3 : this.dim && this.lamps
     if (this.beam) this.beam.intensity = this.lamps ? 95 : 0
     this.car.update(alpha, race.vehicle.braking)
@@ -257,7 +261,7 @@ export class View {
     sun.target.position.set(x, y, z)
     sun.position.set(x, y, z).addScaledVector(this.sunDir, 70)
 
-    if (!this.calm && !this.stand) this.lines.update(cam, race.vehicle.velocity)
+    if (!this.calm && !this.stand && this.streaks) this.lines.update(cam, race.vehicle.velocity)
     else this.lines.mesh.visible = false
 
     this.particles.update(dt, this.renderer.domElement.height, Math.tan((cam.fov * Math.PI) / 360))

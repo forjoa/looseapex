@@ -60,6 +60,8 @@ export class Engine {
   private nextPop = 0
   /** From the driver's seat: less of the exhaust's edge. */
   inside = false
+  /** Higher or lower than it is: a car going by, or time going slowly. */
+  pitch = 1
   /** No pops, and less of the top. */
   mellow = false
 
@@ -151,7 +153,7 @@ export class Engine {
         // Most of the way it is one recording, and the change is short: two at once blur.
         const mix = clamp((t - 0.2) / 0.6, 0, 1)
         for (const [k, track] of set.entries()) {
-          to(track.source.playbackRate, rpm / track.rpm, 0.025)
+          to(track.source.playbackRate, (rpm / track.rpm) * this.pitch, 0.025)
           to(track.gain.gain, k === i ? Math.cos((mix * Math.PI) / 2) ** 1.4 : k === i + 1 ? Math.sin((mix * Math.PI) / 2) ** 1.4 : 0, 0.02)
         }
       }
@@ -168,7 +170,7 @@ export class Engine {
       this.spool += (want - this.spool) * (1 - Math.exp(-(want > this.spool ? 2.6 : 5) * dt))
       const { osc, gain, air, hiss } = this.whistle
       // It stays under the band that hurts.
-      const f = 900 + this.spool * 2100
+      const f = (900 + this.spool * 2100) * this.pitch
       to(osc.frequency, f)
       to(air.frequency, f * 0.8)
       to(gain.gain, running ? v.turbo.level * 0.05 * this.spool ** 2 : 0)

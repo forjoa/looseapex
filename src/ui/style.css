@@ -263,9 +263,16 @@ body[data-device='touch'] .radio { bottom: auto; top: calc(max(10px, env(safe-ar
 .clip .bar i { display: block; height: 100%; background: var(--paint); transform: scaleX(0); transform-origin: 0 50%; }
 .clip[data-state='done'] .bar { display: none; }
 .clip .pickers { margin-top: 12px; }
+.panel .cameras { display: grid; grid-template-columns: repeat(3, 1fr); }
+.panel .cameras button, .clip .slow { min-height: 40px; font-size: 14px; }
+.clip .slow { width: 100%; border: 0; border-radius: 14px; background: rgb(0 0 0 / 0.28); color: var(--paper); font-weight: 700; cursor: pointer; }
+.clip .slow::before { content: '○'; margin-right: 8px; }
+.clip .slow[aria-pressed='true']::before { content: '●'; color: var(--paint); }
 .clip .main { margin-top: 12px; }
 @media (max-height: 460px) {
   .panel.clip { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; width: min(94vw, 600px); padding-block: 10px; }
   .clip .screen { height: calc(100dvh - 40px); margin: 0; }
-  .panel.clip .pickers { grid-template-columns: 1fr; margin-top: 8px; }
+  .panel.clip .pickers { grid-template-columns: 1fr; gap: 5px; margin-top: 6px; }
+  .panel .cameras button, .clip .slow, .clip .picker button { min-height: 34px; }
+  .clip .note { font-size: 13px; min-height: 0; } .clip h2 { font-size: 20px; } .clip .desk > button { margin-top: 6px; min-height: 40px; }
 }

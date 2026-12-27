@@ -54,14 +54,23 @@ function fit(pen: Pen, text: string, font: (px: number) => string, px: number, w
   if (w > width) pen.font = font(Math.floor((px * width) / w))
 }
 
-/** What the driver needs and a viewer understands: where, how fast, and how it is going. */
-export function drawHud(pen: Pen, run: Run, labels: Labels) {
+/** What the driver needs and a viewer understands: where, how fast, and how it is going. `bare`: only whose picture it is, for a camera that is not the driver's. */
+export function drawHud(pen: Pen, run: Run, labels: Labels, bare = false) {
   pen.save()
   pen.shadowColor = 'rgb(35 31 43 / 0.6)'
   pen.shadowBlur = 18
   pen.shadowOffsetY = 2
   pen.fillStyle = PAPER
   pen.textBaseline = 'alphabetic'
+  if (!bare) numbers(pen, run, labels)
+  pen.font = big(40)
+  pen.globalAlpha = 0.85
+  pen.textAlign = 'left'
+  pen.fillText('looseapex', LEFT, HEIGHT - 360)
+  pen.restore()
+}
+
+function numbers(pen: Pen, run: Run, labels: Labels) {
   pen.textAlign = 'left'
   fit(pen, labels.mode, small, 38, 560)
   pen.fillText(labels.mode, LEFT, TOP)
@@ -82,11 +91,6 @@ export function drawHud(pen: Pen, run: Run, labels: Labels) {
   pen.font = small(38)
   pen.textAlign = 'right'
   pen.fillText('km/h', RIGHT, TOP)
-  pen.font = big(40)
-  pen.globalAlpha = 0.85
-  pen.textAlign = 'left'
-  pen.fillText('looseapex', LEFT, HEIGHT - 360)
-  pen.restore()
 }
 
 /** `t`: 0 as it comes up .. 1. The run is over by then: it covers nothing anyone wanted to see. */

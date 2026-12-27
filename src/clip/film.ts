@@ -1,4 +1,5 @@
 import RAPIER from '@dimforge/rapier3d-compat'
+import { PerspectiveCamera } from 'three'
 import type { CarConfig } from '../config/car.ts'
 import type { StageConfig } from '../config/stage.ts'
 import { surfaces } from '../config/surfaces.ts'
@@ -12,9 +13,11 @@ import { cost, recipe, VideoFile } from './file.ts'
 import { drawCard, drawHud, HEIGHT, WIDTH, type Labels } from './overlay.ts'
 import { CARD, partOf, scout, TAIL, type Part, type Pick, type Scout } from './plan.ts'
 import { graphicsProblem } from './refuse.ts'
+import { filmSet } from './set.ts'
+import { direct, hearing, pose, slowly, SLOWER, type Camera, type Kind } from './shots.ts'
 import { Soundtrack } from './sound.ts'
 
-export interface Shot {
+export interface Order {
   stage: StageConfig
   car: CarConfig
   paint: string | null
@@ -23,8 +26,9 @@ export interface Shot {
   like: Run
   labels: Labels
   pick: Pick
-  /** From the driver's seat. */
-  inside: boolean
+  camera: Camera
+  /** Half speed for the best moment. */
+  slow: boolean
   raining: boolean
   lamps: boolean
 }
@@ -40,6 +44,12 @@ export interface Clip {
   fps: number
   frames: number
   seconds: number
+  /** What was shot, in order. */
+  shots: { kind: Kind; from: number; to: number }[]
+  /** There is a moment worth slowing down for. */
+  moment: boolean
+  /** The same number for the same car on the same path, whoever films it. */
+  path: string
 }
 
 /** Sixty pictures a second if that takes no longer than this many times the clip itself, else thirty. */
@@ -62,8 +72,8 @@ const known = new WeakMap<Trace, Scout>()
  * Drives the run again in a world, a view and a sound of its own, and films it picture by picture.
  * Nothing here waits for the clock on the wall: a slow machine takes longer and gets the same video.
  */
-export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortSignal, report: (p: Progress) => void): Promise<Clip> {
-  const { stage, car, trace, like, labels } = shot
+export async function film(canvas: HTMLCanvasElement, order: Order, signal: AbortSignal, report: (p: Progress) => void): Promise<Clip> {
+  const { stage, car, trace, like, labels } = order
   const kind = stage.endless ? 'highway' : stage.cruise ? 'cruise' : 'stage'
   const beat = async () => {
     await breathe()
@@ -74,13 +84,16 @@ export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortS
   signal.throwIfAborted()
   let run = known.get(trace)
   if (!run) known.set(trace, (run = await scout(RAPIER, stage, car, trace, like, beat)))
-  const part = partOf(run, kind, shot.pick)
+  const part = partOf(run, kind, order.pick, order.slow ? SLOWER : 0)
+  const { track } = run
+  const slow = slowly(track.moments, part.from, part.to)
+  const pace = order.slow && slow ? slow.pace : () => 1
 
   // The crash and the narrow gaps are slower than life: leave room for them.
-  const room = ((part.to - part.from) / 60) * 1.35 + 8
+  const room = ((part.to - part.from) / 60) * 1.35 + 8 + SLOWER
   const sound = new Soundtrack(car.id, room)
   const { audio } = sound
-  audio.raining = stage.weather === 'rain' || shot.raining
+  audio.raining = stage.weather === 'rain' || order.raining
   audio.mellow = !!stage.cruise
   await audio.ready
   signal.throwIfAborted()
@@ -92,6 +105,10 @@ export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortS
   let view: View | null = null
   try {
     rerun.start()
+    const size = car.body.halfExtents[2]
+    const set = filmSet(race, track)
+    const shots = direct(order.camera, track, set, part.from, part.to, size, order.slow ? slow : null)
+    const outside = order.camera !== 'chase' && order.camera !== 'inside'
     let until = performance.now() + 12
     while (rerun.tick < part.from && rerun.step()) {
       if (performance.now() < until) continue
@@ -99,16 +116,15 @@ export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortS
       until = performance.now() + 12
     }
 
-    view = new View(picture, race, car, stage, true, shot.paint)
+    view = new View(picture, race, car, stage, true, order.paint)
     view.showGhost = false
-    view.lamps = shot.lamps
-    if (view.country) view.country.raining = shot.raining
-    view.drawDistance = 480
+    view.lamps = order.lamps
+    if (view.country) view.country.raining = order.raining
+    // On the highway the road is made around the car: as far back as forward, for a camera that may look either way.
+    view.drawDistance = outside && view.highway ? 270 : 480
+    if (outside && view.highway) view.highway.land.behind = 340
     view.setShadows(2048)
     view.resize(WIDTH, HEIGHT, 1)
-    // The car in the lower third, the road ahead of it in the middle.
-    view.chase.camera.setViewOffset(WIDTH, HEIGHT, 0, shot.inside ? 0 : HEIGHT * -0.1, WIDTH, HEIGHT)
-    view.inside = shot.inside
     const feel = new Feel(race, view, audio)
     race.onEvent = (e) => feel.on(e)
     feel.join()
@@ -117,12 +133,41 @@ export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortS
     canvas.height = HEIGHT
     const pen = canvas.getContext('2d', { alpha: false })!
     const shown = view
+    const lens = new PerspectiveCamera(50, WIDTH / HEIGHT, 0.2, 1600)
+    let [on, after] = [-1, 0]
+    /** Puts the camera where it belongs. Counted like the track: whole numbers are physics steps. */
+    const aim = (t: number) => {
+      const was = on
+      while (on < 0 || (on < shots.length - 1 && t >= shots[on].to)) on++
+      const shot = shots[on]
+      const follows = shot.kind === 'chase' || shot.kind === 'inside'
+      if (on !== was) {
+        shown.other = follows ? null : lens
+        shown.streaks = !shot.tripod && shot.kind !== 'drone' && shot.kind !== 'orbit'
+        shown.inside = shot.kind === 'inside'
+        // The car in the lower third, the road ahead of it in the middle.
+        shown.chase.camera.setViewOffset(WIDTH, HEIGHT, 0, shown.inside ? 0 : HEIGHT * -0.1, WIDTH, HEIGHT)
+        shown.chase.cut = true
+      }
+      if (!follows) {
+        const { at, look, fov } = pose(shot, track, set, t, size)
+        lens.position.set(at.x, at.y, at.z)
+        lens.lookAt(look.x, look.y, look.z)
+        lens.fov = fov
+        lens.updateProjectionMatrix()
+        lens.updateMatrixWorld()
+      }
+      if (outside) sound.hear(hearing(shot, track, set, t, size), on !== was)
+      audio.engine!.pitch = (outside ? audio.engine!.pitch : 1) * pace(t)
+      audio.engine!.inside = shown.inside
+    }
     const draw = (dt: number, alpha: number, card = -1) => {
+      aim(rerun.tick + after - 1 + alpha)
       const w = race.vehicle.wheels
       const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
       shown.render(dt, alpha, race.vehicle.grounded && dt ? rough : 0)
       pen.drawImage(picture, 0, 0)
-      if (card < 0) drawHud(pen, race, labels)
+      if (card < 0) drawHud(pen, race, labels, outside)
       else drawCard(pen, labels, card)
     }
 
@@ -133,27 +178,37 @@ export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortS
 
     const dt = 1 / fps
     const length = part.to - part.from
-    let [n, acc, over] = [0, 0, false]
+    let [n, acc, over, path] = [0, 0, false, 0x811c9dc5]
+    const print = () => {
+      const b = race.vehicle.body
+      const [p, q] = [b.translation(), b.rotation()]
+      for (const v of new Int32Array(new Float64Array([p.x, p.y, p.z, q.x, q.y, q.z, q.w]).buffer)) path = Math.imul(path ^ v, 0x01000193)
+    }
     const next = async (move: boolean, card = -1) => {
       sound.at(n * dt)
-      const pace = move ? feel.pace : 0
-      acc += dt * pace
+      const speed = move ? Math.min(feel.pace, pace(rerun.tick + after)) : 0
+      acc += dt * speed
       // Sums of thirtieths fall a hair short of whole steps now and then, and one step less is a stutter.
-      while (acc > STEP - 1e-6) {
-        if (over) rerun.rollOut()
+      while (move && acc > STEP - 1e-6) {
+        if (over) {
+          rerun.rollOut()
+          after++
+        }
         else if (rerun.tick >= part.to || !rerun.step()) {
           over = true
           break
         }
+        if (!over) print()
         feel.step()
         acc -= STEP
       }
       feel.frame(dt)
+      const alpha = Math.min(1, Math.max(0, acc / STEP))
       if (move) {
-        audio.engine!.inside = shot.inside
+        aim(rerun.tick + after - 1 + alpha)
         audio.update(race.vehicle, true)
       }
-      draw(dt * pace, Math.min(1, Math.max(0, acc / STEP)), card)
+      draw(dt * speed, alpha, card)
       if (n % fps === 0 && view!.renderer.getContext().isContextLost()) throw new Error(graphicsProblem)
       await file!.frame(n++)
       await beat()
@@ -181,7 +236,7 @@ export async function film(canvas: HTMLCanvasElement, shot: Shot, signal: AbortS
     const blob = await file.close(await sound.render(seconds, ended ? 0.7 : CARD))
     file = null
     signal.throwIfAborted()
-    return { blob, type: how.type, part, fps, frames: n, seconds }
+    return { blob, type: how.type, part, fps, frames: n, seconds, shots: shots.map(({ kind, from, to }) => ({ kind, from, to })), moment: !!slow, path: (path >>> 0).toString(16) }
   } finally {
     await file?.cancel()
     rerun.free()

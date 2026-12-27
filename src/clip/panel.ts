@@ -1,4 +1,7 @@
-import { film, type Clip, type Shot } from './film.ts'
+import { film, type Clip, type Order } from './film.ts'
+import type { Camera } from './shots.ts'
+
+const cameras: [Camera, string][] = [['chase', 'From behind'], ['inside', "Driver's seat"], ['auto', 'Cinematic'], ['trackside', 'Roadside'], ['low', 'Low'], ['drone', 'Drone']]
 
 /** What this device can do with a file: a sheet to hand it to an app, or a folder. */
 const canShare = (file: File) => {
@@ -17,13 +20,13 @@ export class ClipPanel {
   private job: AbortController | null = null
   private url = ''
   private file: File | null = null
-  private shot: Shot
+  private order: Order
   private name: string
   private onClose: () => void
 
   /** name: of the file, without what kind it is. */
-  constructor(parent: HTMLElement, shot: Shot, name: string, onClose: () => void) {
-    this.shot = shot
+  constructor(parent: HTMLElement, order: Order, name: string, onClose: () => void) {
+    this.order = order
     this.name = name
     this.onClose = onClose
     this.root.className = 'panel clip'
@@ -35,7 +38,8 @@ export class ClipPanel {
         <div class="bar"><i></i></div>
         <div class="pickers">
           <div class="picker" role="group" aria-label="Which part" data-choice hidden><button data-pick="best">Best part</button><button data-pick="last">The end</button></div>
-          <div class="picker" role="group" aria-label="Camera"><button data-seat="">From behind</button><button data-seat="1">Driver's seat</button></div>
+          <div class="picker cameras" role="group" aria-label="Camera">${cameras.filter(([c]) => c !== 'drone' || !order.stage.endless).map(([c, name]) => `<button data-camera="${c}">${name}</button>`).join('')}</div>
+          <button class="slow" data-do="slow" hidden>Slow motion for the best moment</button>
         </div>
         <button class="main" data-do="share" hidden>Share video</button>
         <button class="second" data-do="save" hidden>Save video</button>
@@ -46,8 +50,9 @@ export class ClipPanel {
     this.root.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
-      if (b.dataset.pick) this.change({ pick: b.dataset.pick as Shot['pick'] })
-      else if (b.dataset.seat !== undefined) this.change({ inside: !!b.dataset.seat })
+      if (b.dataset.pick) this.change({ pick: b.dataset.pick as Order['pick'] })
+      else if (b.dataset.camera) this.change({ camera: b.dataset.camera as Camera })
+      else if (b.dataset.do === 'slow') this.change({ slow: !this.order.slow })
       else if (b.dataset.do === 'share') void this.share()
       else if (b.dataset.do === 'save') this.save()
       else if (b.dataset.do === 'close') this.close()
@@ -64,9 +69,9 @@ export class ClipPanel {
     this.get('.bar i').style.transform = `scaleX(${done.toFixed(3)})`
   }
 
-  private change(to: Partial<Pick<Shot, 'pick' | 'inside'>>) {
-    if (Object.entries(to).every(([k, v]) => this.shot[k as 'pick'] === v)) return
-    Object.assign(this.shot, to)
+  private change(to: Partial<Pick<Order, 'pick' | 'camera' | 'slow'>>) {
+    if (Object.entries(to).every(([k, v]) => this.order[k as 'pick'] === v)) return
+    Object.assign(this.order, to)
     void this.make()
   }
 
@@ -83,8 +88,9 @@ export class ClipPanel {
   private draw() {
     const { file } = this
     this.root.dataset.state = file ? 'done' : 'busy'
-    for (const b of this.root.querySelectorAll<HTMLElement>('[data-pick]')) b.setAttribute('aria-pressed', String(b.dataset.pick === this.shot.pick))
-    for (const b of this.root.querySelectorAll<HTMLElement>('[data-seat]')) b.setAttribute('aria-pressed', String(!!b.dataset.seat === this.shot.inside))
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-pick]')) b.setAttribute('aria-pressed', String(b.dataset.pick === this.order.pick))
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-camera]')) b.setAttribute('aria-pressed', String(b.dataset.camera === this.order.camera))
+    this.get('.slow').setAttribute('aria-pressed', String(this.order.slow))
     const sheet = !!file && canShare(file)
     this.get('[data-do=share]').hidden = !sheet
     const save = this.get('[data-do=save]')
@@ -108,7 +114,7 @@ export class ClipPanel {
     const awake = await navigator.wakeLock?.request('screen').catch(() => null)
     try {
       job.signal.throwIfAborted()
-      const clip = await film(this.canvas, { ...this.shot }, job.signal, (p) => job.signal.aborted || this.say(p.text, p.done))
+      const clip = await film(this.canvas, { ...this.order }, job.signal, (p) => job.signal.aborted || this.say(p.text, p.done))
       if (!job.signal.aborted) this.show(clip)
     } catch (e) {
       if (job.signal.aborted) return
@@ -122,7 +128,7 @@ export class ClipPanel {
     }
   }
 
-  private show({ blob, type, part, fps, seconds }: Clip) {
+  private show({ blob, type, part, fps, seconds, shots, moment, path }: Clip) {
     this.file = new File([blob], `${this.name}.${type}`, { type: `video/${type}` })
     this.url = URL.createObjectURL(blob)
     this.video.src = this.url
@@ -130,9 +136,10 @@ export class ClipPanel {
     this.video.muted = true
     void this.video.play().catch(() => {})
     this.get('[data-choice]').hidden = !part.choice
+    this.get('.slow').hidden = !moment && !this.order.slow
     this.say(`${part.what[0].toUpperCase()}${part.what.slice(1)}: ${Math.round(seconds)} s with its end card, 1080 by 1920, ${fps} fps, ${(blob.size / 1e6).toFixed(0)} MB. It never left this device.`)
     this.draw()
-    this.root.dataset.clip = JSON.stringify({ type, fps, seconds, size: blob.size })
+    this.root.dataset.clip = JSON.stringify({ type, fps, seconds, size: blob.size, shots, moment, path, part: [part.from, part.to] })
   }
 
   private async share() {

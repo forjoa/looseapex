@@ -66,7 +66,7 @@ flowchart LR
 
 daily, about 20 minutes of owner time:
 1. muse brings one reel brief backed by what is working (competitor hooks, trending formats, yesterday's comments).
-2. drive it, then press export clip on the result or in the settings: a vertical 1080x1920 video with engine sound, ready to upload (v4.9, docs/export-clip.md). never a screen recording, a screenshot or a card.
+2. drive it, then press export clip on the result or in the settings: a vertical 1080x1920 video with engine sound, ready to upload (v4.9, docs/export-clip.md). cinematic is the one to start from, roadside for sound, slow motion for one moment (v4.10, docs/cinematic-cameras.md). never a screen recording, a screenshot or a card.
 3. muse writes hook text, caption and hashtags per platform.
 4. owner uploads natively to instagram, tiktok and shorts (same file), x if it fits the format.
 5. next day muse reads comments/metrics; the best question, complaint or request becomes the next reel ("you said x, so i did y") and, when it is a real feature, a note for claude.

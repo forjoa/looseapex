@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.10.0 — lights, camera
+
+- export clip has cameras now. **roadside**: somebody stands at the edge of the road, you come at them, go past and are gone, and the engine rises and falls like it does in real life. **low**: beside the wheel. **drone**: from above, and round the car at the start, over jumps and at the finish. from behind and the driver's seat are still there
+- **cinematic** cuts all of them together by itself: the launch, the slides, the jumps, the near misses and the end each get a shot of their own, two to four seconds long, and never the same one twice in a row
+- **slow motion** for the best moment of the run, if it had one: half speed, still 60 pictures a second where your device films at 60, and the engine goes down with it
+- the new cameras leave out the clock and the speed. the result is on the card at the end
+- fixed: a clip of a run you were still driving could show one step more than you drove
+- same roads, same times, same boards. nothing of it is downloaded until you export
+
 ## v4.9.1 — less hiss, more engine
 
 - the wind was white noise, and flat out it was louder than the engine. now it is a low rush that stays under it, on every road and in every vehicle, and so is the boost on the highway
