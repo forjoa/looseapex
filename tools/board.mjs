@@ -39,7 +39,7 @@ await a.page.keyboard.press('KeyL')
 await a.page.waitForFunction(() => document.querySelector('.board .note').textContent.startsWith('Nobody yet'))
 check('an empty board says so, and has nothing to post', !(await a.page.locator('.board form').isVisible()))
 await a.page.keyboard.press('KeyL')
-const low = await drive(a.page, 1, 'expert')
+const low = await drive(a.page, 1)
 await a.page.click('.result [data-act=board]')
 await a.page.locator('.board form').waitFor()
 // Letters that are also game keys must end up in the name, not in the game.
@@ -51,7 +51,9 @@ check('a run goes up under the typed name', (await rows(a.page))[0].includes('Ra
 
 const b = await launch({ url, width: 844, height: 390, hasTouch: true, isMobile: true, deviceScaleFactor: 2 })
 await ready(b.page)
-const high = await drive(b.page, 2)
+// Whoever comes second has to be better for the rest of this to mean anything.
+let high = 0
+for (let seed = 2; high <= low && seed < 12; seed++) high = await drive(b.page, seed, 'expert')
 await b.page.click('.result [data-act=board]')
 await b.page.fill('.board input', '<img src=x>')
 await b.page.screenshot({ path: `${out}/phone-name.png` })

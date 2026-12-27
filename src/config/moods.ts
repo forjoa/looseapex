@@ -46,6 +46,13 @@ export const moods = {
     grass: '#84904a', grassDry: '#c0a55a', rock: '#a99884', rockDark: '#7d6d62', rockTop: '#c9b99f', gravel: '#b09c7e', sand: '#ecd3a0',
     peakFar: '#9a93b2', peakNear: '#8a8098', peakCap: '#c9b6b8',
   },
+  dry: {
+    sunDir: [0.55, 0.55, 0.5], sunPower: 3.4,
+    sun: '#ffe7bd', skyTop: '#3f86c4', skyMid: '#a9cfe0', horizon: '#f6e6c4', fog: '#dccfae',
+    hemiSky: '#d2e0ee', hemiGround: '#a0885c',
+    grass: '#b39a4e', grassDry: '#d0b166', rock: '#a5937c', rockDark: '#7c6a58', rockTop: '#c4b08e', gravel: '#c3ad86', sand: '#d9c299',
+    peakFar: '#a49a92', peakNear: '#97886f', peakCap: '#b7a582',
+  },
   mist: {
     sunDir: [0.5, 0.55, 0.62], sunPower: 2.7,
     sun: '#ffedc4', skyTop: '#a9bcb8', skyMid: '#c3d0c4', horizon: '#ece9cf', fog: '#bccbbd',

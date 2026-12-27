@@ -39,8 +39,10 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
 
   // Gates first: nothing may stand in them.
   road.gates.forEach((g, i) => {
+    // A circuit has a banner over the line and nothing else in the way.
+    if (t.circuit && i > 0 && (road.lap || i < road.gates.length - 1)) return
     const p = t.poseAt(g)
-    const half = t.gateHalf(g)
+    const half = t.gateHalf(g) + (t.circuit ? 2 : 0)
     const lx = p.x + cos(p.yaw) * half
     const lz = p.z - sin(p.yaw) * half
     const rx = p.x - cos(p.yaw) * half
@@ -67,6 +69,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   }
 
   if (stage.wild) return placeWild(t, props, r)
+  if (stage.circuit) return placeCircuit(t, props, r, stage.circuit.trees)
   if (stage.woods) return placeWoods(t, props, r, stage.woods.room)
 
   // Rails on the outside of tight corners, chevrons behind them as the braking reference.
@@ -177,6 +180,57 @@ function placeWild(t: Terrain, props: Props, r: () => number): Props {
       const scale = 0.5 + b * b * 2.6
       if (alone(x, z, 2)) props.rocks.push({ x, y: y - scale * 0.25, z, yaw: tone * 6.28, scale, tone, snowy: false })
     } else if (a > 0.5 && steep < 0.5) props.trees.push({ x, y: y - 0.2, z, yaw: b * 6.28, scale: 0.7 + tone * 0.7, tone: b, frost: 0 })
+  }
+  return props
+}
+
+/** Boards before the corners, a rail beyond the run-off, trees behind it. */
+function placeCircuit(t: Terrain, props: Props, r: () => number, trees: number): Props {
+  const { road } = t
+  const at = (i: number, d: number) => {
+    const x = road.x[i] + cos(road.yaw[i]) * d
+    const z = road.z[i] - sin(road.yaw[i]) * d
+    return { x, z, y: t.heightAt(x, z) }
+  }
+  const RAIL = 14
+  for (let i = road.from + 2; i < road.to - 4; i += 3)
+    for (const side of [1, -1]) {
+      // On the inside of a corner it would only stand in the view.
+      const near = Math.max(...[-8, 0, 8].map((n) => road.curvature[Math.min(Math.max(i + n, 0), road.count - 1)] * side))
+      if (near > 1 / 200) continue
+      const [a, b] = [at(i, side * (road.half[i] + RAIL)), at(i + 3, side * (road.half[i + 3] + RAIL))]
+      if (Math.min(t.sample(t.edge, a.x, a.z), t.sample(t.edge, b.x, b.z)) < RAIL - 1) continue
+      const [dx, dz] = [b.x - a.x, b.z - a.z]
+      const length = hypot(dx, dz)
+      props.rails.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2, yaw: atan2(dx, dz), pitch: -atan2(b.y - a.y, length), length, scale: 1, tone: r() })
+    }
+  for (let i = road.from + 60; i < road.to - 8; i++) {
+    const k = road.curvature[i]
+    if (Math.abs(k) < 1 / 60) continue
+    const outside = -Math.sign(k)
+    // Three, two, one: the same distances before every corner that needs brakes.
+    for (const n of [1, 2, 3]) {
+      const j = i - 8 - n * 14
+      const p = at(j, outside * (road.half[j] + 3.5))
+      if (Math.abs(road.curvature[j]) < 1 / 150 && t.sample(t.edge, p.x, p.z) > 3) props.poles.push({ ...p, yaw: road.yaw[j], scale: 0.9 + n * 0.45, tone: r() })
+    }
+    for (; i < road.to - 8 && Math.sign(road.curvature[i]) === -outside && Math.abs(road.curvature[i]) > 1 / 90; i++)
+      if (i % 5 === 0) {
+        const p = at(i, outside * (road.half[i] + RAIL - 1.5))
+        if (t.sample(t.edge, p.x, p.z) > RAIL - 3) props.chevrons.push({ ...p, yaw: road.yaw[i], scale: 1, tone: r(), left: k > 0 })
+      }
+  }
+  for (let n = 0; n < 9000 * trees; n++) {
+    const x = t.x0 + r() * t.nx * CELL
+    const z = t.z0 + r() * t.nz * CELL
+    const [a, b, tone] = [r(), r(), r()]
+    if (t.sample(t.edge, x, z) < RAIL + 4) continue
+    const y = t.heightAt(x, z)
+    const steep = hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
+    if (a < 0.05 && steep < 1.2) {
+      const scale = 0.5 + b * b * 2
+      props.rocks.push({ x, y: y - scale * 0.25, z, yaw: tone * 6.28, scale, tone, snowy: false })
+    } else if (steep < 0.85 && t.noise.fbm(x / 60 + 40, z / 60 + 11, 2) + trees * 0.22 > a * 0.75 - 0.1) props.trees.push({ x, y: y - 0.25, z, yaw: b * 6.28, scale: 0.8 + tone * 0.8, tone: b, frost: 0 })
   }
   return props
 }

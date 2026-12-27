@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
-import { CELL, type Terrain } from '../sim/terrain.ts'
+import { CELL, isCorner, KERB, type Terrain } from '../sim/terrain.ts'
 import { clamp, lerp, smoothstep } from '../sim/util.ts'
 import { addGroundDetail } from './ground-detail.ts'
 
@@ -37,8 +37,10 @@ export class TerrainMesh {
       }
     const road = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
     addGroundDetail(road)
-    for (let i = 0; !t.wild && i < t.road.count - 1; i += 40) {
-      const mesh = new THREE.Mesh(roadGeometry(t, i, Math.min(i + 40, t.road.count - 1)), road)
+    // On a loop the last piece ends where the first began.
+    const end = t.road.lap ? t.road.to : t.road.count - 1
+    for (let i = t.road.from; !t.wild && i < end; i += 40) {
+      const mesh = new THREE.Mesh(roadGeometry(t, i, Math.min(i + 40, end)), road)
       mesh.receiveShadow = true
       // Before the ground it covers.
       mesh.renderOrder = -1
@@ -167,6 +169,8 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
       out.lerp(band > 0.5 ? rock : rockDark, 0.75 * smoothstep(0.35, 0.8, slope))
       if (band > 0.86) out.lerp(sand, 0.4 * smoothstep(0.35, 0.8, slope))
     }
+  } else if (t.circuit) {
+    if (edge < 14 && t.surfaceAt(t.x0 + x, t.z0 + z) === 'gravel') out.copy(gravel).lerp(sand, 0.45)
   } else if (edge < 5) {
     const near = t.locate(t.x0 + x, t.z0 + z)
     const loose = near && ['dirt', 'mud', 'wetDirt'].includes(t.road.surface[Math.round(near.index)]) ? dirt : gravel
@@ -189,6 +193,7 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
 
 type Strip = [from: number, to: number, color: string, dashed?: boolean]
 /** Cross-sections, in fractions of the half width; beyond 1 is metres of shoulder. */
+const track: Strip[] = [[-1, -0.965, P.asphaltLine], [-0.965, -0.3, P.asphalt], [-0.3, 0.3, P.asphaltWorn], [0.3, 0.965, P.asphalt], [0.965, 1, P.asphaltLine]]
 const sections: Partial<Record<SurfaceId, Strip[]>> = {
   asphalt: [
     [-1, -0.95, P.asphalt], [-0.95, -0.91, P.asphaltLine], [-0.91, -0.015, P.asphalt],
@@ -235,7 +240,7 @@ function roadGeometry(t: Terrain, from: number, to: number) {
     const s = road.surface[i]
     const wear = 0.95 + 0.1 * (t.noise.noise(i / 3, 5) * 0.5 + 0.5)
     const [h0, h1] = [road.half[i], road.half[i + 1]]
-    for (const [a, b, hex, dashed] of sections[s]!) {
+    for (const [a, b, hex, dashed] of t.circuit && s === 'asphalt' ? track : sections[s]!) {
       // Wheel tracks wander; painted lines do not.
       const drift = (k: number, f: number) => (s === 'asphalt' || s === 'wet' || Math.abs(f) === 1 ? f : f + 0.09 * t.noise.noise(k / 7, f * 9))
       // Standing water shows the sky.
@@ -243,6 +248,13 @@ function roadGeometry(t: Terrain, from: number, to: number) {
       const wet = Math.abs(a + b) < 1.4 && t.noise.noise(i / 3, a * 4) > puddle
       color.set(wet ? (s === 'wet' ? '#8794a0' : '#8d9088') : dashed && i % 6 >= 3 ? (s === 'wet' ? '#474751' : P.asphalt) : hex).multiplyScalar(wear)
       quad(i, drift(i, a) * h0, drift(i, b) * h0, drift(i + 1, a) * h1, drift(i + 1, b) * h1, 0.035, 0.035)
+    }
+    if (t.circuit && s === 'asphalt') {
+      if (!isCorner(road.curvature[i])) continue
+      color.set(i % 2 ? '#d8432c' : '#f2ece0')
+      quad(i, h0, h0 + KERB, h1, h1 + KERB, 0.05, 0.07)
+      quad(i, -h0 - KERB, -h0, -h1 - KERB, -h1, 0.07, 0.05)
+      continue
     }
     color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? (t.woods ? '#6f5a42' : '#927556') : s === 'wetDirt' ? '#614c3b' : P.gravel).multiplyScalar(wear)
     const rim = s === 'snow' ? 0.16 : 0.035

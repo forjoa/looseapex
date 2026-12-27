@@ -121,7 +121,7 @@ export async function decodeTrace(text: string): Promise<Trace | null> {
       const code = codes[varint()]
       const held = varint()
       total += held
-      if (code === undefined || code > BY_HAND || isEvent(code) !== (held === 0) || total > ticks) return null
+      if (code === undefined || code > BY_HAND || isEvent(code) !== (held === 0) || total > ticks + 60 * 60) return null
       runs.push(code, held)
     }
     return { physics, car, ticks, runs }

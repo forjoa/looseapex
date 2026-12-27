@@ -144,7 +144,7 @@ export class Hud {
         bands += `<b class="${road.surface[i]}" style="left:${pct(from)};width:${(((i - from + 1) / span) * 100).toFixed(2)}%"></b>`
         from = i + 1
       }
-    ticks = gates.slice(1, -1).map((g) => `<u style="left:${pct(g)}"></u>`).join('')
+    ticks = gates.filter((_, i) => i && i < gates.length - 1 && (!road.lap && !race.terrain!.circuit || road.sectors.includes(i))).map((g) => `<u style="left:${pct(g)}"></u>`).join('')
     }
 
     this.root.innerHTML = `
@@ -299,9 +299,24 @@ export class Hud {
     c.className = `count on ${text === 'go' ? 'go' : ''}`
   }
 
-  gate(delta: number | null, ticks: number) {
+  gate(delta: number | null, ticks: number, index: number) {
+    const circuit = this.race.terrain?.circuit
+    if (circuit) {
+      // Where you stand at every corner, quietly. Sectors are said out loud.
+      if (delta !== null) this.text('best', `${formatDelta(delta)} so far`)
+      const { sectors } = this.race.terrain!.road
+      if (!sectors.includes(index)) return
+      return this.message(`sector ${sectors.indexOf(index) + 1}  ${delta === null ? formatTime(ticks) : formatDelta(delta)}`, delta === null ? '' : delta <= 0 ? 'good' : 'bad')
+    }
     if (delta === null) this.message(formatTime(ticks))
     else this.message(formatDelta(delta), delta <= 0 ? 'good' : 'bad')
+  }
+
+  /** How long each sector took, on circuits. */
+  sectors(splits: readonly number[], ticks: number) {
+    const { sectors } = this.race.terrain!.road
+    const ends = sectors.map((i) => splits[i - 1] ?? ticks)
+    return `sectors ${ends.map((t, i) => ((t - (ends[i - 1] ?? 0)) / 60).toFixed(2)).join(' / ')}`
   }
 
   setPhase(phase: RacePhase) {

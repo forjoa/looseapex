@@ -48,7 +48,12 @@ test('the ghost is the run, exactly, also after saving and loading', () => {
     assert.equal(ghost.frames[i * FRAME + 2], path[i * 2 + 1])
   }
   assert.ok(saveGhost(thePass, 'crossover', ghost))
-  assert.deepEqual(loadGhost(thePass, 'crossover'), ghost)
+  // One frame in four is kept: the ones between come back true to a few centimetres.
+  const back = loadGhost(thePass, 'crossover')!
+  assert.deepEqual([back.ticks, back.splits, back.trace, back.frames.length], [ghost.ticks, ghost.splits, ghost.trace, ghost.frames.length])
+  let far = 0
+  for (let i = 0; i < clock; i++) far = Math.max(far, Math.hypot(back.frames[i * FRAME] - ghost.frames[i * FRAME], back.frames[i * FRAME + 1] - ghost.frames[i * FRAME + 1], back.frames[i * FRAME + 2] - ghost.frames[i * FRAME + 2]))
+  assert.ok(far < 0.08, `${far} m off`)
   assert.equal(loadGhost(thePass, 'hatch'), null)
 })
 

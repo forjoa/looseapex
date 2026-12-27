@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.2.0 — flying lap
+
+- **circuits, and the first one: the hills.** 3.6 km over dry hills, with a blind crest where the ground falls away left and then right. the shape is real, the name is not
+- you start with a run-up, and the clock starts when you cross the line. three sectors, and at every corner a quiet word on how you stand against your best
+- kerbs are road. cut a corner past them and the lap is not valid until you go back for it, five seconds dearer. outside the tight corners there is gravel
+- your ghost laps with you, the board takes your best lap, and a link carries it to a friend, as on every road
+- ghosts take a quarter of the room on your device, so more of them stay
+
 ## v4.1.0 — close your eyes
 
 - **real engines**: every car now has the voice of a real one, from recordings that follow the revs, one set on the gas and one off it. the crossover is nearly silent until you floor it, the boxer burbles and pops, the coupe sings to 7,500, the hatch is honest, the truck is a diesel, the bike is one big cylinder. turbos, gear changes and the limiter are around them. the old synthesised engine is gone

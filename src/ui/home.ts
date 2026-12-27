@@ -1,6 +1,6 @@
 import type { CarConfig } from '../config/car.ts'
 import { cars } from '../config/cars.ts'
-import { changeable } from '../config/stages.ts'
+import { changeable, circuits, isCircuit, stages } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
 import { loadDays, longestStreak, streak } from '../days.ts'
 import { Feats } from '../feats.ts'
@@ -26,7 +26,11 @@ const cards: [Place, string, string][] = [
   ['forest', 'Forest', 'Narrow, muddy, misty'],
   ['mesa', 'Mesa', 'Open desert, any line'],
   ['bowl', 'Bowl', 'Drift for points'],
+  ['hills', 'Circuits', ''],
 ]
+const laps: Record<(typeof circuits)[number], string> = {
+  hills: 'A blind crest, then the drop',
+}
 const about: Record<string, string> = {
   crossover: 'White, tall, grips on anything',
   boxer: 'Gold wheels, big wing, stays calm',
@@ -69,10 +73,12 @@ export class Home {
         </div>
         <div class="choices">
           <div class="picker" role="group" aria-label="View"><button data-inside="1">First person</button><button data-inside="">Behind</button></div>
+          <div class="picker laps" role="group" aria-label="Circuit">${circuits.map((c) => `<button data-lap="${c}">${title(stages[c].name)}</button>`).join('')}</div>
           <div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-sky="${w}">${title(w)}</button>`).join('')}</div>
         </div>
         <button class="play">Play</button>
-      </div>`
+      </div>
+      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></footer>`
     this.colours.className = 'panel paints'
     this.colours.hidden = true
     this.colours.setAttribute('role', 'dialog')
@@ -91,13 +97,14 @@ export class Home {
       if (this.closePaints()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
-      const { place, turn, inside, sky } = b.dataset
+      const { place, turn, inside, sky, lap } = b.dataset
       if (b.classList.contains('play')) actions.play(this.choice)
       // A second tap on the chosen card means go.
       else if (place && place === this.choice.place && e.detail > 1) actions.play(this.choice)
       else if (place) this.pick(place as Place)
       else if (b.dataset.paints !== undefined) this.openPaints()
       else if (turn) this.turnCar(Number(turn))
+      else if (lap) this.pick(lap as Place)
       else if (sky) this.set({ weather: sky as Weather })
       else if (inside !== undefined) this.look(!!inside)
     })
@@ -141,8 +148,9 @@ export class Home {
     return open
   }
   turnPlace(by: number) {
-    const i = cards.findIndex(([id]) => id === this.choice.place)
-    this.pick(cards[(i + by + cards.length) % cards.length][0])
+    // The arrows go through the circuits one by one, as if each had a card.
+    const all = cards.flatMap(([id]) => (isCircuit(id) ? circuits : [id]))
+    this.pick(all[(all.indexOf(this.choice.place) + by + all.length) % all.length])
   }
 
   private draw() {
@@ -153,7 +161,12 @@ export class Home {
     const mine = paintOf(car)
     const got = paints.filter((p) => earned(p, this.goals, this.days))
     for (const b of root.querySelectorAll<HTMLElement>('[data-place]')) {
+      if (isCircuit(b.dataset.place!) && isCircuit(place)) {
+        b.dataset.place = place
+        b.style.backgroundImage = `url(./cards/${place}.jpg)`
+      }
       const id = b.dataset.place as Place
+      if (isCircuit(id)) b.querySelector('span')!.textContent = isCircuit(place) ? `${title(stages[id].name)}: ${laps[id].replace(/^./, (l) => l.toLowerCase())}` : 'Flying laps against the clock'
       b.setAttribute('aria-pressed', String(id === place))
       const best = bestRun(stageAt(id, today(), weather), car)
       b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
@@ -164,6 +177,8 @@ export class Home {
     root.querySelector('.paint em')!.textContent = `paints ${got.length}/${paints.length}`
     root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
     if (!this.colours.hidden) this.drawPaints(car)
+    root.querySelector<HTMLElement>('.laps')!.hidden = !isCircuit(place) || circuits.length < 2
+    for (const b of root.querySelectorAll<HTMLElement>('[data-lap]')) b.setAttribute('aria-pressed', String(b.dataset.lap === place))
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)
     for (const b of root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-pressed', String(b.dataset.sky === weather))
     for (const b of root.querySelectorAll<HTMLElement>('[data-inside]')) b.setAttribute('aria-pressed', String(!!b.dataset.inside === this.settings.inside[this.group]))

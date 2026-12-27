@@ -1,17 +1,21 @@
 /* The front page. The car stands on the right, or on top where the screen is narrow. */
 .home { position: absolute; inset: 0; display: grid; gap: 14px 28px; pointer-events: auto; touch-action: pan-y; overflow-y: auto; user-select: none;
-  grid-template: 'head head' auto 'cards garage' 1fr / minmax(0, 58fr) minmax(0, 42fr);
+  grid-template: 'head head' auto 'cards garage' 1fr 'foot foot' auto / minmax(0, 58fr) minmax(0, 42fr);
   padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
   background: linear-gradient(90deg, rgb(28 22 38 / 0.86) 0, rgb(28 22 38 / 0.66) 52%, transparent 74%); }
 .home header { grid-area: head; }
 .home h1 { font: italic 900 clamp(34px, 5vw, 60px)/1 system-ui, sans-serif; letter-spacing: -0.045em; }
 .home header p { margin-top: 6px; font-size: 17px; font-weight: 500; }
 .home button { font: inherit; color: var(--paper); border: 0; cursor: pointer; }
-.cards { grid-area: cards; display: grid; gap: 10px; grid-template: 1.55fr 1fr 1fr / repeat(3, minmax(0, 1fr)); min-height: 0; max-height: 620px; }
-.cards button { position: relative; display: grid; align-content: end; justify-items: start; padding: 12px 14px; border-radius: 16px; background: #3a3244 center / cover; text-align: left; overflow: hidden; min-height: 74px; }
+.cards { grid-area: cards; display: grid; gap: 10px; grid-template: 1.45fr 1fr 1fr 1fr / repeat(3, minmax(0, 1fr)); min-height: 0; max-height: 720px; }
+.cards button { position: relative; display: grid; align-content: end; justify-items: start; padding: 12px 14px; border-radius: 16px; background: #3a3244 center / cover; text-align: left; overflow: hidden; min-height: 60px; }
 .cards button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(22 16 30 / 0.86)); }
 .cards button > * { position: relative; }
 .cards button:first-child { grid-column: span 2; background-position: center 58%; }
+/* The last one takes what is left of its row. */
+.cards button:last-child { grid-column: 1 / -1; background-position: center 62%; }
+.home footer { grid-area: foot; font-size: 11px; opacity: 0.6; }
+.home footer a { color: inherit; }
 .cards b { font: italic 900 21px/1.1 system-ui, sans-serif; letter-spacing: -0.03em; }
 .cards span { font-size: 14px; font-weight: 500; }
 .cards em { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 8px; background: rgb(22 16 30 / 0.72); font: 700 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
@@ -54,7 +58,7 @@ body.home-open .settings [data-act='home'] { display: none; }
 /* Up to a small laptop there is less height than the cards would like. */
 @media (max-height: 460px) and (orientation: landscape) {
   .home { gap: 8px 16px; padding-block: 10px; }
-  .home h1 { font-size: 26px; } .home header p { display: none; }
+  .home h1 { font-size: 26px; } .home header p { display: none; } .home footer { font-size: 9px; margin-top: -4px; }
   .cards { gap: 7px; } .cards button { padding: 7px 10px; min-height: 0; border-radius: 12px; }
   .cards b { font-size: 17px; } .cards button:first-child b { font-size: 24px; } .cards button:first-child span { font-size: 14px; }
   .cards button:not(:first-child) span { display: none; }
@@ -70,17 +74,18 @@ body.home-open .settings [data-act='home'] { display: none; }
   .home h1 { font-size: 34px; } .home header p { font-size: 14px; margin-top: 2px; }
   .garage { display: contents; }
   .car { grid-row: 3; } .cards { grid-row: 4; } .choices { grid-row: 5; } .home .play { grid-row: 6; min-height: 60px; }
-  .home { grid-template: auto minmax(96px, 1fr) auto auto auto auto / minmax(0, 1fr); }
+  .home { grid-template: auto minmax(60px, 1fr) auto auto auto auto auto / minmax(0, 1fr); }
+  .home footer { grid-area: 7 / 1; text-align: center; margin-top: -4px; }
   .home header { grid-area: 1 / 1; } .cards { grid-area: 4 / 1; }
   .car b { font-size: 24px; } .car span { font-size: 14px; } .home .paint { height: 32px; margin-top: 4px; }
-  .cards { gap: 7px; grid-template: 96px 76px 76px / repeat(3, minmax(0, 1fr)); }
+  .cards { gap: 7px; grid-template: 88px 62px 62px 62px / repeat(3, minmax(0, 1fr)); }
   .cards button { padding: 8px 10px; min-height: 0; } .cards button:not(:first-child) span { display: none; } .cards b { font-size: 18px; } .cards button:first-child span { font-size: 15px; }
   .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
   .home .picker button { min-height: 40px; padding: 0 10px; font-size: 14px; }
 }
 @media (orientation: portrait) and (max-width: 420px) { .paints { padding-inline: 14px; } .coats { gap: 6px; } .coats button { padding: 6px 8px; column-gap: 6px; font-size: 14px; } .coats i { width: 20px; height: 20px; } .choices { gap: 6px; } .home .picker { padding: 3px; } .home .picker button { padding: 0 8px; font-size: 13px; } }
-@media (orientation: portrait) and (max-height: 700px) { .cards { grid-template-rows: 74px 58px 58px; } }
-@media (orientation: portrait) and (min-width: 700px) { .cards { grid-template-rows: 170px 120px 120px; } .cards button:not(:first-child) span { display: block; } }
+@media (orientation: portrait) and (max-height: 700px) { .cards { grid-template-rows: 66px 50px 50px 50px; } }
+@media (orientation: portrait) and (min-width: 700px) { .cards { grid-template-rows: 160px 108px 108px 108px; } .cards button:not(:first-child) span { display: block; } }
 
 .result .row [data-act='home'] { grid-column: 1 / -1; margin-top: 0; }
 @media (max-height: 460px) { .result .row { grid-template-columns: 5fr 4fr 2fr; } .result .row [data-act='home'] { grid-column: auto; margin-top: 8px; } }

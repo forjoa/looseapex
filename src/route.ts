@@ -1,13 +1,13 @@
 import type { CarConfig } from './config/car.ts'
 import { carById, crossover } from './config/cars.ts'
 import type { StageConfig } from './config/stage.ts'
-import { changeable, isStage, stageIn, type StageName } from './config/stages.ts'
+import { changeable, circuits, isStage, stageIn, type StageName } from './config/stages.ts'
 import { isWeather, type Weather } from './config/weather.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
 import { rushStage } from './sim/rush.ts'
 
 export type Place = StageName | 'daily' | 'rush'
-export const places: readonly Place[] = ['highway', 'rush', 'pass', 'daily', 'coast', 'forest', 'mesa', 'bowl']
+export const places: readonly Place[] = ['highway', 'rush', 'pass', 'daily', 'coast', 'forest', 'mesa', 'bowl', ...circuits]
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {

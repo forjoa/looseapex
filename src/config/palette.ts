@@ -18,6 +18,7 @@ export const palette = {
   rim: '#ece4d4',
 
   asphalt: '#5d5a63',
+  asphaltWorn: '#55525b',
   asphaltLine: '#efe6d2',
   dirt: '#a07a58',
   snowRoad: '#dfe4ee',

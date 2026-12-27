@@ -382,13 +382,23 @@ async function start() {
         hintsTimer = window.setTimeout(() => document.body.classList.add('hints-off'), 6000)
         break
       case 'gate':
-        hud.gate(e.delta, e.ticks)
+        hud.gate(e.delta, e.ticks, e.index)
+        if (race.terrain?.circuit && !race.terrain.road.sectors.includes(e.index)) break
         audio.beep(e.delta !== null && e.delta > 0 ? 520 : 784, 0.16)
         audio.beep(e.delta !== null && e.delta > 0 ? 415 : 1046, 0.22, 0.09)
         if (device === 'touch') navigator.vibrate?.(15)
         break
+      case 'lap':
+        hud.message('go', 'good', 0.8)
+        audio.beep(1046, 0.25)
+        break
+      case 'void':
+        hud.message(device === 'keyboard' ? 'lap not valid, a corner was cut. R for a new one' : 'lap not valid, a corner was cut', 'bad', 4)
+        audio.beep(220, 0.4)
+        break
       case 'missed':
-        hud.message(device === 'keyboard' ? 'missed the gate, C to go back' : 'missed the gate, go back', 'bad', 4)
+        if (race.terrain?.circuit) hud.message(device === 'keyboard' ? 'lap not valid, C to go back' : 'lap not valid, go back to the last corner', 'bad', 4)
+        else hud.message(device === 'keyboard' ? 'missed the gate, C to go back' : 'missed the gate, go back', 'bad', 4)
         audio.beep(220, 0.3)
         break
       case 'respawn':
@@ -415,7 +425,7 @@ async function start() {
           if (e.best && board.name) void post(board.name)
           break
         }
-        hud.finish(e, day ? dayNotes(day, e.ticks) : news())
+        hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...(day ? dayNotes(day, e.ticks) : news())])
         if (e.best && board.name) void post(board.name)
         for (const [i, f] of (e.best ? [523, 659, 784, 1046] : [523, 659, 523]).entries()) audio.beep(f, 0.3, i * 0.11)
         break
@@ -543,7 +553,8 @@ async function start() {
     const g = race.target
     if (!g || !race.terrain || race.drift || (g === race.best && !settings.ghost) || race.phase !== 'racing') return null
     const i = Math.min(race.clock, g.frames.length / FRAME - 1) * FRAME
-    return race.terrain.locate(g.frames[i], g.frames[i + 2])?.index ?? null
+    const at = race.terrain.locate(g.frames[i], g.frames[i + 2])?.index
+    return at === undefined ? null : race.inLap(at, race.clock > g.ticks / 2)
   }
 
   let last = performance.now()

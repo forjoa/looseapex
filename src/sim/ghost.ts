@@ -58,13 +58,38 @@ function prune(keep: string) {
   }
 }
 
+/** What is stored: one frame in four. The rest is a straight line between them, true to a centimetre. */
+const EVERY = 4
+function thin(f: Float32Array) {
+  const n = f.length / FRAME
+  const out: number[] = []
+  for (let i = 0; ; i += EVERY) {
+    const k = Math.min(i, n - 1) * FRAME
+    for (let j = 0; j < FRAME; j++) out.push(f[k + j])
+    if (i >= n - 1) return Float32Array.from(out)
+  }
+}
+function fill(f: Float32Array, n: number) {
+  const out = new Float32Array(n * FRAME)
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(i / EVERY)
+    const b = Math.min(a + 1, f.length / FRAME - 1)
+    const t = (i - a * EVERY) / (Math.min((a + 1) * EVERY, n - 1) - a * EVERY || 1)
+    // The same rotation has two signs.
+    let dot = 0
+    for (let j = 3; j < 7; j++) dot += f[a * FRAME + j] * f[b * FRAME + j]
+    for (let j = 0; j < FRAME; j++) out[i * FRAME + j] = f[a * FRAME + j] * (1 - t) + f[b * FRAME + j] * t * (dot < 0 && j > 2 && j < 7 ? -1 : 1)
+  }
+  return out
+}
+
 export function saveGhost(stage: Named, car: string, g: Ghost): boolean {
   try {
-    const bytes = new Uint8Array(g.frames.buffer, g.frames.byteOffset, g.frames.byteLength)
+    const bytes = new Uint8Array(thin(g.frames).buffer)
     let s = ''
     for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
     prune(key(stage, car))
-    localStorage.setItem(key(stage, car), JSON.stringify({ ticks: g.ticks, splits: g.splits, frames: btoa(s), trace: g.trace, score: g.score }))
+    localStorage.setItem(key(stage, car), JSON.stringify({ ticks: g.ticks, splits: g.splits, length: g.frames.length / FRAME, frames: btoa(s), trace: g.trace, score: g.score }))
     return true
   } catch {
     // Private mode or a full quota: the ghost still works for this session.
@@ -88,9 +113,11 @@ export function loadGhost(stage: Named, car: string): Ghost | null {
   try {
     const raw = localStorage.getItem(key(stage, car))
     if (!raw) return null
-    const { ticks, splits, frames, trace, score } = JSON.parse(raw)
+    const { ticks, splits, length, frames, trace, score } = JSON.parse(raw)
     const bytes = Uint8Array.from(atob(frames), (c) => c.charCodeAt(0))
-    const g: Ghost = { ticks, splits, frames: new Float32Array(bytes.buffer), ...(trace && { trace }), ...(score !== undefined && { score }) }
+    const stored = new Float32Array(bytes.buffer)
+    // Saved before v4.2: every frame is there.
+    const g: Ghost = { ticks, splits, frames: length ? fill(stored, length) : stored, ...(trace && { trace }), ...(score !== undefined && { score }) }
     return Number.isFinite(ticks) && Array.isArray(splits) && g.frames.length >= FRAME ? g : null
   } catch {
     return null

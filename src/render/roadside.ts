@@ -35,7 +35,7 @@ export class Roadside {
     const kinds = { tuft: tuft(), stub: stub(!!t.wild), stone: stone(), pole: pole(1), tall: pole(1.7) }
     const dummy = new THREE.Object3D()
     const BLOCK = 30
-    for (let from = 0; from < road.count; from += BLOCK) {
+    for (let from = road.from; from < road.to; from += BLOCK) {
       const lists: Record<keyof typeof kinds, THREE.Matrix4[]> = { tuft: [], stub: [], stone: [], pole: [], tall: [] }
       const put = (kind: keyof typeof kinds, i: number, side: number, out: number, scale: number, yaw: number) => {
         const d = side * (road.half[i] + out)
@@ -50,17 +50,17 @@ export class Roadside {
         dummy.updateMatrix()
         lists[kind].push(dummy.matrix.clone())
       }
-      for (let i = from; i < Math.min(from + BLOCK, road.count); i++) {
+      for (let i = from; i < Math.min(from + BLOCK, road.to); i++) {
         const snow = road.surface[i] === 'snow'
         for (const side of [1, -1]) {
           for (let n = 0; n < 3; n++) {
-            const out = t.wild ? r() * 14 - 11 : 0.9 + r() ** 1.6 * 8
+            const out = t.wild ? r() * 14 - 11 : (t.circuit ? 2 : 0.9) + r() ** 1.6 * 8
             const stony = r() < (road.surface[i] === 'dirt' || road.surface[i] === 'wetDirt' ? 0.35 : 0.15)
             put(stony ? 'stone' : snow || t.wild ? 'stub' : 'tuft', i, side, out, 0.7 + r() * 0.9, r() * 6.28)
           }
           // The stage puts poles every 24 m (16 m on snow); these stand halfway.
           const every = snow ? 8 : 12
-          if (!t.wild && i > 4 && i < road.count - 4 && (i - 4) % every === every / 2) put(snow ? 'tall' : 'pole', i, side, 0.9, 1, road.yaw[i])
+          if (!t.wild && !t.circuit && i > 4 && i < road.count - 4 && (i - 4) % every === every / 2) put(snow ? 'tall' : 'pole', i, side, 0.9, 1, road.yaw[i])
         }
       }
       for (const [kind, list] of Object.entries(lists) as [keyof typeof kinds, THREE.Matrix4[]][]) {

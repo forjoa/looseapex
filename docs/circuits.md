@@ -24,17 +24,17 @@ recognisable to connoisseurs, no licences, no branding.
 one circuit first, prove the lap loop, then expand. each must teach one
 thing, same principle as stages.
 
-1. **the corkscrew hills** — laguna-seca-inspired: short lap (~60-90s),
+1. **the hills** (v4.2) — short lap over dry hills,
    the famous downhill left-right drop as the centrepiece. teaches
    braking over crests and trusting the car blind. small terrain, cheap
    to build, instant recognition.
-2. **the proving ground** — tsukuba-inspired: tiny, flat, technical.
+2. **the proving ground** — tiny, flat, technical.
    teaches precision and throttle patience; perfect for the hatch and
    the coupe, and for wheel players learning the game.
-3. **the ardennes rollercoaster** — spa-inspired: long fast sweepers,
+3. **the ardennes** — long fast sweepers,
    big elevation, one legendary uphill esses. teaches commitment at
    speed. golden hour default.
-4. **the forest loop** — nordschleife-inspired, in sections: the full
+4. **the carousel**, first of a forest loop in sections: the full
    20 km is a streaming project, not a circuit, so build it as linked
    sectors (carousel section first) that can later join into the long
    loop. teaches everything, forgives nothing. this is also cruise
@@ -71,3 +71,14 @@ are the owner's call, same short plain style as everything else.
   performance, simplify the scenery, never the corners.
 - lap lengths: 60-180s for circuits 1-3 and 5; forest loop sectors
   90-150s each until joined.
+
+## as built (v4.2)
+
+- the shape is the openstreetmap centreline, smoothed, as control points of a b-spline (`src/config/lines.ts`). heights come from public elevation tiles, smoothed along the road. `src/sim/road.ts` lays the points out every two metres. it never travels as map data, only as that list
+- a loop is unrolled: run-up, lap and way out are one road of the usual kind, lying on top of itself. terrain, props, ghosts, notes and the server's check needed no second system
+- a run is one flying lap: countdown, run-up, and the clock starts at the line. an endless string of laps would need runs without an end on the boards
+- every corner tighter than 110 m has an invisible gate at its apex, as wide as the road and its kerbs. cut one and the lap is not valid until you go back for it, five seconds dearer
+- outside of tight corners there is gravel, then a rail
+- boards per circuit with the car on every row, like the stages. a board per car would leave most of them empty
+
+**data:** road shapes © [openstreetmap contributors](https://www.openstreetmap.org/copyright), available under the odbl. elevation: [terrain tiles](https://registry.opendata.aws/terrain-tiles/) by mapzen, from public sources, among them the united states 3dep (u.s. geological survey), srtm and eu-dem (produced using copernicus data and information funded by the european union).

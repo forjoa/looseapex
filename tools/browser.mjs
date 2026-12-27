@@ -11,7 +11,8 @@ export async function launch({ width = 1280, height = 720, url = 'http://localho
   if (!real) await context.addInitScript(() => (navigator.getGamepads = () => []))
   const page = await context.newPage()
   const problems = []
-  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`))
+  // The bot that tools add to the page brings three.js along a second time. The game has it once.
+  page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !m.text().includes('Multiple instances of Three.js') && problems.push(`${m.type()}: ${m.text()}`))
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
   // Leaving a page cancels what it was still fetching: that is no failure.
   page.on('requestfailed', (r) => r.failure()?.errorText.includes('ABORTED') || problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`))

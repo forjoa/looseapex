@@ -21,7 +21,11 @@ export type RaceEvent =
   | { type: 'go' }
   /** delta: ticks against the best run at this gate, null without one. */
   | { type: 'gate'; index: number; total: number; ticks: number; delta: number | null }
+  /** Across the line at speed: the clock runs from here. */
+  | { type: 'lap' }
   | { type: 'missed' }
+  /** Back at the line without having driven all of the lap. */
+  | { type: 'void' }
   | { type: 'respawn' }
   | ScoreEvent
   | HighwayEvent
@@ -30,6 +34,9 @@ export type RaceEvent =
 
 const TICKS = Math.round(1 / STEP)
 const BEAT = Math.round(game.countdownBeat * TICKS)
+
+/** Longer than anyone needs to reach the line, ticks. Links and the server allow no more. */
+export const MAX_RUN_UP = 50 * TICKS
 
 /** The rules: countdown, clock, ordered gates, respawn with penalty, best-run ghost. */
 export class Race {
@@ -63,6 +70,8 @@ export class Race {
   private recorder = new Recorder()
   private trace = new TraceRecorder()
   private sides: number[] = []
+  /** On the way to the line, before the clock runs. Ticks, or -1 once it does. */
+  private runUp = -1
   private stuck = 0
   /** Ticks under water. */
   private wet = 0
@@ -133,9 +142,21 @@ export class Race {
     this.trace.event(by > 0 ? SHIFT_UP : SHIFT_DOWN)
   }
 
+  /** Where the clock has not started there is nothing to pay. */
+  get rolling() {
+    return this.runUp >= 0
+  }
+
   private putBack() {
     const { manual } = this.vehicle
-    this.sim.place(this.terrain.poseAt(this.gates[this.next - 1] + (this.next === 1 ? -7 : 1)))
+    if (this.rolling) {
+      this.sim.place(this.terrain.start)
+      if (manual) this.vehicle.byHands()
+      this.afterPlace()
+      this.onEvent({ type: 'reset' })
+      return
+    }
+    this.sim.place(this.terrain.poseAt(this.gates[this.next - 1] + (this.next === 1 && !this.terrain.road.lap ? -7 : 1)))
     if (manual) this.vehicle.byHands()
     const penalty = game.respawnPenalty * TICKS
     this.recorder.push(this.vehicle, penalty)
@@ -166,15 +187,35 @@ export class Race {
       return
     }
 
-    this.recorder.push(this.vehicle)
+    if (!this.rolling) this.recorder.push(this.vehicle)
     const code = pack(controls)
     this.trace.push(code)
     this.sim.step(unpack(code))
+    if (this.rolling) return this.approach()
     this.clock++
     this.track()
     if (this.drift) this.scoreStep(this.drift)
     else this.checkGates()
     if (this.phase === 'racing') this.checkStuck()
+  }
+
+  /** The run-up to a flying lap. */
+  private approach() {
+    this.track()
+    this.checkStuck()
+    const { ahead, lateral } = this.gateSide(this.gates[0])
+    const before = this.sides[0]
+    this.sides[0] = ahead
+    if (before < 0 && ahead >= 0 && Math.abs(lateral) < this.terrain.gateHalf(this.gates[0])) {
+      this.runUp = -1
+      this.sides = this.gates.map((g) => this.gateSide(g).ahead)
+      this.onEvent({ type: 'lap' })
+    } else if (++this.runUp > MAX_RUN_UP) {
+      // Nobody is driving. Wait for whoever comes back.
+      this.sim.place(this.terrain.start)
+      this.resetRun()
+      this.onEvent({ type: 'reset' })
+    }
   }
 
   private scoreStep(drift: DriftScore) {
@@ -202,6 +243,7 @@ export class Race {
     this.clock = 0
     this.penalties = 0
     this.next = 1
+    this.runUp = this.terrain.road.lap ? 0 : -1
     this.splits = []
     this.recorder.reset()
     this.trace.reset()
@@ -223,11 +265,20 @@ export class Race {
     const p = this.vehicle.body.translation()
     const hit = this.terrain.locate(p.x, p.z)
     if (!hit || this.drift) return
-    this.roadIndex = hit.index
+    this.roadIndex = this.inLap(hit.index, this.next > this.gates.length / 2)
     const { yaw } = this.terrain.road
     const v = this.vehicle.velocity
     const along = v.x * sin(yaw[Math.round(hit.index)]) + v.z * cos(yaw[Math.round(hit.index)])
     this.wrongWay = along < -5
+  }
+
+  /** Run-up, line and way out share the same ground: which of them is meant depends on how far the lap is. */
+  inLap(index: number, late: boolean) {
+    const { lap, count, from } = this.terrain.road
+    if (!lap) return index
+    const round = (index - from) / lap
+    if (!this.rolling && late) return round < 0.1 && index + lap < count ? index + lap : index
+    return round > 0.5 && (this.rolling || round > 0.9) && index >= lap ? index - lap : index
   }
 
   /** Position of the car relative to a gate: ahead > 0 once past it. */
@@ -252,6 +303,15 @@ export class Race {
       if (i === this.next && inside) {
         this.pass(i)
         return
+      }
+      if (this.terrain.circuit) {
+        // Other parts of a circuit may lie right behind this one: only the next corner can be cut.
+        if (i === gates.length - 1 && inside && this.next > 1) this.onEvent({ type: 'void' })
+        else if (i === this.next && Math.abs(lateral) < 40 && !this.warned) {
+          this.warned = true
+          this.onEvent({ type: 'missed' })
+        }
+        continue
       }
       const nearby = Math.abs(lateral) < 60
       if (nearby && i >= this.next && !this.warned) {

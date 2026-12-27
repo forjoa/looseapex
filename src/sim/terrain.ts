@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { ArenaConfig } from '../config/arena.ts'
 import { game } from '../config/game.ts'
-import type { SeaConfig, StageConfig, WildConfig, WoodsConfig } from '../config/stage.ts'
+import type { CircuitConfig, SeaConfig, StageConfig, WildConfig, WoodsConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import type { Weather } from '../config/weather.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
@@ -17,6 +17,12 @@ const MARGIN = 150
 const REACH = 26
 /** Flat verge outside the road edge before the hillside begins. */
 const VERGE = 3
+const RUNOFF = 6
+/** Kerbs are this wide, metres, and as good as road. */
+export const KERB = 1.2
+
+/** Where a circuit has kerbs. */
+export const isCorner = (curvature: number) => Math.abs(curvature) > 1 / 150
 
 export interface RoadHit {
   /** Fractional sample index along the road. */
@@ -51,6 +57,7 @@ export class Terrain implements Ground {
   readonly wild: WildConfig | null
   readonly sea: SeaConfig | null
   readonly woods: WoodsConfig | null
+  readonly circuit: CircuitConfig | null
   readonly weather: Weather
 
   constructor(stage: StageConfig) {
@@ -59,6 +66,7 @@ export class Terrain implements Ground {
     this.wild = stage.wild ?? null
     this.sea = stage.sea ?? null
     this.woods = stage.woods ?? null
+    this.circuit = stage.circuit ?? null
     this.weather = stage.weather ?? 'dry'
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
@@ -89,7 +97,7 @@ export class Terrain implements Ground {
     this.stampRoad()
     this.shape()
     if (this.arena) this.shapeBowl(this.arena)
-    this.start = this.poseAt(road.gates[0] - 7)
+    this.start = this.poseAt(road.gates[0] - (stage.circuit?.runUp ? stage.circuit.runUp / ROAD_STEP : 7))
   }
 
   /** A flat floor, a banked rim that sends you back in, mountains behind it. */
@@ -124,7 +132,8 @@ export class Terrain implements Ground {
     const { road, nx, nz } = this
     const best = new Float32Array((nx + 1) * (nz + 1)).fill(REACH * REACH)
     const r = Math.ceil(REACH / CELL)
-    for (let i = 0; i < road.count; i++) {
+    // Of a loop only the lap itself: run-up and way out lie on the same ground.
+    for (let i = road.from; i < road.to; i++) {
       const cx = Math.round((road.x[i] - this.x0) / CELL)
       const cz = Math.round((road.z[i] - this.z0) / CELL)
       for (let ix = cx - r; ix <= cx + r; ix++)
@@ -196,11 +205,12 @@ export class Terrain implements Ground {
         const z = this.z0 + iz * CELL
         const d = coarse(far, ix, iz)
         const ridge = noise.fbm(x / 95 + 3, z / 95, 3)
+        const hills = this.circuit?.hills ?? 1
         // Rolling and drivable close to the road, real mountainside further out.
         let h = coarse(base, ix, iz)
         h += noise.noise(x / 17, z / 17) * 1.5 * smoothstep(9, 30, d)
-        h += (ridge * 34 + 6) * smoothstep(28, 120, d)
-        h += (24 + ridge * 40) * smoothstep(85, 190, d)
+        h += (ridge * 34 + 6) * hills * smoothstep(28, 120, d)
+        h += (24 + ridge * 40) * hills * smoothstep(85, 190, d)
         if (this.wild) h = this.cliffs(h, d, ridge)
         if (this.sea) h = this.shore(this.sea, h, coarse(base, ix, iz), coarse(left, ix, iz), x, z)
 
@@ -212,7 +222,8 @@ export class Terrain implements Ground {
           const lateral = clamp(hit.lateral, -11, 11)
           let flat = this.at(road.y, hit.index) - lateral * this.at(road.bank, hit.index)
           if (this.wild) flat += this.obstacles(this.wild, x, z, hit.index)
-          h = lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
+          // Circuits have room to go off and come back.
+          h = this.circuit ? lerp(flat, h, smoothstep(RUNOFF, REACH - 9, e)) : lerp(flat, h, smoothstep(VERGE, VERGE + 9, e))
         }
         this.heights[k] = h
         if (this.weather === 'snow') this.snow[k] = this.sea ? smoothstep(this.sea.level + 2.2, this.sea.level + 3.2, h) : 1
@@ -312,6 +323,13 @@ export class Terrain implements Ground {
       const s = this.road.surface[Math.round(hit.index)]
       if (this.wild && e < 0) return this.patch(x, z, s)
       if (e < 0) return s
+      if (this.circuit) {
+        const k = this.at(this.road.curvature, hit.index)
+        if (s === 'asphalt' && e < KERB && isCorner(k)) return s
+        // Whoever arrives too fast lands in the gravel.
+        if (e > 2 && e < 11 && Math.abs(k) > 1 / 90 && Math.sign(hit.lateral) !== Math.sign(k)) return 'gravel'
+        return e < 1 && s !== 'asphalt' ? 'gravel' : 'grass'
+      }
       if (e < 1.6) return s === 'snow' ? 'deepSnow' : 'gravel'
     }
     if (this.wild) return 'gravel'
@@ -348,6 +366,7 @@ export class Terrain implements Ground {
 
   /** Half the width of a gate. Faster roads and hidden corners get wider ones. */
   gateHalf(g: number) {
+    if (this.circuit) return this.road.half[g] + KERB + 0.6
     return this.road.half[g] + game.gateMargin + (this.sea || this.woods ? 3 : 0)
   }
 

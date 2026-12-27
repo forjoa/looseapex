@@ -48,6 +48,27 @@ export interface StageConfig {
   cars?: number
   /** Present where trees line the road from start to finish. */
   woods?: WoodsConfig
+  /** Present where the road follows a drawn line instead of sections. */
+  circuit?: CircuitConfig
+}
+
+/** A road drawn as points, once round or from end to end. Metres along it count from the start line. */
+export interface CircuitConfig {
+  /** Control points of a uniform cubic b-spline: x, z, height, in decimetres. */
+  line: readonly number[]
+  /** Laps start flying: this many metres before the line. Without it, the road has two ends. */
+  runUp?: number
+  width: number
+  /** Where another width or surface begins. */
+  widths?: readonly (readonly [number, number])[]
+  surfaces: readonly (readonly [number, Section['surface']])[]
+  /** Corners steeper than the usual few percent: from, to, height lost per metre towards the inside. */
+  banks?: readonly (readonly [number, number, number])[]
+  /** Where sectors end. */
+  sectors: readonly number[]
+  /** Hills around the road, as a share of a mountain stage. Trees, as a share of its forest. */
+  hills: number
+  trees: number
 }
 
 export interface WoodsConfig {
