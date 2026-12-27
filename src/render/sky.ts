@@ -21,6 +21,21 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = 
       fragmentShader: `
         uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; uniform vec3 glow; uniform float night; varying vec3 dir;
         float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+
+          float vnoise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1, 0), 1.0)), f.x),
+                       mix(hash(vec3(i + vec2(0, 1), 1.0)), hash(vec3(i + vec2(1, 1), 1.0)), f.x), f.y);
+          }
+          // Cloud bands: stretched noise, lit on the sun side, gone at the horizon and overhead.
+          vec3 clouds(vec3 d, vec3 sunDir, vec3 lit, vec3 shade, float amount) {
+            vec2 p = d.xz / (abs(d.y) + 0.18);
+            float n = vnoise(p * 1.4) * 0.65 + vnoise(p * 3.7 + 9.0) * 0.35;
+            float band = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y));
+            vec3 c = mix(shade, lit, pow(max(dot(d, sunDir), 0.0), 3.0) * 0.85 + 0.15);
+            return c * band * amount;
+          }
         void main() {
           vec3 d = normalize(dir);
           float h = max(d.y, 0.0);
@@ -28,6 +43,7 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = 
           vec3 c = mix(fogColor, mid, smoothstep(0.0, 0.16, h));
           c = mix(c, top, smoothstep(0.1, 0.62, h));
           c = mix(c, horizon, pow(s, 6.0) * 0.55);
+          c = mix(c, clouds(d, sun, horizon, mid, 1.0), smoothstep(0.52, 0.78, vnoise(d.xz / (abs(d.y) + 0.18) * 1.4) * 0.65 + vnoise(d.xz / (abs(d.y) + 0.18) * 3.7 + 9.0) * 0.35) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y)) * (1.0 - night * 0.85) * 0.55);
           c += glow * (pow(s, 90.0) * 0.35 + smoothstep(0.9992, 0.9996, s) * 1.2);
           if (night > 0.0) c += step(0.9965, hash(floor(d * 150.0))) * smoothstep(0.5, 0.1, length(fract(d * 150.0) - 0.5)) * smoothstep(0.03, 0.3, h) * 0.9;
           gl_FragColor = vec4(c, 1.0);
