@@ -99,7 +99,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   const wheels: THREE.Group[] = []
   const bodyMat = ghost
     ? new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.28, depthWrite: false })
-    : new THREE.MeshPhongMaterial({ vertexColors: true, flatShading: true, shininess: 55, specular: new THREE.Color('#8fa3b8') })
+    : new THREE.MeshPhongMaterial({ vertexColors: true, color: new THREE.Color('#e8eef4'), shininess: 90, specular: new THREE.Color('#3d4754') })
   const coach = new THREE.Group()
   body.add(coach)
   const shell = new THREE.Mesh(merge(parts), bodyMat)
@@ -141,7 +141,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     if (shape.flaps) {
       const flaps: THREE.BufferGeometry[] = []
       for (const cz of [frontZ, rearZ]) for (const side of [1, -1])
-        flaps.push(tint(box(0.3, 0.34, 0.03, side * cfg.wheels.halfTrack, shape.wheelY - cfg.wheels.radius + 0.2, cz - cfg.wheels.radius - 0.09, -0.12), '#1c1c21'))
+        flaps.push(tint(box(0.28, 0.28, 0.03, side * cfg.wheels.halfTrack, shape.wheelY - cfg.wheels.radius + 0.16, cz - cfg.wheels.radius - 0.09, -0.12), '#101014'))
       coach.add(new THREE.Mesh(merge(flaps), bodyMat))
     }
     const halo = (color: string) => new THREE.SpriteMaterial({ map: glowTexture(), color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })

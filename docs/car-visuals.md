@@ -63,3 +63,17 @@ not a visuals pass), driver head look (cockpit hands already follow steering),
 proportions (the shapes already read as themselves; changing them risks the
 owner-recognition the spec asks for). screenshots per car were taken headless
 for review; owner sign-off still decides acceptance.
+
+## as built, round 2 (owner: too boxy, bumpers read gold)
+
+- hull cross-section is now a curved profile (tucked underside, low
+  widest point, shoulder curve, crowned top) with smooth normals
+  along and round the loft; stations all along the car and an eased
+  top line, so bonnet, waist and deck flow. the coupe keeps its
+  ruled four-point section on purpose.
+- cabin glass follows a Catmull-Rom profile; roofs are arcs.
+- bumpers are rounded bars with tapered ends, mirrors are soft
+  blobs, wheel arches have ten segments.
+- paint specular is cooler and tighter and the material carries a
+  cool tint, so black trim and bumpers stay black under the sunset
+  instead of reading beige or gold; skid plates are cool grey.
