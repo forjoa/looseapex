@@ -21,6 +21,8 @@ export interface Standings {
   /** False once the day is over: still there to read and race, closed for new runs. */
   open: boolean
   rows: Row[]
+  /** Bests from older versions of the game. They cannot be raced: the cars drive differently now. */
+  before?: Row[]
 }
 
 interface Player {

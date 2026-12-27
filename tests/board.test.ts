@@ -69,6 +69,23 @@ test('board: today shows only bests set today', async () => {
   assert.equal((await call(`/api/board?board=${pass}`)).total, all.total)
 })
 
+test('board: bests from older versions stay in sight, one per player, apart from the new ones', async () => {
+  const [road, version] = pass.split(':')
+  const old = (v: number, player: string, value: number) =>
+    sql("insert into runs (board, player, name, car, ticks, value, trace) values ($1, $2, $2, 'hatch', $3, $3, $4)", [`${road}:${v}`, player, value, `${v}${player}`])
+  await old(1, 'both', 5000)
+  await old(Number(version) - 1, 'both', 4000)
+  await old(1, 'first', 3000)
+  const all = await call(`/api/board?board=${pass}`)
+  assert.deepEqual(all.before.map((r: { name: string; ticks: number; place: number }) => [r.place, r.name, r.ticks]), [[1, 'first', 3000], [2, 'both', 4000]])
+  assert.ok(!all.rows.some((r: { name: string }) => r.name === 'both' || r.name === 'first'))
+  assert.deepEqual((await call(`/api/board?board=${pass}&today=1`)).before, [])
+  // Nothing on the new board yet: the old ones are there all the same.
+  await sql("insert into runs (board, player, name, car, ticks, score, value, trace) values ('bowl:1', 'x', 'x', 'hatch', 1, 900, -900, 'x')", [])
+  const bowl = await call(`/api/board?board=${boardOf(theBowl)}`)
+  assert.equal(bowl.before[0].score, 900)
+})
+
 test('board: invented times, wrong stages and old versions are refused', async () => {
   const send = async (t: typeof fast, board = pass) => (await call('/api/run', { board, key: key(9), name: 'x', trace: await encodeTrace(t) })).error
   assert.equal(await send({ ...fast, ticks: fast.ticks - 100 }), 'invalid')

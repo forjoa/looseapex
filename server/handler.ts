@@ -97,7 +97,21 @@ async function board(sql: Sql, name: string, player: string | null, fresh = fals
      select * from ranked where place <= $2 or player = $3 order by place`,
     [name, TOP, player && PLAYER.test(player) ? player : '', fresh ? `${today()}T00:00:00Z` : '2000-01-01T00:00:00Z'],
   )
-  return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r) }
+  return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r), before: fresh ? [] : await earlier(sql, name) }
+}
+
+/** Bests from when the cars drove differently: to read, not to beat. One per player, off the older boards of the same road. */
+async function earlier(sql: Sql, name: string) {
+  const [road, version] = name.split(':')
+  const old = Array.from({ length: Number(version) - 1 }, (_, i) => `${road}:${i + 1}`)
+  if (!old.length) return []
+  return sql(
+    `select player, name, car, ticks, score, to_char(created_at at time zone 'utc', 'YYYY-MM-DD') as day,
+       (row_number() over (order by value, created_at))::int as place
+     from (select distinct on (player) * from runs where board in (${old.map((_, i) => `$${i + 1}`)}) order by player, value, created_at) as bests
+     order by place limit ${TOP}`,
+    old,
+  )
 }
 
 async function run(sql: Sql, name: string, player: string) {

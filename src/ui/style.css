@@ -125,9 +125,12 @@ body.hints-off .hints { opacity: 0; }
 .board h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
 .board .note { margin-top: 4px; font-weight: 500; }
 .board ol { list-style: none; margin: 12px -8px 0; padding: 0; max-height: min(46vh, 418px); overflow-y: auto; touch-action: pan-y; }
-.board li button { display: grid; grid-template-columns: 2.2em 1fr 6.2em; gap: 0 8px; align-items: center; width: 100%; min-height: 46px; padding: 3px 10px; border: 0; border-radius: 9px; color: var(--paper); background: none; font: 600 16px system-ui, sans-serif; text-align: left; cursor: pointer; }
+.board li > * { display: grid; grid-template-columns: 2.2em 1fr 6.2em; gap: 0 8px; align-items: center; width: 100%; min-height: 46px; padding: 3px 10px; border: 0; border-radius: 9px; color: var(--paper); background: none; font: 600 16px system-ui, sans-serif; text-align: left; }
+.board li button { cursor: pointer; }
 .board li button:hover { background: rgb(255 246 230 / 0.16); }
-.board li.me button { background: rgb(255 90 36 / 0.4); }
+.board li.me > * { background: rgb(255 90 36 / 0.4); }
+.board .before { margin: 10px 10px 4px; padding-top: 10px; border-top: 1px solid rgb(255 246 230 / 0.25); font-size: 13px; font-weight: 600; text-align: left; opacity: 0.85; }
+.board .before ~ li > * { opacity: 0.8; }
 .board .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board .with { grid-area: 2 / 2; font-size: 13px; line-height: 1.1; opacity: 0.75; }
 .board :is(.place, .run) { grid-row: 1 / 3; }

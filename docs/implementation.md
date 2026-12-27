@@ -130,6 +130,8 @@ a config next to `hatch.ts`, an entry in `cars.ts`, a `CarShape` in `src/render`
 
 ## leaderboard
 
+when the handling changes every road gets a new board. the older ones stay in the database, and `GET /api/board` sends the best of each player on them as `before`: shown under the new rows, to read and not to race (v4.7.1).
+
 ```mermaid
 sequenceDiagram
     participant G as game (github pages)

@@ -3,7 +3,7 @@ import { rush } from '../config/highway.ts'
 import type { RaceEvent, RacePhase } from '../sim/race.ts'
 import type { Run } from '../sim/run.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
-import type { Standings } from '../board.ts'
+import type { Row, Standings } from '../board.ts'
 import { prettyDay } from '../sim/daily.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
@@ -422,11 +422,13 @@ export class Hud {
     this.el.boardNote.hidden = !note
     this.el.post.hidden = !canPost
     // Names come from strangers: text nodes only.
-    this.el.rows.replaceChildren(...(s?.rows ?? []).map((r) => {
+    const row = (r: Row, old = false) => {
       const li = document.createElement('li')
-      const b = document.createElement('button')
-      Object.assign(b.dataset, { act: 'race', to: r.player })
-      b.title = `Race ${r.name}`
+      const b = document.createElement(old ? 'div' : 'button')
+      if (!old) {
+        Object.assign(b.dataset, { act: 'race', to: r.player })
+        b.title = `Race ${r.name}`
+      }
       if (r.player === me) li.className = 'me'
       for (const [name, text] of [['place', String(r.place)], ['who', r.name], ['with', r.day ? `${r.car}, ${prettyDay(r.day)}` : r.car], ['run', r.score === null ? formatTime(r.ticks) : formatScore(r.score)]]) {
         const span = document.createElement('span')
@@ -436,7 +438,12 @@ export class Hud {
       }
       li.append(b)
       return li
-    }))
+    }
+    const before = s?.before ?? []
+    const line = document.createElement('li')
+    line.className = 'before'
+    line.textContent = 'Before the last change to the handling'
+    this.el.rows.replaceChildren(...(s?.rows ?? []).map((r) => row(r)), ...(before.length ? [line, ...before.map((r) => row(r, true))] : []))
   }
 
   /** On the result: where the run landed. */

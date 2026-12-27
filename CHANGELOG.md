@@ -2,6 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.7.1 — nobody loses their place
+
+- the bests from before the handling changed are back in sight, on the board of every road, under the new ones. they are there to read: the cars drive differently now, so they cannot be raced
+
 ## v4.7.0 — the wheel answers again
 
 - the highway: cars turn again. since v4.0 the wheel had so little say at speed that changing lane took half as long again, worst of all with a thumb on a phone. it is as quick as it was before, and still nothing steers for you
