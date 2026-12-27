@@ -45,6 +45,8 @@
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .home .picker button { min-width: 0; min-height: 42px; background: none; border-radius: 10px; }
 .home .picker button[aria-pressed='true'] { background: var(--paper); }
+.home .laps button { padding-inline: 11px; }
+.garage { min-width: 0; }
 .home .play { min-height: 66px; border-radius: 18px; background: var(--paint); color: #1d0d05; font: italic 900 30px/1 system-ui, sans-serif; letter-spacing: -0.02em; text-shadow: none; }
 .home .play:hover { background: #ff7546; }
 .home .play:active { transform: scale(0.98); }
@@ -65,7 +67,7 @@ body.home-open .settings [data-act='home'] { display: none; }
   .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
   .garage { gap: 7px; } .car { grid-template-columns: 44px 1fr 44px; } .car button { height: 44px; padding: 9px; } .car b { font-size: 20px; } .car span { display: none; } .home .paint { height: 28px; margin-top: 2px; }
   .coats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; } .coats button { min-height: 44px; padding: 4px 8px; font-size: 13px; } .coats span { font-size: 11px; } .paints { width: min(96vw, 700px); } .paints .sub { display: none; } .paints h2 { font-size: 20px; }
-  .home .picker button { min-height: 36px; padding: 0 9px; font-size: 13px; } .choices { gap: 5px; }
+  .home .picker button { min-height: 36px; padding: 0 9px; font-size: 13px; } .home .laps button { padding: 0 6px; } .choices { gap: 5px; }
   .home .play { min-height: 50px; font-size: 24px; }
 }
 @media (orientation: portrait) {

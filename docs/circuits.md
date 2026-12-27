@@ -28,18 +28,18 @@ thing, same principle as stages.
    the famous downhill left-right drop as the centrepiece. teaches
    braking over crests and trusting the car blind. small terrain, cheap
    to build, instant recognition.
-2. **the proving ground** — tiny, flat, technical.
+2. **the proving ground** (v4.3) — tiny, flat, technical.
    teaches precision and throttle patience; perfect for the hatch and
    the coupe, and for wheel players learning the game.
-3. **the ardennes** — long fast sweepers,
+3. **the ardennes** (v4.3) — long fast sweepers,
    big elevation, one legendary uphill esses. teaches commitment at
    speed. golden hour default.
-4. **the carousel**, first of a forest loop in sections: the full
+4. **the old wood** (v4.3), first of a forest loop in sections: the full
    20 km is a streaming project, not a circuit, so build it as linked
    sectors (carousel section first) that can later join into the long
    loop. teaches everything, forgives nothing. this is also cruise
    mode's dream road (PR #7) at dawn with nobody around.
-5. **rallycross bowl** — invented, mixed surface: asphalt and dirt in one
+5. **the quarry** (v4.3), rallycross — invented, mixed surface: asphalt and dirt in one
    lap, joker lap optional. the looseapex signature circuit, because
    every car is a rally car (PR #2).
 
@@ -79,6 +79,8 @@ are the owner's call, same short plain style as everything else.
 - a run is one flying lap: countdown, run-up, and the clock starts at the line. an endless string of laps would need runs without an end on the boards
 - every corner tighter than 110 m has an invisible gate at its apex, as wide as the road and its kerbs. cut one and the lap is not valid until you go back for it, five seconds dearer
 - outside of tight corners there is gravel, then a rail
+- the ardennes takes about three and a half minutes, more than the 180 seconds asked for: the corners stay, all of them
+- the old wood is one section of 3.4 km, from the climb to the bowl to the far side of the hill, with a standing start and two ends. further sections are one more line of points each. no joker lap in the quarry yet
 - boards per circuit with the car on every row, like the stages. a board per car would leave most of them empty
 
 **data:** road shapes © [openstreetmap contributors](https://www.openstreetmap.org/copyright), available under the odbl. elevation: [terrain tiles](https://registry.opendata.aws/terrain-tiles/) by mapzen, from public sources, among them the united states 3dep (u.s. geological survey), srtm and eu-dem (produced using copernicus data and information funded by the european union).

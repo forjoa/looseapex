@@ -252,17 +252,22 @@ async function home([width, height]) {
   })
   await page.reload()
   await ready(page)
-  await page.click('[data-place=coast]')
-  await page.click('[data-sky=rain]')
-  await page.click('[data-turn="1"]')
-  await page.waitForTimeout(250)
-  await page.screenshot({ path: `${out}/home-${width}x${height}.png` })
-  const bad = await page.evaluate(() => {
+  const misplaced = () => page.evaluate(() => {
     const all = [...document.querySelectorAll('.home button, .buttons [data-act=settings]')].filter((e) => e.offsetParent).map((e) => ({ n: e.textContent.trim().slice(0, 12), r: e.getBoundingClientRect() }))
     const out = all.filter(({ r }) => r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5).map((x) => `${x.n} outside`)
     all.forEach((a, i) => all.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.n} over ${b.n}`) }))
     return out
   })
+  await page.click('[data-place=hills]')
+  await page.click('[data-lap=wood]')
+  const crowded = await misplaced()
+  check(`menu ${width}x${height}: the circuits fit`, !crowded.length, crowded.join('; '))
+  await page.click('[data-place=coast]')
+  await page.click('[data-sky=rain]')
+  await page.click('[data-turn="1"]')
+  await page.waitForTimeout(250)
+  await page.screenshot({ path: `${out}/home-${width}x${height}.png` })
+  const bad = await misplaced()
   check(`menu ${width}x${height}: everything fits`, !bad.length, bad.join('; '))
   await page.click('.buttons [data-act=settings]')
   const over = () => page.evaluate(() => {

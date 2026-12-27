@@ -30,7 +30,7 @@ export class Country {
     const { sea, woods, weather, wild } = race.terrain
     this.sky = buildSky(sunDir, !!sea, !woods && weather === 'dry')
     this.terrain = new TerrainMesh(race.terrain)
-    this.props = new PropsMesh(race.props, title, wild ? 'desert' : sea ? 'coast' : woods ? 'forest' : 'mountain')
+    this.props = new PropsMesh(race.props, title, wild ? 'desert' : sea ? 'coast' : woods || (race.terrain.circuit?.trees ?? 0) >= 2 ? 'forest' : 'mountain')
     this.roadside = new Roadside(race.terrain)
     this.ghost = new GhostView(cfg)
     this.group.add(this.sky, this.terrain.group, this.props.group, this.roadside.group, this.ghost.model.root)

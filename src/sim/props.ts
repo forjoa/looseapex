@@ -192,7 +192,9 @@ function placeCircuit(t: Terrain, props: Props, r: () => number, trees: number):
     const z = road.z[i] - sin(road.yaw[i]) * d
     return { x, z, y: t.heightAt(x, z) }
   }
-  const RAIL = 14
+  // Deep in the woods nobody cleared a run-off.
+  const deep = trees >= 2
+  const RAIL = deep ? 7 : 14
   for (let i = road.from + 2; i < road.to - 4; i += 3)
     for (const side of [1, -1]) {
       // On the inside of a corner it would only stand in the view.
@@ -220,6 +222,12 @@ function placeCircuit(t: Terrain, props: Props, r: () => number, trees: number):
         if (t.sample(t.edge, p.x, p.z) > RAIL - 3) props.chevrons.push({ ...p, yaw: road.yaw[i], scale: 1, tone: r(), left: k > 0 })
       }
   }
+  for (let i = road.from; deep && i < road.to; i++)
+    for (const side of [1, -1]) {
+      const [a, b, tone] = [r(), r(), r()]
+      const p = at(i, side * (road.half[i] + RAIL + 2.5 + a * 13))
+      if (t.sample(t.edge, p.x, p.z) > RAIL + 2) props.trees.push({ ...p, y: p.y - 0.3, yaw: b * 6.28, scale: 0.9 + tone * 0.7, tone: b, frost: 0 })
+    }
   for (let n = 0; n < 9000 * trees; n++) {
     const x = t.x0 + r() * t.nx * CELL
     const z = t.z0 + r() * t.nz * CELL

@@ -30,6 +30,10 @@ const cards: [Place, string, string][] = [
 ]
 const laps: Record<(typeof circuits)[number], string> = {
   hills: 'A blind crest, then the drop',
+  proving: 'Flat, tight, all about the gas',
+  ardennes: 'Seven fast kilometres',
+  wood: 'Up, down and through the bowl',
+  quarry: 'Asphalt, dirt and a jump',
 }
 const about: Record<string, string> = {
   crossover: 'White, tall, grips on anything',
@@ -73,7 +77,7 @@ export class Home {
         </div>
         <div class="choices">
           <div class="picker" role="group" aria-label="View"><button data-inside="1">First person</button><button data-inside="">Behind</button></div>
-          <div class="picker laps" role="group" aria-label="Circuit">${circuits.map((c) => `<button data-lap="${c}">${title(stages[c].name)}</button>`).join('')}</div>
+          <div class="picker laps" role="group" aria-label="Circuit">${circuits.map((c) => `<button data-lap="${c}">${title(c)}</button>`).join('')}</div>
           <div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-sky="${w}">${title(w)}</button>`).join('')}</div>
         </div>
         <button class="play">Play</button>

@@ -7,7 +7,7 @@ const code = (await build({ configFile: false, logLevel: 'error', build: { write
 const shots = [
   ['highway', '?stage=highway&car=crossover', 13], ['rush', '?rush=2026-12-24&car=coupe', 16], ['daily', '?day=2026-12-20&car=hatch', 14], ['pass', '?stage=pass&car=crossover', 12], ['coast', '?stage=coast&car=boxer', 13],
   ['forest', '?stage=forest&car=hatch', 11], ['mesa', '?stage=mesa&car=truck', 12], ['bowl', '?stage=bowl&car=coupe', 9],
-  ['hills', '?stage=hills&car=coupe', 29],
+  ['hills', '?stage=hills&car=coupe', 29], ['proving', '?stage=proving&car=hatch', 26], ['ardennes', '?stage=ardennes&car=boxer', 38], ['wood', '?stage=wood&car=coupe', 19], ['quarry', '?stage=quarry&car=crossover', 21],
 ].filter(([name]) => !process.argv[3] || process.argv[3].split(',').includes(name))
 await Promise.all([0, 1, 2].map(async (lane) => {
   for (const [name, query, seconds] of shots.filter((_, i) => i % 3 === lane)) {

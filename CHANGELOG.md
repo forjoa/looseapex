@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.3.0 — four more circuits
+
+- **the proving ground**: small, flat and honest. two hairpins, one long last corner, and a lap that is won on the gas pedal. good company for the hatch, the coupe and a new steering wheel
+- **the ardennes**: seven kilometres through deep valleys at golden hour, with fast bends that go down, up and over a crest
+- **the old wood**: from end to end through tall trees at dawn, through a steep banked bowl of a corner and over the hill. the first part of a longer loop
+- **the quarry**: ours alone. asphalt and dirt in the same lap, ripples, a jump, and under a minute if you are good
+- one card in the menu holds them all
+
 ## v4.2.0 — flying lap
 
 - **circuits, and the first one: the hills.** 3.6 km over dry hills, with a blind crest where the ground falls away left and then right. the shape is real, the name is not
