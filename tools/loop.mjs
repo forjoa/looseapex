@@ -22,6 +22,7 @@ await ready(a.page)
 const chosen = () => a.page.locator('.cards [aria-pressed=true] b').innerText()
 check('a first visit opens the menu, on the highway', (await chosen()) === 'Highway')
 await a.page.screenshot({ path: `${out}/home.png` })
+await a.page.click('[data-tab="1"]')
 await a.page.click('[data-place=daily]')
 await a.page.click('.play')
 await a.page.waitForURL(`**/?day=${day}`)
@@ -37,8 +38,16 @@ const mine = await a.page.evaluate(() => {
   const { race } = looseapex
   race.restart()
   const drive = Bot.keyboardBot(race, Bot.skills.average, 3)
-  let missed = 0
-  for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) race.step(drive())
+  // Not every day has a road this driver gets down in one go.
+  const heard = race.onEvent
+  let missed = false
+  race.onEvent = (e) => { missed ||= e.type === 'missed'; heard(e) }
+  for (let i = 0; i < 60 * 300 && race.phase !== 'finished'; i++) {
+    race.step(drive())
+    if (missed) race.respawn()
+    missed = false
+  }
+  race.onEvent = heard
   return { phase: race.phase, ticks: race.clock, frames: Array.from(race.best.frames.slice(-8)) }
 })
 check('the daily can be finished', mine.phase === 'finished', `${(mine.ticks / 60).toFixed(2)} s`)

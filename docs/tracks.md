@@ -35,6 +35,7 @@ flowchart LR
 
 7. **the highway** (v3.0) — four lanes of traffic without an end. not a stage against the clock but one life for points.
 8. **rush hour** (v3.1) — the highway of the day, the same for everyone.
+9. **the serpent** (v4.8) — asphalt that never stops turning, 900 degrees to the kilometre. asked for by álvaro, 27 dec: the roads were "very straight", and boring for it. he was right about the coast (244) and half right about the pass (627). gates stand on the short straights between bends, never where the last corner throws a beginner out.
 
 ## daily stage system
 

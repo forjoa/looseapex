@@ -8,7 +8,7 @@ import { dailyStage, isDay, today } from './sim/daily.ts'
 import { rushStage } from './sim/rush.ts'
 
 export type Place = StageName | CruiseName | 'daily' | 'rush'
-export const places: readonly Place[] = ['highway', 'rush', 'pass', 'daily', 'coast', 'forest', 'mesa', 'bowl', ...circuits, 'cruise-coast', 'cruise-mountain', 'cruise-forest']
+export const places: readonly Place[] = ['highway', 'rush', 'pass', 'daily', 'serpent', 'coast', 'forest', 'mesa', 'bowl', ...circuits, 'cruise-coast', 'cruise-mountain', 'cruise-forest']
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {

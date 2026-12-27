@@ -49,8 +49,9 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | restart | R | menu | arrow button |
 | leaderboard, also of any road from the menu | L | on screen | chart button |
 | settings, pause | Esc | view | sliders button |
+| in the menu: road, tab | left and right, up and down | X | on screen |
 | back to the menu | M | on screen | on screen |
-| change stage: the highway, rush hour, the pass, today, the coast, the forest, the mesa, the bowl, the circuits (before or after a run) | T | X | buttons |
+| change stage: the highway, rush hour, the pass, today, the serpent, the coast, the forest, the mesa, the bowl, the circuits (before or after a run) | T | X | buttons |
 | gears, if you set them to manual | E up, Q down | RB, LB (A is the handbrake) | + and - |
 | change car: crossover, boxer, hatch, coupe, truck, bike (before or after a run) | V | LB | buttons |
 | change weather on the pass, the coast and the forest: dry, rain, snow (before or after a run) | B | d-pad up | buttons |

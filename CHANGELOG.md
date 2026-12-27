@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.8.0 — álvaro asked
+
+- **the serpent**: a new road for whoever finds the others too straight. asphalt, one bend into the next, nearly four times the corners of the coast, and one short straight to breathe. about 75 seconds
+- **a menu you can read.** four tabs: highway, roads, circuits and cruise, each with its own cards and nothing else. every circuit has a card at last. one button for the board, of whatever is chosen. on a keyboard, left and right change the road, up and down the tab
+- there is something asleep behind the hills. it takes a good slide to wake it, and it likes music
+
 ## v4.7.1 — nobody loses their place
 
 - the bests from before the handling changed are back in sight, on the board of every road, under the new ones. they are there to read: the cars drive differently now, so they cannot be raced

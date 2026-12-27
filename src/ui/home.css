@@ -1,36 +1,37 @@
 /* The front page. The car stands on the right, or on top where the screen is narrow. */
 .home { position: absolute; inset: 0; display: grid; gap: 14px 28px; pointer-events: auto; touch-action: pan-y; overflow-y: auto; user-select: none;
-  grid-template: 'head head' auto 'cards garage' 1fr 'foot foot' auto / minmax(0, 58fr) minmax(0, 42fr);
-  padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
+  grid-template: 'head head' auto 'tabs garage' auto 'cards garage' minmax(0, 1fr) 'foot foot' auto / minmax(0, 56fr) minmax(0, 44fr);
+  padding: max(20px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(28px, env(safe-area-inset-left));
   background: linear-gradient(90deg, rgb(28 22 38 / 0.86) 0, rgb(28 22 38 / 0.66) 52%, transparent 74%); }
 .home header { grid-area: head; }
 .home h1 { font: italic 900 clamp(34px, 5vw, 60px)/1 system-ui, sans-serif; letter-spacing: -0.045em; }
 .home header p { margin-top: 6px; font-size: 17px; font-weight: 500; }
 .home button { font: inherit; color: var(--paper); border: 0; cursor: pointer; }
-.cards { grid-area: cards; display: grid; gap: 10px; grid-template: 1.45fr 1fr 1fr 1fr / repeat(3, minmax(0, 1fr)); min-height: 0; max-height: 720px; }
-.cards [data-place] { position: relative; display: grid; align-content: end; justify-items: start; padding: 12px 14px; border-radius: 16px; background: #3a3244 center / cover; text-align: left; overflow: hidden; min-height: 60px; }
-.cards [data-place]::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(22 16 30 / 0.86)); }
-.cards [data-place] > * { position: relative; }
-.cards > div { position: relative; display: grid; min-width: 0; min-height: 0; }
-.cards div:first-child { grid-column: span 2; }
-.cards div:first-child [data-place] { background-position: center 58%; }
-/* The last one takes what is left of its row. */
-.cards div:last-child { grid-column: span 2; }
-.cards div:last-child [data-place] { background-position: center 62%; }
-/* The board of that road, without driving it first. */
-.cards [data-board] { position: absolute; top: 5px; right: 5px; width: 44px; height: 44px; padding: 5px; background: none; }
-.cards [data-board] svg { display: block; width: 100%; height: 100%; padding: 7px; border-radius: 10px; background: rgb(22 16 30 / 0.72); }
-.cards [data-board]:hover svg { background: var(--paint); color: #1d0d05; }
+/* First what kind of driving, then where. */
+.home nav { grid-area: tabs; min-width: 0; }
+.home nav p { margin-top: 10px; font-size: 16px; font-weight: 500; }
+.tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; padding: 4px; border-radius: 16px; background: rgb(22 16 30 / 0.62); }
+.home .tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 0; padding: 0 8px; border-radius: 12px; background: none; font: italic 900 19px/1 system-ui, sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
+.home .tabs button:hover { background: rgb(255 246 230 / 0.14); }
+.home .tabs button[aria-selected='true'] { background: var(--paper); color: var(--ink); text-shadow: none; }
+.tabs i { min-width: 20px; padding: 3px 5px; border-radius: 7px; background: rgb(255 246 230 / 0.16); font: 700 12px/1 system-ui, sans-serif; letter-spacing: 0; text-align: center; }
+.tabs [aria-selected='true'] i { background: rgb(35 31 43 / 0.14); }
+/* Every tab fills the same room, so nothing below it jumps. */
+.cards { grid-area: cards; display: grid; gap: 10px; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); min-height: 0; max-height: 520px; }
+.cards button { position: relative; grid-column: span 2; display: grid; align-content: end; justify-items: start; min-width: 0; min-height: 0; padding: 12px 14px; border-radius: 16px; background: #3a3244 center / cover; text-align: left; overflow: hidden; }
+.cards button::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(22 16 30 / 0.86)); }
+.cards button > * { position: relative; }
+.cards:is([data-group='highway'], [data-group='cruise']) button, .cards[data-group='roads'] :first-child { grid-column: span 6; background-position: center 58%; }
+.cards[data-group='circuits'] :nth-child(-n + 2) { grid-column: span 3; }
+.cards b { font: italic 900 22px/1.1 system-ui, sans-serif; letter-spacing: -0.03em; }
+.cards span { font-size: 14px; font-weight: 500; }
+.cards em { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 8px; background: rgb(22 16 30 / 0.72); font: 700 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.cards em:empty { display: none; }
+.cards:is([data-group='highway'], [data-group='cruise']) b, .cards[data-group='roads'] :first-child b { font-size: clamp(26px, 3vw, 38px); }
+.cards button[aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--paint); }
+.cards button[aria-pressed='true']::after { content: ''; position: absolute; left: 0; top: 0; width: 34px; height: 34px; background: linear-gradient(135deg, var(--paint) 50%, transparent 51%); }
 .home footer { grid-area: foot; font-size: 11px; opacity: 0.6; }
 .home footer a { color: inherit; }
-.cards b { font: italic 900 21px/1.1 system-ui, sans-serif; letter-spacing: -0.03em; }
-.cards span { font-size: 14px; font-weight: 500; }
-.cards em { position: absolute; top: 14px; right: 54px; padding: 3px 9px; border-radius: 8px; background: rgb(22 16 30 / 0.72); font: 700 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
-.cards em:empty { display: none; }
-.cards div:first-child [data-place] b { font-size: clamp(28px, 3.6vw, 44px); }
-.cards div:first-child [data-place] span { font-size: 17px; }
-.cards [data-place][aria-pressed='true'] { box-shadow: inset 0 0 0 4px var(--paint); }
-.cards [data-place][aria-pressed='true']::after { content: ''; position: absolute; left: 0; top: 0; width: 34px; height: 34px; background: linear-gradient(135deg, var(--paint) 50%, transparent 51%); }
 .garage { grid-area: garage; align-self: end; display: grid; gap: 12px; }
 .car { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; text-align: center; }
 .car b { display: block; font: italic 900 30px/1.1 system-ui, sans-serif; letter-spacing: -0.035em; }
@@ -52,8 +53,13 @@
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .home .picker button { min-width: 0; min-height: 42px; background: none; border-radius: 10px; }
 .home .picker button[aria-pressed='true'] { background: var(--paper); }
-.home .laps button { padding-inline: 11px; }
 .garage { min-width: 0; }
+.go { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+/* The board of the road that is chosen, without driving it first. */
+.home .go [data-board] { display: grid; justify-items: center; align-content: center; gap: 3px; width: 76px; border-radius: 18px; background: rgb(22 16 30 / 0.72); font: 700 13px/1 system-ui, sans-serif; }
+.go [data-board][hidden] { display: none; } .go:has([hidden]) { grid-template-columns: 1fr; }
+.go [data-board] svg { width: 26px; height: 26px; }
+.home .go [data-board]:hover { background: rgb(22 16 30 / 0.95); }
 .home .play { min-height: 66px; border-radius: 18px; background: var(--paint); color: #1d0d05; font: italic 900 30px/1 system-ui, sans-serif; letter-spacing: -0.02em; text-shadow: none; }
 .home .play:hover { background: #ff7546; }
 .home .play:active { transform: scale(0.98); }
@@ -68,33 +74,31 @@ body.home-open .settings [data-act='home'] { display: none; }
 @media (max-height: 460px) and (orientation: landscape) {
   .home { gap: 8px 16px; padding-block: 10px; }
   .home h1 { font-size: 26px; } .home header p { display: none; } .home footer { font-size: 9px; margin-top: -4px; }
-  .cards { gap: 7px; } .cards [data-place] { padding: 7px 10px; min-height: 0; border-radius: 12px; }
-  .cards b { font-size: 17px; } .cards div:first-child [data-place] b { font-size: 24px; } .cards div:first-child [data-place] span { font-size: 14px; }
-  .cards div:not(:first-child) [data-place] span { display: none; }
-  .cards em { top: 7px; right: 40px; font-size: 11px; padding: 2px 6px; } .cards [data-board] { top: 0; right: 0; width: 40px; height: 40px; }
+  .home .tabs button { min-height: 40px; font-size: 16px; gap: 6px; } .tabs { padding: 3px; } .home nav p { display: none; }
+  .cards { gap: 7px; } .cards button { padding: 7px 10px; border-radius: 12px; } .cards[data-group] button:nth-child(n) b { font-size: 17px; }
+  .cards:is([data-group='roads'], [data-group='circuits']) button:not(:first-child) span { display: none; } .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
   .garage { gap: 7px; } .car { grid-template-columns: 44px 1fr 44px; } .car button { height: 44px; padding: 9px; } .car b { font-size: 20px; } .car span { display: none; } .home .paint { height: 28px; margin-top: 2px; }
   .coats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; } .coats button { min-height: 44px; padding: 4px 8px; font-size: 13px; } .coats span { font-size: 11px; } .paints { width: min(96vw, 700px); } .paints .sub { display: none; } .paints h2 { font-size: 20px; }
-  .home .picker button { min-height: 36px; padding: 0 9px; font-size: 13px; } .home .laps button { padding: 0 6px; } .choices { gap: 5px; }
-  .home .play { min-height: 50px; font-size: 24px; }
+  .home .picker button { min-height: 36px; padding: 0 9px; font-size: 13px; } .choices { gap: 5px; }
+  .home .play { min-height: 50px; font-size: 24px; } .home .go [data-board] { width: 60px; font-size: 11px; border-radius: 14px; } .go [data-board] svg { width: 20px; height: 20px; }
 }
 @media (orientation: portrait) {
-  .home { grid-template: 'head' auto 'view' minmax(90px, 1fr) 'garage' auto 'cards' auto / minmax(0, 1fr); gap: 10px; padding-inline: 16px; padding-block: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
+  .home { grid-template: auto minmax(60px, 1fr) auto auto auto auto auto auto / minmax(0, 1fr); gap: 10px; padding-inline: 16px; padding-block: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
     background: linear-gradient(rgb(28 22 38 / 0.6), transparent 16%, transparent 30%, rgb(28 22 38 / 0.82) 52%); }
   .home h1 { font-size: 34px; } .home header p { font-size: 14px; margin-top: 2px; }
   .garage { display: contents; }
-  .car { grid-row: 3; } .cards { grid-row: 4; } .choices { grid-row: 5; } .home .play { grid-row: 6; min-height: 60px; }
-  .home { grid-template: auto minmax(60px, 1fr) auto auto auto auto auto / minmax(0, 1fr); }
-  .home footer { grid-area: 7 / 1; text-align: center; margin-top: -4px; }
-  .home header { grid-area: 1 / 1; } .cards { grid-area: 4 / 1; }
+  .home header { grid-area: 1 / 1; } .car { grid-area: 3 / 1; } .home nav { grid-area: 4 / 1; } .cards { grid-area: 5 / 1; } .choices { grid-area: 6 / 1; } .go { grid-area: 7 / 1; } .home footer { grid-area: 8 / 1; text-align: center; margin-top: -4px; }
+  .home .play { min-height: 60px; }
+  .home .tabs button { min-height: 44px; font-size: 16px; padding: 0 4px; gap: 5px; } .home nav p { margin-top: 7px; font-size: 14px; text-align: center; }
   .car b { font-size: 24px; } .car span { font-size: 14px; } .home .paint { height: 32px; margin-top: 4px; }
-  .cards { gap: 7px; grid-template: 88px 62px 62px 62px / repeat(3, minmax(0, 1fr)); }
-  .cards [data-place] { padding: 8px 10px; min-height: 0; } .cards div:not(:first-child) [data-place] span { display: none; } .cards b { font-size: 18px; } .cards div:first-child [data-place] span { font-size: 15px; }
-  .cards em { top: 7px; right: 40px; font-size: 11px; padding: 2px 6px; } .cards [data-board] { top: 0; right: 0; width: 40px; height: 40px; }
+  .cards { gap: 7px; height: 232px; } .cards button { padding: 8px 10px; } .cards[data-group] button:nth-child(n) b { font-size: 18px; }
+  .cards:is([data-group='roads'], [data-group='circuits']) button:not(:first-child) span { display: none; }
+  .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
   .home .picker button { min-height: 40px; padding: 0 10px; font-size: 14px; }
 }
 @media (orientation: portrait) and (max-width: 420px) { .paints { padding-inline: 14px; } .coats { gap: 6px; } .coats button { padding: 6px 8px; column-gap: 6px; font-size: 14px; } .coats i { width: 20px; height: 20px; } .choices { gap: 6px; } .home .picker { padding: 3px; } .home .picker button { padding: 0 8px; font-size: 13px; } }
-@media (orientation: portrait) and (max-height: 700px) { .cards { grid-template-rows: 66px 50px 50px 50px; } }
-@media (orientation: portrait) and (min-width: 700px) { .cards { grid-template-rows: 160px 108px 108px 108px; } .cards div:not(:first-child) [data-place] span { display: block; } }
+@media (orientation: portrait) and (max-height: 700px) { .cards { height: 176px; } .home nav p, .cards:is([data-group='roads'], [data-group='circuits'], [data-group='cruise']) button:nth-child(n) span { display: none; } }
+@media (orientation: portrait) and (min-width: 700px) { .cards { height: 420px; } .cards[data-group] button span { display: block; } }
 
 .result .row [data-act='home'] { grid-column: 1 / -1; margin-top: 0; }
 @media (max-height: 460px) { .result .row { grid-template-columns: 5fr 4fr 2fr; } .result .row [data-act='home'] { grid-column: auto; margin-top: 8px; } }
@@ -165,5 +169,5 @@ body[data-device='touch'].highway .tank { width: 30vw; }
   .highway .message { top: 33%; }
 }
 @media (prefers-reduced-motion: reduce) { .pops .on { animation: fade 0.85s both; } .police i { animation: none; opacity: 0.6; } }
-@media (max-width: 400px) { .choices { gap: 6px; } .home :is(.choices:has(.roads:not([hidden])) .picker) { padding: 3px; } .home .choices:has(.roads:not([hidden])) .picker button { padding-inline: 5px; font-size: 12.5px; } }
+@media (max-width: 400px) { .choices { gap: 6px; } .tabs i { display: none; } .home .tabs button { font-size: 15.5px; } }
 @media (orientation: portrait) and (max-width: 400px) { .home footer { font-size: 9px; line-height: 1.25; } .car span { display: none; } }

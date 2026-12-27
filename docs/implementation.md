@@ -446,3 +446,10 @@ the spec is [wheel-support.md](wheel-support.md). `src/input/wheel.ts` has no br
 - `GamepadInput` reads a device through its map if it has one, and as a standard gamepad if not. maps live in `localStorage` under the id of the device
 - a run stores steering in 31 steps to each side and pedals in 7, as for any stick. finer would change the format of every link
 - a wheel and pedals that plug in as two devices are not supported
+
+## the menu in tabs, and what sleeps behind the hills (v4.8)
+
+- the menu had 27 buttons in sight, and four circuits hidden behind the card of the fifth. `groups` in `src/ui/home.ts` is now the one list: four tabs, and only the cards of the open one are in the page. every tab fills the same room, so nothing under it moves. a new road is one line there
+- one button for the board, of the road that is chosen, in place of one per card
+- `src/render/giant.ts`: four and a half seconds sideways, with at most half a second between slides, wake it, once a run, on any road with hills. it is a ground-up design of ours and stays that way: no name and no face that belongs to a film
+- it hangs from the sky like the painted peaks: no shadow, no light, no physics, about 700 triangles in six draw calls, built the first time it is needed. nothing in the simulation knows about it, so ghosts and boards do not either

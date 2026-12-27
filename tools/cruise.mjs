@@ -22,9 +22,9 @@ await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ conte
 const sizes = Promise.all([[1280, 720], [844, 390], [740, 360], [390, 844], [360, 640]].map(async ([width, height]) => {
   const small = await launch({ url, width, height, hasTouch: width < 1000, isMobile: width < 1000 })
   await small.page.waitForFunction(() => window.looseapex)
-  await small.page.click('[data-place=cruise-coast]')
+  await small.page.click('[data-tab="3"]')
   const over = await small.page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.cards > div, .choices .picker:not([hidden]), .home .play')].map((e) => e.getBoundingClientRect())
+    const boxes = [...document.querySelectorAll('.cards > button, .tabs button, .choices .picker:not([hidden]), .home .play')].map((e) => e.getBoundingClientRect())
     return boxes.some((a, i) => a.right > innerWidth + 1 || a.bottom > innerHeight + 1 || boxes.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))
   })
   check(`menu ${width}x${height}: roads to cruise fit`, !over)
@@ -37,8 +37,8 @@ const sizes = Promise.all([[1280, 720], [844, 390], [740, 360], [390, 844], [360
 }))
 
 await ready()
-await page.click('[data-place=cruise-coast]')
-check('no board for it in the menu', !(await page.locator('[data-board^=cruise]').count()))
+await page.click('[data-tab="3"]')
+check('no board for it in the menu', !(await page.locator('[data-board]').isVisible()))
 await Promise.all([page.waitForEvent('load'), page.click('.play')])
 await ready()
 check('it opens with the line', (await page.locator('.tape h2').innerText()) === 'pon tu playlist favorita' && (await page.evaluate(() => looseapex.race.phase)) === 'waiting')

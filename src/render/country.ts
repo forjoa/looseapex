@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import type { Race } from '../sim/race.ts'
 import { GhostView } from './ghost-view.ts'
+import { Giant } from './giant.ts'
 import { PropsMesh } from './props-mesh.ts'
 import { Roadside } from './roadside.ts'
 import { Sea } from './sea.ts'
@@ -24,9 +25,14 @@ export class Country {
   private sea: Sea | null = null
   private falling: Falling | null = null
   private race: Race
+  private giant: Giant | null = null
+  private sunDir: THREE.Vector3
+  private night: boolean
 
   constructor(race: Race, cfg: CarConfig, title: string, sunDir: THREE.Vector3, calm: boolean, night = false) {
     this.race = race
+    this.sunDir = sunDir
+    this.night = night
     const { sea, woods, weather, wild } = race.terrain
     this.sky = buildSky(sunDir, !!sea, !woods && weather === 'dry' && !(race.cruise && sea), night)
     this.terrain = new TerrainMesh(race.terrain)
@@ -59,6 +65,25 @@ export class Country {
     return Math.max(this.heightAt(x, z), this.race.terrain.sea?.level ?? -Infinity)
   }
 
+  /** Somebody held a slide long enough: see giant.ts. Says whether there was anyone to wake. */
+  wake(towards: number, onBeat: (beat: number) => void) {
+    if (!this.giant) this.sky.add((this.giant = new Giant(this.sunDir, this.night)).group)
+    if (this.giant.awake) return false
+    this.giant.onBeat = onBeat
+    this.giant.wake(towards)
+    return true
+  }
+  /** Metres one can look in a direction before the land rises in the way. */
+  private room = (towards: number) => {
+    const { x, y, z } = this.sky.position
+    let d = 70
+    while (d < 700 && this.heightAt(x + Math.sin(towards) * d, z + Math.cos(towards) * d) - y < d * 0.07) d += 30
+    return d < 700 ? d : Infinity
+  }
+  sleep() {
+    this.giant?.sleep()
+  }
+
   /** The challenger may have driven another car. */
   addRival(cfg: CarConfig) {
     this.rival = new GhostView(cfg, '#ffc24a')
@@ -66,7 +91,7 @@ export class Country {
   }
 
   /** Returns how far there is anything to see, metres. */
-  update(dt: number, alpha: number, player: THREE.Vector3, cam: THREE.Vector3, drawDistance: number, showGhost: boolean, fog: THREE.Fog) {
+  update(dt: number, alpha: number, player: THREE.Vector3, cam: THREE.Vector3, drawDistance: number, showGhost: boolean, fog: THREE.Fog, look: number) {
     const { race } = this
     const racing = race.phase === 'racing' || race.phase === 'countdown'
     this.ghost.update(showGhost && racing ? race.best : null, race.clock, alpha, player)
@@ -74,6 +99,7 @@ export class Country {
     this.zones?.update(dt, player)
     this.sky.position.copy(cam)
     this.sea?.update(dt, cam)
+    this.giant?.update(dt, look, this.room)
     if (this.falling && race.cruise) this.falling.mesh.visible = this.raining
     if (this.falling?.mesh.visible) this.falling.update(dt, cam, race.vehicle.velocity)
     // Mist hides, but never so much that a slow machine sees less than a driver needs.

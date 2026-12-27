@@ -370,8 +370,10 @@ async function start() {
       else if (code === 'Enter' || code === 'Space') {
         // A button with the focus gets the key itself.
         if (!document.activeElement?.closest('.home, .paints')) play(home.choice)
-      } else if (code === 'ArrowRight' || code === 'ArrowDown' || code === 'KeyT') home.turnPlace(1)
-      else if (code === 'ArrowLeft' || code === 'ArrowUp') home.turnPlace(-1)
+      } else if (code === 'ArrowRight' || code === 'KeyT') home.turnPlace(1)
+      else if (code === 'ArrowLeft') home.turnPlace(-1)
+      else if (code === 'ArrowDown') home.turnTab(1)
+      else if (code === 'ArrowUp') home.turnTab(-1)
       else if (code === 'KeyV') home.turnCar(1)
       else if (code === 'Escape' && !home.closePaints()) setPaused(true)
     } else if (home) {
@@ -480,6 +482,9 @@ async function start() {
         }
         view.snap()
         view.particles.clear()
+        view.country?.sleep()
+        woken = false
+        slide = 0
         hud.message('', '', 0)
         break
       case 'beat':
@@ -613,6 +618,25 @@ async function start() {
   let knock = 0
   let multiplier = 1
   let wet = false
+  /** Seconds in one slide, or in several without a pause between them, and since the last one. */
+  let [slide, rest] = [0, 0]
+  /** Nobody is told about this. It comes up once a run. */
+  const EGG = { seconds: 4.5, pause: 0.5 }
+  let woken = false
+  /** A little tune of its own, one note to a beat. */
+  const tune = [262, 330, 392, 330, 294, 349, 440, 349, 262, 330, 392, 523, 494, 392, 523, 659]
+  const egg = () => {
+    const v = race.vehicle
+    if (v.drifting && Math.hypot(v.forwardSpeed, v.sideSpeed) > 5) [slide, rest] = [slide + STEP, 0]
+    else if ((rest += STEP) > EGG.pause) slide = 0
+    if (woken || slide < EGG.seconds || race.phase !== 'racing') return
+    woken = true
+    view.country!.wake(Math.atan2(v.velocity.x, v.velocity.z), (beat) => {
+      audio.beep(tune[beat % tune.length], 0.2, 0, 0.07)
+      if (beat % 4 === 0) audio.beep(tune[beat % tune.length] / 4, 0.3, 0, 0.12)
+    })
+    hud.message('you woke something up', 'good', 3)
+  }
   const afterStep = () => {
     const v = race.vehicle
     if (!race.terrain) {
@@ -660,6 +684,7 @@ async function start() {
       if (race.drift.multiplier > multiplier) audio.beep(440 + race.drift.multiplier * 110, 0.09)
       multiplier = race.drift.multiplier
     }
+    egg()
     const slip = Math.max(...v.wheels.map((w) => w.slip))
     if (slip > 0.35) pad.rumble(slip * 0.22, 60)
     // A wheel is in both hands: they feel what the tyres roll over.

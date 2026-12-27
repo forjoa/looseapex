@@ -47,6 +47,7 @@ export class View {
   /** Towards the sun. */
   private sunDir: THREE.Vector3
   private race: Run
+  private look = new THREE.Vector3()
   private first = false
   private outside = false
   private stand = false
@@ -248,7 +249,7 @@ export class View {
       fog.color.copy(sky.fog)
       fog.far = reach
       fog.near = reach * 0.15
-    } else this.country!.update(dt, alpha, position, cam.position, this.drawDistance, this.showGhost, fog)
+    } else this.country!.update(dt, alpha, position, cam.position, this.drawDistance, this.showGhost, fog, Math.atan2(cam.getWorldDirection(this.look).x, this.look.z))
 
     // Keep the one small shadow map centred just ahead of the car, snapped to its texels.
     const texel = 52 / this.sun.shadow.mapSize.x
