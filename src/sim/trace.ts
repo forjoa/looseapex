@@ -45,6 +45,9 @@ export class TraceRecorder {
   reset() {
     this.runs = []
   }
+  get empty() {
+    return !this.runs.length
+  }
   push(code: number) {
     const n = this.runs.length
     if (n && this.runs[n - 2] === code) this.runs[n - 1]++

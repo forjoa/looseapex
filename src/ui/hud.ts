@@ -126,6 +126,7 @@ export interface HudActions {
   home(): void
   camera(): void
   share(): void
+  clip(): void
   toggleBoard(): void
   /** Bests set today, or of all time. */
   since(today: boolean): void
@@ -199,6 +200,7 @@ export class Hud {
         <div data-el="extra"></div>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
         <div class="row">
+          <button class="second" data-act="clip">Export clip</button>
           <button class="second" data-act="share" data-el="share">Challenge a friend</button>
           <button class="second" data-act="board" data-el="toBoard">Leaderboard</button>
           <button class="second" data-act="home">Menu</button>
@@ -236,6 +238,7 @@ export class Hud {
         <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
         <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
         <label>Music on the highway <input type="checkbox" data-set="music" ${settings.music ? 'checked' : ''} /></label>
+        <button class="second" data-act="clip" data-el="clip" hidden>Export clip of this run</button>
         <button class="second" data-act="wheel" data-el="wheel" hidden></button>
         <button class="second" data-act="home">Main menu</button>
         <button class="second" data-act="leave" data-el="leave" hidden>Remove my runs from the boards</button>
@@ -253,6 +256,7 @@ export class Hud {
       if (act.dataset.act === 'home') actions.home()
       if (act.dataset.act === 'camera') actions.camera()
       if (act.dataset.act === 'share') actions.share()
+      if (act.dataset.act === 'clip') actions.clip()
       if (act.dataset.act === 'board') actions.toggleBoard()
       if (act.dataset.act === 'ever') actions.since(false)
       if (act.dataset.act === 'fresh') actions.since(true)
@@ -463,6 +467,8 @@ export class Hud {
 
   toggleSettings(open: boolean) {
     this.el.settings.hidden = !open
+    // Nothing driven yet, nothing to film.
+    this.el.clip.hidden = this.race.phase === 'waiting' || !this.race.soFar()
   }
 
   /** The co-driver. Redrawn only when there is something new to say. */

@@ -171,6 +171,11 @@ export class Highway {
     this.trace.event(by > 0 ? SHIFT_UP : SHIFT_DOWN)
   }
 
+  /** The run up to now, or all of it once it is over. null before there is one. */
+  soFar(): Trace | null {
+    return this.trace.empty ? null : this.trace.finish(game.physics, this.car.id, this.clock)
+  }
+
   private locate(near = this.spot.s) {
     const p = this.vehicle.body.translation()
     this.spot = this.path.locate(p.x, p.z, near)

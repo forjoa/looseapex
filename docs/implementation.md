@@ -228,6 +228,7 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/board-live.mjs [query]`: the same on the real site with a run called "test", removed at the end
 - `node tools/tour.mjs [url]`: screenshots of every place, car and screen, desktop and phone
 - `node tools/arena-run.ts [seeds]`: what bots score in the bowl, per car
+- `node tools/clip.mjs [url] [outDir] [cases]`: exports a clip in every mode, on a phone, without a gpu and in firefox, and takes the files apart (needs ffprobe)
 - `node tools/loop.mjs [url]`: daily stage, sharing, and the same run replayed in chromium and firefox
 - `tools/release.sh`: tag, push and publish the changelog section as a github release
 - `node tools/speed-feel.mjs [url]`: how much the picture moves at 20, 60, 100 and 140 km/h
@@ -243,9 +244,30 @@ when measuring: compare two builds in turns, never against an old number. an idl
 - `node tools/surface-sound.mjs [url]`: loudness and brightness of each surface, rolling and sliding
 - `node tools/map.ts out.svg`: the route from above, and how close its legs get
 
+## export clip (v4.9)
+
+```mermaid
+flowchart LR
+    T[inputs of the run<br/>soFar] --> A[scout: driven without a picture<br/>length, best part, same last tick?]
+    A --> P[partOf: which ticks]
+    P --> F[film: driven again, picture by picture<br/>own world, own View, own Feel]
+    F -->|canvas + hud| V[video encoder]
+    F -->|when, how loud| S[offline audio, played at the end]
+    V --> M[mp4 in memory]
+    S --> M
+    M --> O[share sheet or download]
+```
+
+- everything is in `src/clip`, one lazy chunk of 74 kB (the muxer is [mediabunny](https://mediabunny.dev), MPL-2.0). `src/clip/plan.ts` knows nothing of the browser and is tested in node
+- `Rerun` in `sim/replay.ts` drives a trace one tick at a time; the challenge ghost and the server use the same one through `Replay`
+- `src/feel.ts` holds dust, knocks, chimes and slow motion for the game and the clip alike. what is added to one is in the other
+- a cruise keeps its inputs now, about ten a second and in memory only, and rounds them as every other mode always has. after an hour of cruising, the export first drives that hour again without a picture
+- the sound is laid out before it is played: an offline context whose `currentTime` says what it is told. pausing the context on the way would be simpler, and firefox cannot
+- `node tools/clip.mjs [url] [outDir] [cases]` exports every mode in a real browser and counts the pictures with ffprobe
+
 ## data and credits
 
-terrain is procedural (seeded noise around the route), models, textures and sounds are generated in code. no third-party assets, so nothing to attribute beyond three.js (mit) and rapier (apache 2.0).
+terrain is procedural (seeded noise around the route), models, textures and sounds are generated in code. no third-party assets, so nothing to attribute beyond the libraries: three.js (mit), rapier (apache 2.0), mediabunny (mpl 2.0) and, only where the browser has no aac encoder of its own, ffmpeg's in wasm (lgpl 2.1).
 
 ## courses without a road (v2.0)
 

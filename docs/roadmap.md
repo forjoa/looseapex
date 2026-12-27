@@ -74,7 +74,6 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - tuning the highway with real players: how long they last, whether they go again, where it annoys
 - a new car taken from the traffic, earned like the paint. it needs a chassis, a cockpit and tests of its own
-- a short clip of the last seconds after a crash, if it can be recorded without slowing a weak phone
 - installable, and playable without a connection
 - oncoming traffic, rain and fog on the highway, only if the highway proves to be what people come back for
 
