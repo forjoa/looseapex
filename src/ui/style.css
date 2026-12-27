@@ -221,3 +221,28 @@ body.manual .speed em { font-size: 34px; }
 body.home-open .panel.board { background: rgb(35 31 43 / 0.97); }
 .board ol { flex: 0 1 auto; min-height: 92px; max-height: none; }
 @media (max-height: 460px) { .panel.board { padding-block: 10px; } .board h2 { font-size: 21px; } .board .picker { margin-top: 4px; padding: 2px; } .board .picker button { min-height: 32px; font-size: 14px; } .board ol { margin-top: 6px; } .board .main { min-height: 44px; margin-top: 8px; } }
+
+/* Cruise. Only what a drive needs, and after a few seconds not even that. */
+.cruise :is(.strip, .clock, .score, .intro, .count, .touch .drift, [data-act='restart'], .buttons [data-act='board']) { display: none; }
+.cruise :is(.buttons, .speed, .hints, .touch) { transition: opacity 1.2s; }
+.cruise.asleep :is(.buttons, .speed, .hints, .touch) { opacity: 0; }
+.cruise.asleep { cursor: none; }
+.cruise.photo #ui > * { visibility: hidden; }
+.cruise:not(.photo) .radio { visibility: visible; }
+.tape { width: min(94vw, 460px); max-height: calc(100dvh - 12px); overflow-y: auto; }
+.tape h2 { font: italic 900 clamp(26px, 6vw, 38px)/1.05 system-ui, sans-serif; letter-spacing: -0.04em; }
+.tape label { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.tape label input { flex: 1; min-width: 0; }
+.tape form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-top: 14px; }
+.tape form label { display: grid; gap: 5px; margin: 0; font-size: 14px; }
+.tape form input { height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: rgb(255 246 230 / 0.14); color: var(--paper); font: 500 16px system-ui, sans-serif; }
+.tape form button { min-height: 44px; padding: 0 18px; }
+.radio { position: absolute; left: var(--edge); bottom: max(14px, env(safe-area-inset-bottom)); width: 240px; pointer-events: auto; }
+.radio[hidden] { display: none; }
+.radio iframe { display: block; width: 240px; height: 200px; border: 0; border-radius: 12px; background: #000; }
+.radio p { display: flex; gap: 6px; margin-top: 6px; }
+.radio button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: rgb(35 31 43 / 0.6); color: var(--paper); font: 600 14px system-ui, sans-serif; cursor: pointer; }
+.cruise:has(.radio:not([hidden])) .hints { display: none; }
+body[data-device='touch'] .radio { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
+@media (max-height: 460px) { .tape { width: min(94vw, 660px); } .panel.tape .pickers { grid-template-columns: 1fr 1fr; margin-top: 8px; } .tape form, .tape label { margin-top: 8px; } .tape h2 { font-size: 24px; } .tape .fine, .tape .note { font-size: 13px; margin-top: 4px; } }
+@media (max-height: 380px) { .panel.tape { padding-block: 10px; } .tape .note { display: none; } .tape .main { min-height: 46px; } }

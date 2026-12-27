@@ -1,5 +1,6 @@
 import type { CarConfig } from '../config/car.ts'
 import { cars } from '../config/cars.ts'
+import { byNight, cruises, isCruise, type CruiseName } from '../config/cruises.ts'
 import { changeable, circuits, isCircuit, stages } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
 import { loadDays, longestStreak, streak } from '../days.ts'
@@ -27,7 +28,9 @@ const cards: [Place, string, string][] = [
   ['mesa', 'Mesa', 'Open desert, any line'],
   ['bowl', 'Bowl', 'Drift for points'],
   ['hills', 'Circuits', ''],
+  ['cruise-coast', 'Cruise', ''],
 ]
+const easy = ['cruise-coast', 'cruise-mountain', 'cruise-forest'] as const
 const laps: Record<(typeof circuits)[number], string> = {
   hills: 'A blind crest, then the drop',
   proving: 'Flat, tight, all about the gas',
@@ -69,7 +72,7 @@ export class Home {
     this.root.innerHTML = `
       <header><h1>looseapex</h1><p>Pick a road. Drive it better than last time.</p></header>
       <div class="cards" role="group" aria-label="What to drive">${cards.map(([id, name, line]) => `
-        <div><button data-place="${id}" style="background-image:url(./cards/${id}.jpg)"><b>${name}</b><span>${line}</span><em></em></button><button data-board="${id}" title="Leaderboard" aria-label="Leaderboard: ${name}">${bars}</button></div>`).join('')}
+        <div><button data-place="${id}" style="background-image:url(./cards/${id}.jpg)"><b>${name}</b><span>${line}</span><em></em></button>${isCruise(id) ? '' : `<button data-board="${id}" title="Leaderboard" aria-label="Leaderboard: ${name}">${bars}</button>`}</div>`).join('')}
       </div>
       <div class="garage">
         <div class="car" role="group" aria-label="Car">
@@ -80,6 +83,7 @@ export class Home {
         <div class="choices">
           <div class="picker" role="group" aria-label="View"><button data-inside="1">First person</button><button data-inside="">Behind</button></div>
           <div class="picker laps" role="group" aria-label="Circuit">${circuits.map((c) => `<button data-lap="${c}">${title(c)}</button>`).join('')}</div>
+          <div class="picker roads" role="group" aria-label="Road">${easy.map((c) => `<button data-road="${c}">${title(c.slice(7))}</button>`).join('')}</div>
           <div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-sky="${w}">${title(w)}</button>`).join('')}</div>
         </div>
         <button class="play">Play</button>
@@ -103,7 +107,7 @@ export class Home {
       if (this.closePaints()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
-      const { place, turn, inside, sky, lap, board } = b.dataset
+      const { place, turn, inside, sky, lap, board, road } = b.dataset
       if (b.classList.contains('play')) actions.play(this.choice)
       else if (board) {
         // Of the circuits, the one already chosen.
@@ -116,14 +120,18 @@ export class Home {
       else if (b.dataset.paints !== undefined) this.openPaints()
       else if (turn) this.turnCar(Number(turn))
       else if (lap) this.pick(lap as Place)
+      else if (road) this.pick(byNight(road as CruiseName, this.dark))
       else if (sky) this.set({ weather: sky as Weather })
       else if (inside !== undefined) this.look(!!inside)
     })
     this.draw()
   }
 
+  private get dark() {
+    return this.choice.place.endsWith('-night')
+  }
   private get group() {
-    return this.choice.place === 'highway' || this.choice.place === 'rush' ? 'highway' : 'stages'
+    return isCruise(this.choice.place) ? 'cruise' : this.choice.place === 'highway' || this.choice.place === 'rush' ? 'highway' : 'stages'
   }
   private look(inside: boolean) {
     this.settings.inside[this.group] = inside
@@ -160,7 +168,7 @@ export class Home {
   }
   turnPlace(by: number) {
     // The arrows go through the circuits one by one, as if each had a card.
-    const all = cards.flatMap(([id]) => (isCircuit(id) ? circuits : [id]))
+    const all = cards.flatMap(([id]) => (isCircuit(id) ? circuits : isCruise(id) ? easy.map((c) => byNight(c, this.dark)) : [id]))
     this.pick(all[(all.indexOf(this.choice.place) + by + all.length) % all.length])
   }
 
@@ -176,7 +184,12 @@ export class Home {
         b.dataset.place = place
         b.style.backgroundImage = `url(./cards/${place}.jpg)`
       }
+      if (isCruise(b.dataset.place!) && isCruise(place)) {
+        b.dataset.place = place
+        b.style.backgroundImage = `url(./cards/${place}.jpg)`
+      }
       const id = b.dataset.place as Place
+      if (isCruise(id)) b.querySelector('span')!.textContent = `${isCruise(place) ? `${title(cruises[id].name)}. ` : ''}No clock, your music`
       if (isCircuit(id)) b.querySelector('span')!.textContent = isCircuit(place) ? `${title(stages[id].name)}: ${laps[id].replace(/^./, (l) => l.toLowerCase())}` : 'Flying laps against the clock'
       b.setAttribute('aria-pressed', String(id === place))
       const best = bestRun(stageAt(id, today(), weather), car)
@@ -190,6 +203,8 @@ export class Home {
     if (!this.colours.hidden) this.drawPaints(car)
     root.querySelector<HTMLElement>('.laps')!.hidden = !isCircuit(place) || circuits.length < 2
     for (const b of root.querySelectorAll<HTMLElement>('[data-lap]')) b.setAttribute('aria-pressed', String(b.dataset.lap === place))
+    root.querySelector<HTMLElement>('.roads')!.hidden = !isCruise(place)
+    for (const b of root.querySelectorAll<HTMLElement>('[data-road]')) b.setAttribute('aria-pressed', String(place.startsWith(b.dataset.road!)))
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)
     for (const b of root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-pressed', String(b.dataset.sky === weather))
     for (const b of root.querySelectorAll<HTMLElement>('[data-inside]')) b.setAttribute('aria-pressed', String(!!b.dataset.inside === this.settings.inside[this.group]))

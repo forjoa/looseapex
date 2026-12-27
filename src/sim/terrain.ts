@@ -57,6 +57,7 @@ export class Terrain implements Ground {
   readonly wild: WildConfig | null
   readonly sea: SeaConfig | null
   readonly woods: WoodsConfig | null
+  /** Kerbs, run-off and all that. A cruise borrows only the drawn line. */
   readonly circuit: CircuitConfig | null
   readonly weather: Weather
 
@@ -66,7 +67,7 @@ export class Terrain implements Ground {
     this.wild = stage.wild ?? null
     this.sea = stage.sea ?? null
     this.woods = stage.woods ?? null
-    this.circuit = stage.circuit ?? null
+    this.circuit = (!stage.cruise && stage.circuit) || null
     this.weather = stage.weather ?? 'dry'
     this.noise = makeNoise(stage.seed)
     let [xa, xb, za, zb] = [Infinity, -Infinity, Infinity, -Infinity]
@@ -95,7 +96,7 @@ export class Terrain implements Ground {
     this.near = new Int16Array(n).fill(-1)
 
     this.stampRoad()
-    this.shape()
+    this.shape(stage.circuit?.hills ?? 1)
     if (this.arena) this.shapeBowl(this.arena)
     this.start = this.poseAt(road.gates[0] - (stage.circuit?.runUp ? stage.circuit.runUp / ROAD_STEP : 7))
   }
@@ -150,7 +151,7 @@ export class Terrain implements Ground {
     }
   }
 
-  private shape() {
+  private shape(hills: number) {
     const { road, nx, nz, noise } = this
     // Coarse pass: inverse-distance blend of road height and snow line.
     const step = 4
@@ -205,7 +206,6 @@ export class Terrain implements Ground {
         const z = this.z0 + iz * CELL
         const d = coarse(far, ix, iz)
         const ridge = noise.fbm(x / 95 + 3, z / 95, 3)
-        const hills = this.circuit?.hills ?? 1
         // Rolling and drivable close to the road, real mountainside further out.
         let h = coarse(base, ix, iz)
         h += noise.noise(x / 17, z / 17) * 1.5 * smoothstep(9, 30, d)

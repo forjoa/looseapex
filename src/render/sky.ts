@@ -3,7 +3,7 @@ import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
 
 /** Gradient dome plus a ring of far peaks. Drawn after the land, so only the pixels that show cost anything. */
-export function buildSky(sun: THREE.Vector3, sea = false, peaks = true): THREE.Group {
+export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = false): THREE.Group {
   const group = new THREE.Group()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1400, 24, 12),
@@ -15,11 +15,12 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true): THREE.G
         mid: { value: new THREE.Color(P.skyMid) },
         horizon: { value: new THREE.Color(P.horizon) },
         fogColor: { value: new THREE.Color(P.fog) },
-        sun: { value: sun }, glow: { value: new THREE.Color(P.sun) },
+        sun: { value: sun }, glow: { value: new THREE.Color(P.sun) }, night: { value: Number(night) },
       },
       vertexShader: `varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
-        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; uniform vec3 glow; varying vec3 dir;
+        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; uniform vec3 glow; uniform float night; varying vec3 dir;
+        float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
         void main() {
           vec3 d = normalize(dir);
           float h = max(d.y, 0.0);
@@ -28,6 +29,7 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true): THREE.G
           c = mix(c, top, smoothstep(0.1, 0.62, h));
           c = mix(c, horizon, pow(s, 6.0) * 0.55);
           c += glow * (pow(s, 90.0) * 0.35 + smoothstep(0.9992, 0.9996, s) * 1.2);
+          if (night > 0.0) c += step(0.9965, hash(floor(d * 150.0))) * smoothstep(0.5, 0.1, length(fract(d * 150.0) - 0.5)) * smoothstep(0.03, 0.3, h) * 0.9;
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>

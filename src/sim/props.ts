@@ -39,6 +39,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
 
   // Gates first: nothing may stand in them.
   road.gates.forEach((g, i) => {
+    if (stage.cruise) return
     // A circuit has a banner over the line and nothing else in the way.
     if (t.circuit && i > 0 && (road.lap || i < road.gates.length - 1)) return
     const p = t.poseAt(g)
@@ -69,13 +70,15 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   }
 
   if (stage.wild) return placeWild(t, props, r)
-  if (stage.circuit) return placeCircuit(t, props, r, stage.circuit.trees)
+  if (t.circuit) return placeCircuit(t, props, r, t.circuit.trees)
   if (stage.woods) return placeWoods(t, props, r, stage.woods.room)
 
+  /** Of a loop only the lap: its two ends lie on the same ground. */
+  const last = road.lap ? road.to : road.count - 1
   // Rails on the outside of tight corners, chevrons behind them as the braking reference.
   // By the sea every right-hander has a wall on the water side. On the left ones, cutting is at your own risk.
   const walled = (k: number) => Math.abs(k) > 1 / 52 || (t.sea !== null && k < -1 / 260)
-  for (let i = 6; i < road.count - 8; i += 2) {
+  for (let i = road.from + 6; i < last - 7; i += 2) {
     const k = road.curvature[i]
     const outside = -Math.sign(k)
     if (walled(k)) {
@@ -95,7 +98,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     }
   }
   // Marker poles along both edges: they give speed something to be measured against.
-  for (let i = 4; i < road.count - 4; i += road.surface[i] === 'snow' ? 8 : 12)
+  for (let i = road.from + 4; i < last - 3; i += road.surface[i] === 'snow' ? 8 : 12)
     for (const side of [1, -1]) props.poles.push({ ...beside(i, side, 0.9), yaw: road.yaw[i], scale: road.surface[i] === 'snow' ? 1.7 : 1, tone: r() })
 
   const clearOfGates = (x: number, z: number) => props.gates.every((g) => near(g, x, z) > (g.half + 4) * (g.half + 4))
@@ -253,13 +256,14 @@ function placeWoods(t: Terrain, props: Props, r: () => number, room: number): Pr
     return { x, z, y: t.heightAt(x, z) }
   }
   const clearOfGates = (x: number, z: number) => props.gates.every((g) => near(g, x, z) > (g.half + 1.5) * (g.half + 1.5))
-  for (let i = 4; i < road.count - 4; i += 12)
+  const last = road.lap ? road.to : road.count - 1
+  for (let i = road.from + 4; i < last - 3; i += 12)
     for (const side of [1, -1]) props.poles.push({ ...at(i, side * (road.half[i] + 0.9)), yaw: road.yaw[i], scale: 1, tone: r() })
-  for (let i = 6; i < road.count - 8; i++) {
+  for (let i = road.from + 6; i < last - 7; i++) {
     const k = road.curvature[i]
     if (Math.abs(k) > 1 / 50 && i % 7 === 6) props.chevrons.push({ ...at(i, -Math.sign(k) * (road.half[i] + 2)), yaw: road.yaw[i], scale: 1, tone: r(), left: k > 0 })
   }
-  for (let i = 0; i < road.count; i++)
+  for (let i = road.from; i < road.to; i++)
     for (const side of [1, -1])
       for (let n = 0; n < 2; n++) {
         const [a, b, tone, kind] = [r(), r(), r(), r()]

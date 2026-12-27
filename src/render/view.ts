@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { rideHeight, standing, type CarConfig } from '../config/car.ts'
-import { moods, type MoodId } from '../config/moods.ts'
+import { lightOf, type MoodId } from '../config/moods.ts'
 import { palette as P } from '../config/palette.ts'
 import type { Run } from '../sim/run.ts'
 import { STEP } from '../sim/simulation.ts'
@@ -59,12 +59,14 @@ export class View {
   /** Weak or low sun: people put their lamps on. */
   private dim: boolean
 
-  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId }, antialias = true, paint: string | null = null) {
+  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId; night?: boolean }, antialias = true, paint: string | null = null) {
     this.race = race
     this.paint = paint
-    this.sunDir = new THREE.Vector3(...moods[stage.mood].sunDir).normalize()
-    this.sun.intensity = moods[stage.mood].sunPower
-    this.dim = moods[stage.mood].sunPower < 2 || moods[stage.mood].sunDir[1] < 0.28
+    const light = lightOf(stage.mood, stage.night)
+    this.sunDir = new THREE.Vector3(...light.sunDir).normalize()
+    this.sun.intensity = light.sunPower
+    if (light.skyPower) this.ambient.intensity = light.skyPower
+    this.dim = light.sunPower < 2 || light.sunDir[1] < 0.28
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFShadowMap
@@ -94,8 +96,10 @@ export class View {
     this.car.model.root.traverse((m) => { if (m instanceof THREE.Mesh && !(m.material as THREE.Material).transparent) m.renderOrder = -4 })
     scene.add(this.car.model.root, this.blob, this.marks.mesh, this.lines.mesh, this.particles.points)
     if (race.terrain) {
-      const country = (this.country = new Country(race, cfg, stage.title ?? stage.name, this.sunDir, this.calm))
+      const country = (this.country = new Country(race, cfg, stage.title ?? stage.name, this.sunDir, this.calm, stage.night))
       scene.add(country.group)
+      this.chase.easy = race.cruise
+      if (stage.night) this.lightUp()
       this.chase.heightAt = (x, z) => country.surfaceAt(x, z)
     } else {
       const world = (this.highway = new HighwayWorld(race))
@@ -105,6 +109,17 @@ export class View {
       this.chase.heightAt = () => lift(race.spot.s - 6)
     }
   }
+
+  /** Real lamps sit so low that a flat road hardly answers them. These hang above the nose. */
+  private lightUp() {
+    const beam = (this.beam = new THREE.SpotLight('#ffe3b0', 1, 120, 0.5, 0.9, 1))
+    beam.position.set(0, 5.2, 1.5)
+    beam.target.position.set(0, -1, 25)
+    this.car.model.root.add(beam, beam.target)
+  }
+  private beam: THREE.SpotLight | null = null
+  /** The switch, where there is a night to use it in. */
+  lamps = true
 
   addRival(cfg: CarConfig) {
     this.country?.addRival(cfg)
@@ -194,7 +209,8 @@ export class View {
   render(dt: number, alpha: number, roughness: number) {
     const { race, chase, sun } = this
     const cam = chase.camera
-    this.car.lit = this.highway ? this.highway.dark > 0.3 : this.dim
+    this.car.lit = this.highway ? this.highway.dark > 0.3 : this.dim && this.lamps
+    if (this.beam) this.beam.intensity = this.lamps ? 95 : 0
     this.car.update(alpha, race.vehicle.braking)
     const { root } = this.car.model
     const { position, quaternion } = root

@@ -60,6 +60,8 @@ export class Engine {
   private nextPop = 0
   /** From the driver's seat: less of the exhaust's edge. */
   inside = false
+  /** No pops, and less of the top. */
+  mellow = false
 
   constructor(ctx: BaseAudioContext, to: AudioNode, noise: AudioBuffer, car: string) {
     this.ctx = ctx
@@ -159,7 +161,7 @@ export class Engine {
     const [low, high, more] = v.level
     to(this.out.gain, running ? lerp(low, high, revs ** 0.8) + gas * more * (0.35 + 0.65 * revs) : 0, 0.035)
     const [shut, top, wide] = v.open
-    to(this.filter.frequency, (lerp(shut, top, revs) + gas * wide * (0.3 + 0.7 * revs)) * (this.inside ? 0.72 : 1), 0.05)
+    to(this.filter.frequency, (lerp(shut, top, revs) + gas * wide * (0.3 + 0.7 * revs)) * (this.inside ? 0.72 : 1) * (this.mellow ? 0.7 : 1), 0.05)
 
     if (this.whistle && v.turbo) {
       const want = gas * clamp(revs * 1.9, 0, 1)
@@ -209,6 +211,7 @@ export class Engine {
   }
 
   private pop(level: number, delay = 0) {
+    if (this.mellow) return
     this.burst('lowpass', 1500, 260, 0.9, level * 1.5, 0.07 + Math.random() * 0.05, delay)
     this.burst('bandpass', 190, 90, 1.4, level * 2.2, 0.1, delay)
   }

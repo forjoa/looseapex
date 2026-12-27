@@ -48,6 +48,10 @@ export interface StageConfig {
   cars?: number
   /** Present where trees line the road from start to finish. */
   woods?: WoodsConfig
+  /** No clock, no gates, no end: a loop to drive for its own sake. */
+  cruise?: boolean
+  /** The same place by moonlight. */
+  night?: boolean
   /** Present where the road follows a drawn line instead of sections. */
   circuit?: CircuitConfig
 }

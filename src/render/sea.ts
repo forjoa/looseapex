@@ -31,7 +31,7 @@ export class Sea {
   private boats: { mesh: THREE.Mesh; phase: number }[] = []
   private level: number
 
-  constructor(t: Terrain, sun: THREE.Vector3) {
+  constructor(t: Terrain, sun: THREE.Vector3, night = false) {
     const sea = t.sea!
     this.level = sea.level
     this.water = new THREE.Mesh(
@@ -41,7 +41,7 @@ export class Sea {
         depthWrite: false,
         uniforms: {
           time: { value: 0 }, sun: { value: sun }, glow: { value: new THREE.Color(P.sun) },
-          deep: { value: new THREE.Color(t.weather === 'dry' ? '#07496b' : '#2b4654') }, light: { value: new THREE.Color(t.weather === 'dry' ? '#1d8f9e' : '#5d7f88') }, haze: { value: new THREE.Color(P.fog) },
+          deep: { value: new THREE.Color(night ? '#060f2a' : t.weather === 'dry' ? '#07496b' : '#2b4654') }, light: { value: new THREE.Color(night ? '#1c3566' : t.weather === 'dry' ? '#1d8f9e' : '#5d7f88') }, haze: { value: new THREE.Color(P.fog) },
         },
         vertexShader: 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.0); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `
@@ -84,6 +84,7 @@ export class Sea {
     const tower = new THREE.Mesh(lighthouse(), material)
     tower.position.copy(out(sea.lighthouse, 72))
     tower.scale.setScalar(1.25)
+    if (night) tower.add(new THREE.Mesh(cylinder(1.4, 1.4, 1.9, 23.4), new THREE.MeshBasicMaterial({ color: '#ffe9a8', fog: false })))
     this.group.add(tower)
     const r = rng(90)
     const hull = boat()

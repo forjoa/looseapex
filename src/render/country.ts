@@ -25,10 +25,10 @@ export class Country {
   private falling: Falling | null = null
   private race: Race
 
-  constructor(race: Race, cfg: CarConfig, title: string, sunDir: THREE.Vector3, calm: boolean) {
+  constructor(race: Race, cfg: CarConfig, title: string, sunDir: THREE.Vector3, calm: boolean, night = false) {
     this.race = race
     const { sea, woods, weather, wild } = race.terrain
-    this.sky = buildSky(sunDir, !!sea, !woods && weather === 'dry')
+    this.sky = buildSky(sunDir, !!sea, !woods && weather === 'dry' && !(race.cruise && sea), night)
     this.terrain = new TerrainMesh(race.terrain)
     this.props = new PropsMesh(race.props, title, wild ? 'desert' : sea ? 'coast' : woods || (race.terrain.circuit?.trees ?? 0) >= 2 ? 'forest' : 'mountain')
     this.roadside = new Roadside(race.terrain)
@@ -39,13 +39,17 @@ export class Country {
     for (const [o, order] of [[this.props.group, -3], [this.roadside.group, -2]] as const)
       o.traverse((m) => { if (m instanceof THREE.Mesh && !(m.material as THREE.Material).transparent) m.renderOrder = order })
     if (weather !== 'dry') this.group.add((this.falling = new Falling(weather, calm)).mesh)
-    if (sea) this.group.add((this.sea = new Sea(race.terrain, sunDir)).group)
+    else if (race.cruise) this.group.add((this.falling = new Falling('rain', calm, 0.6)).mesh)
+    if (sea) this.group.add((this.sea = new Sea(race.terrain, sunDir, night)).group)
     // Placed once and never moved: no need to walk through all of it every frame.
     for (const g of [this.terrain.group, this.props.group, this.roadside.group]) {
       g.updateMatrixWorld(true)
       g.updateMatrixWorld = () => {}
     }
   }
+
+  /** On a cruise it rains when the driver likes it to. Only to look at: the road stays as it is. */
+  raining = false
 
   heightAt(x: number, z: number) {
     return this.race.terrain.heightAt(x, z)
@@ -70,10 +74,11 @@ export class Country {
     this.zones?.update(dt, player)
     this.sky.position.copy(cam)
     this.sea?.update(dt, cam)
-    this.falling?.update(dt, cam, race.vehicle.velocity)
+    if (this.falling && race.cruise) this.falling.mesh.visible = this.raining
+    if (this.falling?.mesh.visible) this.falling.update(dt, cam, race.vehicle.velocity)
     // Mist hides, but never so much that a slow machine sees less than a driver needs.
     const { woods, weather } = race.terrain
-    const clear = Math.min(woods?.mist ?? 1, weather === 'rain' ? 0.6 : weather === 'snow' ? 0.5 : 1)
+    const clear = Math.min(woods?.mist ?? 1, weather === 'rain' ? 0.6 : this.raining ? 0.7 : weather === 'snow' ? 0.5 : 1)
     const reach = clear < 1 ? Math.max(130, drawDistance * clear) : drawDistance
     fog.far = reach
     fog.near = reach * (clear < 1 ? 0 : 0.12)

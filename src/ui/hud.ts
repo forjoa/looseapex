@@ -69,6 +69,24 @@ const highwayHints: Record<Device, [string, string][]> = {
     ['right thumb', 'boost, brake'],
   ],
 }
+const cruiseHints: Record<Device, [string, string][]> = {
+  keyboard: [
+    ['W A S D / arrows', 'drive'],
+    ['X', 'hold this speed'],
+    ['L', 'music and light'],
+    ['B / H / G', 'rain, horn, lamps'],
+    ['O', 'photo'],
+    ['F', 'first person or behind'],
+  ],
+  gamepad: [
+    ['stick', 'steer'],
+    ['RT / LT', 'gas / brake'],
+    ['Y', 'back on the road'],
+    ['menu', 'settings'],
+  ],
+  wheel: [['wheel, pedals', 'drive']],
+  touch: highwayHints.touch.slice(0, 1).concat([['right thumb', 'gas, brake']]),
+}
 const shifter: Record<Device, string> = { keyboard: 'Q / E', gamepad: 'LB / RB', wheel: 'paddles', touch: '− / +' }
 const callToAction: Record<Device, string> = {
   keyboard: 'press any key to start',
@@ -133,11 +151,11 @@ export class Hud {
   constructor(race: Run, settings: Settings, stage: StageInfo, actions: HudActions) {
     this.race = race
     this.settings = settings
-    this.notes = race.drift || !race.terrain || race.terrain.wild ? [] : paceNotes(race.terrain.road)
+    this.notes = race.drift || !race.terrain || race.cruise || race.terrain.wild ? [] : paceNotes(race.terrain.road)
     document.body.classList.toggle('arena', !!race.drift || !race.terrain)
     document.body.classList.toggle('highway', !race.terrain)
     let [bands, ticks] = ['', '']
-    if (race.terrain) {
+    if (race.terrain && !race.cruise) {
     const { road } = race.terrain
     const { gates } = race
     const span = gates[gates.length - 1] - gates[0]
@@ -158,6 +176,9 @@ export class Hud {
         <button data-act="respawn" title="Back to last checkpoint (C)">${icon('M5 4v16M5 5h12l-3 4 3 4H5')}<span class="sr">Back to last checkpoint</span></button>
         <button data-act="restart" title="Restart (R)">${icon('M4 12a8 8 0 1 0 3-6.2M4 4v5h5')}<span class="sr">Restart</span></button>
         <button data-act="board" title="Leaderboard (L)">${icon('M5 20v-7h4v7M10 20V5h4v15M15 20v-10h4v10M3 20h18')}<span class="sr">Leaderboard</span></button>
+        ${race.terrain && race.cruise ? `<button data-act="steady" title="Hold this speed (X)">${icon('M4 18a9 9 0 1 1 16 0M12 15l4-5')}<span class="sr">Hold this speed</span></button>
+        <button data-act="rain" title="Rain (B)">${icon('M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.5-1A4.5 4.5 0 0 1 17 15M8 18l-1 3M13 17l-1 4M17 18l-1 3')}<span class="sr">Rain</span></button>
+        <button data-act="tape" title="Music and light (L)">${icon('M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 0 1 5 0')}<span class="sr">Music and light</span></button>` : ''}
         <button data-act="camera" title="First person or from behind (F)">${icon('M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12M12 9.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 0 0 0-5.6')}<span class="sr">Change view</span></button>
         <button data-act="settings" title="Settings (Esc)">${icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5')}<span class="sr">Settings</span></button>
       </div>
@@ -281,7 +302,8 @@ export class Hud {
     if (document.body.dataset.device === d && !again) return
     document.body.dataset.device = d
     const drift = this.race.drift
-    const list = this.race.terrain ? hints[d].map(([k, v]) => [k, drift ? v.replace('last checkpoint', 'back to the start') : v]) : [...highwayHints[d]]
+    const { race } = this
+    const list = race.terrain && race.cruise ? [...cruiseHints[d]] : this.race.terrain ? hints[d].map(([k, v]) => [k, drift ? v.replace('last checkpoint', 'back to the start') : v]) : [...highwayHints[d]]
     if (this.settings.manual && shifter[d]) list.splice(-1, 0, [shifter[d], 'gears'])
     this.el.hints.innerHTML = list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
@@ -480,6 +502,7 @@ export class Hud {
       if (this.el.score.parentElement!.dataset.live !== live) this.el.score.parentElement!.dataset.live = live
       return
     }
+    if (race.cruise) return
     const g = race.gates
     const at = (i: number) => `${(Math.min(1, Math.max(0, (i - g[0]) / (g[g.length - 1] - g[0]))) * 100).toFixed(2)}%`
     this.el.mark.style.left = at(race.roadIndex)

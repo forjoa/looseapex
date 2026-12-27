@@ -22,6 +22,7 @@ const s = await page.evaluate(async (gpu) => {
   const bot = race.terrain ? Bot.keyboardBot(race, Bot.skills.expert, 2) : Bot.highwayBot(race, 0.7, 3, 2)
   const step = race.step.bind(race)
   race.step = () => step(race.phase === 'racing' ? bot() : { steer: 0, throttle: 0, brake: 0, handbrake: false, digital: true })
+  looseapex.cruise?.tape.open(false)
   race.restart(11)
   const f = []
   const log = []

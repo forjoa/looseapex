@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.5.0 — road therapy
+
+- **cruise.** three long roads that never end: round an island, through the mountains, through a forest. no clock, no score, no police, no gates, no board. you cannot lose
+- pon tu playlist favorita: put your music on in whatever app you use and choose how quiet the car is under it. or paste a youtube playlist and it plays in a corner, with their player and their ads
+- golden hour or night, with stars, a moon over the sea and your lamps on the road. clear or soft rain, and rain takes no grip away
+- after a few seconds the screen is only road. any key that does not drive brings the rest back for a moment
+- X holds your speed, B is rain, H a soft horn, G the lamps, O a clean picture, L music and light
+- the engine is lower and warmer here: it leaves out its pops and its top
+
 ## v4.4.0 — who is first?
 
 - **the board of any road, without driving it.** every card in the menu has a button for it, on a keyboard it is L. thank you, álvaro

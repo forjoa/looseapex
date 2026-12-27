@@ -47,6 +47,8 @@ export class Race {
   readonly drift: DriftScore | null
   /** Session length in ticks, in arenas only. */
   readonly limit: number
+  /** Driving for its own sake: nothing is timed, counted or kept. */
+  readonly cruise: boolean
   private lastSpeed = 0
   phase: RacePhase = 'waiting'
   /** Clock in physics ticks, penalties included. */
@@ -79,6 +81,7 @@ export class Race {
 
   constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, world?: Pick<Race, 'terrain' | 'props'>) {
     this.car = car.id
+    this.cruise = !!stage.cruise
     this.terrain = world?.terrain ?? new Terrain(stage)
     this.drift = stage.arena ? new DriftScore(stage.arena) : null
     this.limit = stage.arena ? stage.arena.seconds * TICKS : 0
@@ -118,6 +121,11 @@ export class Race {
   restart() {
     this.sim.place(this.terrain.start)
     this.resetRun()
+    if (this.cruise) {
+      this.phase = 'racing'
+      this.onEvent({ type: 'reset' })
+      return
+    }
     this.phase = 'countdown'
     this.countdown = BEAT * game.countdownBeats
     this.onEvent({ type: 'reset' })
@@ -127,18 +135,18 @@ export class Race {
   /** Back to the last gate passed, for a price. */
   respawn() {
     if (this.phase !== 'racing') return
-    this.trace.event(RESPAWN)
+    if (!this.cruise) this.trace.event(RESPAWN)
     this.putBack()
   }
 
   /** From now until the finish the driver changes gear. */
   byHands() {
     if (this.phase !== 'racing' || this.vehicle.manual) return
-    this.trace.event(BY_HAND)
+    if (!this.cruise) this.trace.event(BY_HAND)
     this.vehicle.byHands()
   }
   shift(by: 1 | -1) {
-    if (this.phase !== 'racing' || !this.vehicle.shift(by)) return
+    if (this.phase !== 'racing' || !this.vehicle.shift(by) || this.cruise) return
     this.trace.event(by > 0 ? SHIFT_UP : SHIFT_DOWN)
   }
 
@@ -150,7 +158,8 @@ export class Race {
   private putBack() {
     const { manual } = this.vehicle
     if (this.rolling) {
-      this.sim.place(this.terrain.start)
+      // On a cruise, back on the road right here.
+      this.sim.place(this.cruise ? this.terrain.poseAt(this.roadIndex) : this.terrain.start)
       if (manual) this.vehicle.byHands()
       this.afterPlace()
       this.onEvent({ type: 'reset' })
@@ -187,6 +196,12 @@ export class Race {
       return
     }
 
+    if (this.cruise) {
+      this.sim.step(controls)
+      this.track()
+      this.checkStuck()
+      return
+    }
     if (!this.rolling) this.recorder.push(this.vehicle)
     const code = pack(controls)
     this.trace.push(code)

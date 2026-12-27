@@ -15,7 +15,7 @@
 .cards div:first-child { grid-column: span 2; }
 .cards div:first-child [data-place] { background-position: center 58%; }
 /* The last one takes what is left of its row. */
-.cards div:last-child { grid-column: 1 / -1; }
+.cards div:last-child { grid-column: span 2; }
 .cards div:last-child [data-place] { background-position: center 62%; }
 /* The board of that road, without driving it first. */
 .cards [data-board] { position: absolute; top: 5px; right: 5px; width: 44px; height: 44px; padding: 5px; background: none; }
@@ -165,3 +165,4 @@ body[data-device='touch'].highway .tank { width: 30vw; }
   .highway .message { top: 33%; }
 }
 @media (prefers-reduced-motion: reduce) { .pops .on { animation: fade 0.85s both; } .police i { animation: none; opacity: 0.6; } }
+@media (max-width: 400px) { .choices { gap: 6px; } .home :is(.choices:has(.roads:not([hidden])) .picker) { padding: 3px; } .home .choices:has(.roads:not([hidden])) .picker button { padding-inline: 5px; font-size: 12.5px; } }

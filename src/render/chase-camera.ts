@@ -21,6 +21,8 @@ export class ChaseCamera {
   kick = 0
   /** Circling a parked car for the home page. */
   orbit = false
+  /** On a cruise: lower, later, and in no hurry. */
+  easy = false
   private soft = new THREE.Quaternion()
   private sway = new THREE.Vector3()
   private look = 0
@@ -77,15 +79,16 @@ export class ChaseCamera {
     if (v.forwardSpeed > 3) travel = Math.atan2(v.velocity.x, v.velocity.z)
     const offset = clamp(wrap(travel - heading), -1.1, 1.1)
     const aim = heading + offset * 0.55 * clamp((speed - 3) / 8, 0, 1)
-    this.yaw += wrap(aim - this.yaw) * (1 - Math.exp(-(4.2 + speed * 0.06) * dt))
+    this.yaw += wrap(aim - this.yaw) * (1 - Math.exp(-(4.2 + speed * 0.06) * (this.easy ? 0.55 : 1) * dt))
 
     // Falls back under acceleration, tucks in with speed and under braking.
     const angle = clamp((Math.abs(v.slip) - 0.12) / 0.5, 0, 1) * clamp((speed - 5) / 8, 0, 1) * (v.grounded > 0 ? 1 : 0)
     this.slide = damp(this.slide, angle, angle > this.slide ? 3.5 : 2.2, dt)
     const lean = v.cfg.leans && !this.calm && v.grounded ? clamp((v.yawRate * v.forwardSpeed) / 9.81, -1, 1) * 0.09 : 0
-    this.roll = damp(this.roll, lean - Math.sign(v.slip) * angle * 0.045, 3, dt)
+    const float = this.easy && !this.calm ? clamp((v.yawRate * v.forwardSpeed) / 9.81, -1, 1) * 0.05 : 0
+    this.roll = damp(this.roll, float + lean - Math.sign(v.slip) * angle * 0.045, this.easy ? 1.6 : 3, dt)
     /** 0 standing .. 1 flat out. Most of it arrives by 100 km/h, where people actually drive. */
-    const rush = 1 - (1 - clamp(speed / 46, 0, 1)) ** 1.7
+    const rush = (1 - (1 - clamp(speed / 46, 0, 1)) ** 1.7) * (this.easy ? 0.5 : 1)
     // A slide opens the picture up: a little further back, a little wider.
     const wanted = 5.7 + this.slide * 0.75 - rush * 0.95 + clamp(this.accel, -10, 8) * 0.085
     this.distance = damp(this.distance, wanted, 4, dt)
@@ -99,7 +102,7 @@ export class ChaseCamera {
       this.dipSpeed += (-190 * this.dip - 17 * this.dipSpeed) * h
       this.dip += this.dipSpeed * h
     }
-    const buzz = clamp((speed - 14) / 28, 0, 1)
+    const buzz = this.easy ? 0 : clamp((speed - 14) / 28, 0, 1)
     if (this.orbit) return this.circle(carPos, dt)
     if (this.eye) return this.sit(this.eye, dt, carPos, carRot, v, offset, rush, this.calm ? 0 : this.shake * 0.05 + (roughness * clamp(speed / 25, 0, 1) * 0.35 + buzz * buzz * 0.0022 + this.kick * 0.003))
     this.lens(0.3)
@@ -107,7 +110,7 @@ export class ChaseCamera {
     const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
     const { back, up } = v.cfg.camera
     const d = (this.distance + back) * narrow
-    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + (2.1 + up - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
+    cam.position.set(carPos.x - Math.sin(this.yaw) * d, this.y + ((this.easy ? 1.6 : 2.1) + up - rush * 0.45) * narrow, carPos.z - Math.cos(this.yaw) * d)
     const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
     if (cam.position.y < floor) cam.position.y = floor
 

@@ -15,9 +15,9 @@ export class Falling {
   private drift = new THREE.Vector3()
   private rel = new THREE.Vector3()
 
-  constructor(kind: Exclude<Weather, 'dry'>, calm: boolean) {
+  constructor(kind: Exclude<Weather, 'dry'>, calm: boolean, share = 1) {
     this.look = looks[kind]
-    const count = Math.round(this.look.count * (calm ? 0.4 : 1))
+    const count = Math.round(this.look.count * share * (calm ? 0.4 : 1))
     const g = new THREE.InstancedBufferGeometry()
     g.instanceCount = count
     g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([-1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0]), 3))

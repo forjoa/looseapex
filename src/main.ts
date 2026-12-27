@@ -6,9 +6,11 @@ import { carById, cars } from './config/cars.ts'
 import { game } from './config/game.ts'
 import { rush } from './config/highway.ts'
 import { weathers, type Weather } from './config/weather.ts'
+import { byNight, isCruise } from './config/cruises.ts'
 import { applyMood } from './config/moods.ts'
 import { changeable } from './config/stages.ts'
 import { surfaces } from './config/surfaces.ts'
+import { Cruise } from './cruise.ts'
 import { Feats } from './feats.ts'
 import type { Controls } from './input/controls.ts'
 import { GamepadInput } from './input/gamepad.ts'
@@ -36,7 +38,7 @@ const boot = document.querySelector<HTMLElement>('#boot')!
 
 async function start() {
   const { stage, place, day, weather, car, challenge, home: atHome, board: lookAtBoard } = readRoute()
-  applyMood(stage.mood)
+  applyMood(stage.mood, stage.night)
   // Imported late on purpose: materials read the palette the mood has just painted.
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
   const settings = loadSettings()
@@ -49,7 +51,7 @@ async function start() {
   const paint = paintOf(car.id)
   const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth, paint.color)
   view.showGhost = settings.ghost
-  const seat = stage.endless ? 'highway' : 'stages'
+  const seat = stage.endless ? 'highway' : stage.cruise ? 'cruise' : 'stages'
   view.inside = settings.inside[seat]
   view.snap()
   const quality = new Quality(view, settings.quality, first)
@@ -57,6 +59,7 @@ async function start() {
   audio.setVolume(settings.volume, settings.engine, settings.effects)
   audio.load()
   audio.raining = stage.weather === 'rain'
+  audio.mellow = !!stage.cruise
   document.body.dataset.weather = stage.weather ?? 'dry'
 
   let paused = false
@@ -73,7 +76,10 @@ async function start() {
   const restart = () => {
     audio.unlock()
     setPaused(false)
-    race.restart()
+    cruise?.tape.open(false)
+    // There is nothing to start again on a cruise: only the road to get back to.
+    if (cruise && race.phase === 'racing') race.respawn()
+    else race.restart()
   }
   const respawn = () => {
     if (!paused) race.respawn()
@@ -186,6 +192,7 @@ async function start() {
     }
   }
   const toggleBoard = async () => {
+    if (cruise && !home) return cruise.openTape()
     const open = !hud.boardOpen
     // Mid-run the clock waits behind the panel.
     if (open && race.phase !== 'waiting' && race.phase !== 'finished') setPaused(true, false)
@@ -265,7 +272,7 @@ async function start() {
       view.inside = settings.inside[seat]
       // So that going back means going back to the menu.
       history.pushState(null, '', stageUrl(place, day, '', weather))
-      return restart()
+      return cruise ? cruise.openTape() : restart()
     }
     chooseCar(c.car)
     startNext()
@@ -295,7 +302,8 @@ async function start() {
       wheelPanel.open()
     },
     change(s) {
-      audio.setVolume(s.volume, s.engine, s.effects)
+      if (cruise) cruise.volume()
+      else audio.setVolume(s.volume, s.engine, s.effects)
       view.showGhost = s.ghost
       if (arcade) arcade.music = s.music
       if (s.manual !== pad.manual) {
@@ -306,6 +314,22 @@ async function start() {
       saveSettings(s)
     },
   })
+
+  const cruise = stage.cruise && race.terrain
+    ? new Cruise(race, view, audio, hud, settings, !!stage.night, {
+        drive() {
+          setPaused(false)
+          if (race.phase === 'waiting') restart()
+        },
+        hold: () => setPaused(true, false),
+        light(night) {
+          if (!isCruise(place)) return
+          startNext()
+          location.href = stageUrl(byNight(place, night), null)
+        },
+        save: () => saveSettings(settings),
+      })
+    : null
 
   const shift = (by: 1 | -1) => {
     if (!paused) race.shift(by)
@@ -341,7 +365,8 @@ async function start() {
     } else if (home) {
       // Settings over the front page: nothing behind them listens.
       if (code === 'Escape' || code === 'KeyP') setPaused(false)
-    } else if (code === 'KeyF') toggleCamera()
+    } else if (cruise && (!paused || cruise.holding) && cruise.key(code)) return
+    else if (code === 'KeyF') toggleCamera()
     else if (code === 'KeyM' && idle()) goHome()
     else if (code === 'KeyL') void toggleBoard()
     else if (hud.boardOpen && !paused) {
@@ -370,7 +395,11 @@ async function start() {
       else if (action === 'any' || action === 'restart') play(home.choice)
     } else if (home) {
       if (action === 'settings') setPaused(false)
-    } else if (action === 'camera') toggleCamera()
+    } else if (cruise?.holding) {
+      if (action !== 'camera') cruise.key('Enter')
+    } else if (cruise && !paused && !settings.manual && (action === 'up' || action === 'place')) cruise.setSteady()
+    else if (cruise && action === 'restart') setPaused(!paused)
+    else if (action === 'camera') toggleCamera()
     else if (action === 'settings') setPaused(!paused)
     else if (action === 'switch') {
       if (idle()) goHome()
@@ -404,7 +433,7 @@ async function start() {
   const touch = new TouchInput(hud.root, () => useDevice('touch'), shift)
   addEventListener('pointerdown', (e) => {
     audio.unlock()
-    if (home || (e.target as HTMLElement).closest('button, .panel')) return
+    if (home || (e.target as HTMLElement).closest('button, .panel, .radio')) return
     if (hud.boardOpen) void toggleBoard()
     else if (race.phase === 'waiting' && !paused) restart()
   })
@@ -432,6 +461,11 @@ async function start() {
     arcade?.on(e)
     switch (e.type) {
       case 'reset':
+        if (cruise) {
+          cruise.wake()
+          clearTimeout(hintsTimer)
+          hintsTimer = window.setTimeout(() => document.body.classList.add('hints-off'), 12_000)
+        }
         view.snap()
         view.particles.clear()
         hud.message('', '', 0)
@@ -547,8 +581,18 @@ async function start() {
   // A challenge pasted into a tab already on that stage only changes the hash.
   // Browsers announce a changed hash here too: listening to both would load the page twice.
   addEventListener('popstate', () => location.reload())
+  let away = false
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && race.phase !== 'waiting') setPaused(true)
+    if (cruise && race.phase === 'racing') {
+      // Off to pick a song, most likely. It goes on when they are back.
+      if (document.hidden && !paused) {
+        away = true
+        setPaused(true, false)
+      } else if (!document.hidden && away) {
+        away = false
+        setPaused(false)
+      }
+    } else if (document.hidden && race.phase !== 'waiting') setPaused(true)
   })
 
   let wrongWay = 0
@@ -608,7 +652,7 @@ async function start() {
     // A wheel is in both hands: they feel what the tyres roll over.
     else if (pad.map && v.grounded) pad.rumble(surfaces[v.wheels[0].surface].roughness * Math.min(1, Math.abs(v.forwardSpeed) / 25) * 9, 60)
 
-    wrongWay = race.phase === 'racing' && race.wrongWay ? wrongWay + STEP : 0
+    wrongWay = race.phase === 'racing' && race.wrongWay && !cruise ? wrongWay + STEP : 0
     if (wrongWay > 1.2) {
       hud.message('wrong way', 'bad', 1)
       wrongWay = 0.4
@@ -645,11 +689,13 @@ async function start() {
     if (paused) return
     if (!home) quality.frame(elapsed)
     arcade?.frame(elapsed / 1000)
+    cruise?.frame(elapsed / 1000)
     // Below 12 fps the game slows down rather than changing how the car behaves.
     acc += Math.min(elapsed / 1000, 5 * STEP) * (arcade?.pace ?? 1)
     while (acc >= STEP) {
       if (settings.manual) race.byHands()
-      race.step(readControls(padState))
+      const controls = readControls(padState)
+      race.step(cruise ? cruise.foot(controls) : controls)
       afterStep()
       acc -= STEP
     }
@@ -666,12 +712,16 @@ async function start() {
     document.body.classList.add('home-open')
     home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, { play, board: lookAt, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
     view.show = true
-  } else if (lookAtBoard) void toggleBoard()
+  } else if (cruise) {
+    startsNow()
+    cruise.openTape()
+  }
+  else if (lookAtBoard) void toggleBoard()
   else if (startsNow()) restart()
   boot.remove()
 
   // A handle for the console and for the automated browser checks in tools/.
-  Object.assign(window, { looseapex: { race, view, quality, audio, settings } })
+  Object.assign(window, { looseapex: { race, view, quality, audio, settings, cruise } })
 }
 
 start().catch((error: unknown) => {

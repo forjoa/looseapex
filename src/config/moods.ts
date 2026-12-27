@@ -2,7 +2,7 @@
 // touches grip, so a time on the daily stage never depends on the sky.
 import { palette } from './palette.ts'
 
-type Mood = Partial<Record<keyof typeof palette, string>> & { sunDir: [number, number, number]; sunPower: number }
+type Mood = Partial<Record<keyof typeof palette, string>> & { sunDir: [number, number, number]; sunPower: number; skyPower?: number }
 
 export const moods = {
   golden: { sunDir: [0.62, 0.42, 0.66], sunPower: 3.4 },
@@ -59,6 +59,20 @@ export const moods = {
     hemiSky: '#d5e2d8', hemiGround: '#6d6a52',
     grass: '#566b38', grassDry: '#7c7a42', dirt: '#8a694c', gravel: '#6b5f48', rock: '#7d8078', rockDark: '#565c55', rockTop: '#7f9068',
   },
+  // The forest when the sun comes in under the branches.
+  amber: {
+    sunDir: [0.6, 0.36, 0.66], sunPower: 3.4,
+    sun: '#ffd08a', skyTop: '#8f9fb0', skyMid: '#e8c79a', horizon: '#ffdca0', fog: '#dcbf94',
+    hemiSky: '#d8d6d0', hemiGround: '#7a6a4c',
+    grass: '#6d7436', grassDry: '#a08a42', gravel: '#7d6a4c', rock: '#85807a', rockDark: '#5c5a54', rockTop: '#8f8f66',
+  },
+  // Goes on top of any other: only the light, the ground stays what it is.
+  night: {
+    sunDir: [0.62, 0.42, 0.6], sunPower: 0.8, skyPower: 1.05,
+    sun: '#b4c6ff', skyTop: '#0a1030', skyMid: '#1f2c5e', horizon: '#46508a', fog: '#1c2850',
+    hemiSky: '#7f90d0', hemiGround: '#3a3856',
+    peakFar: '#2b3768', peakNear: '#212b55', peakCap: '#6a78ac',
+  },
   desert: {
     sunDir: [-0.55, 0.52, 0.5], sunPower: 3.5,
     sun: '#ffe3b8', skyTop: '#3f7fb8', skyMid: '#a9cbd6', horizon: '#ffe0b0', fog: '#e9c7a2',
@@ -72,7 +86,9 @@ export const moods = {
 export type MoodId = keyof typeof moods
 
 /** Call before anything visual is built: materials pick their colours once. */
-export function applyMood(id: MoodId) {
-  const { sunDir: _d, sunPower: _p, ...colours } = moods[id] as Mood
+export function applyMood(id: MoodId, night = false) {
+  const { sunDir: _d, sunPower: _p, skyPower: _s, ...colours } = moods[id] as Mood
   Object.assign(palette, colours)
+  if (night) applyMood('night')
 }
+export const lightOf = (id: MoodId, night = false): Mood => moods[night ? 'night' : id]

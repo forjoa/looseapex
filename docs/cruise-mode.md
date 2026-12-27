@@ -70,6 +70,17 @@ words are "su playlist favorita" — their music, not ours.
 - the blind test still holds: 10 seconds of cruise audio — quiet engine,
   road, rain if on — recognisable as looseapex.
 
+## as built (v4.5)
+
+- three closed loops of 3.4 to 4.2 km (`src/config/cruises.ts`), new lines on the terrain, props and looks the stages already have. a loop is what makes it endless without a seam. a cruise is a stage with `cruise: true`: the rules, the recorder and the boards never see it
+- nobody else is on the road. light traffic would have needed other cars on roads that climb and bend, which the highway's flat world does not have
+- one night, somewhere between blue hour and moonlight. the lamps are one light without a shadow. 60 fps at a sixth of the speed of our processor
+- rain is only to look at and to hear, so it is a switch and not another road
+- steering and the pedals do not wake the screen. otherwise a keyboard would never let it sleep
+- X holds the speed, which nobody asked for: ten minutes with a finger on the gas is not therapy
+- route 2 shipped: a frame of youtube's own player and a few messages, no key, no account, nothing loaded before someone pastes a list. their rules want the player in sight, so it stays when the rest fades. a video that may not play here is skipped, a list with nothing to play closes and says so. checked with a real list
+- turn signals and hazards were left out: no car has lamps for them
+
 ## marketing note
 
 this is also a reel format: "pon tu playlist y maneja" — golden-hour coast,

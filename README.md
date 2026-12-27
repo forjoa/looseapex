@@ -73,6 +73,8 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **the bowl** is 60 seconds of sliding for points: hold the slide to raise the multiplier, do it inside the glowing ring for double.
 
+**cruise:** three endless roads, by day's end or by night, with no clock, no score and nothing to lose. put your own playlist on, choose how quiet the car is, and after a few seconds the screen is only road. X holds your speed, B rain, H horn, G lamps, O photo, L music and light ([how](docs/cruise-mode.md)).
+
 **flying laps:** circuits follow the shape of real ones, under names of our own ([how](docs/circuits.md)). road shapes © [openstreetmap contributors](https://www.openstreetmap.org/copyright).
 
 **close your eyes, which car is this?** every engine is a real one: recordings of a flat four on a dyno, a rally boxer, a small turbo, a diesel and a single, cut into loops and put back together by the revs. where they come from: [engine recordings](docs/engine-recordings.md).
@@ -94,4 +96,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v4.4: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.5: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

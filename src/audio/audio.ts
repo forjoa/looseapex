@@ -25,6 +25,8 @@ export class Audio {
   raining = false
   /** null until the first gesture. */
   music: Music | null = null
+  /** Warm and low: a cruise keeps the engine and leaves out its edges. */
+  mellow = false
   private rush: { gain: GainNode; filter: BiquadFilterNode } | null = null
 
   constructor(car: string) {
@@ -135,6 +137,7 @@ export class Audio {
     const now = ctx.currentTime
     const to = (p: AudioParam, value: number, tau = 0.05) => p.setTargetAtTime(value, now, tau)
 
+    if (this.engine) this.engine.mellow = this.mellow
     this.engine?.update(v, running, Math.min(0.1, now - this.last))
     this.last = now
 
@@ -216,6 +219,12 @@ export class Audio {
       o.start(t)
       o.stop(t + 0.72)
     }
+  }
+
+  /** A hello, not a complaint. */
+  toot() {
+    this.beep(349, 0.32, 0, 0.09)
+    this.beep(440, 0.32, 0, 0.07)
   }
 
   /** Metal, glass, and a long low end. */
