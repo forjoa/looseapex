@@ -2,7 +2,7 @@
 import { ardennes, proving, quarry, wood } from './lines.ts'
 import type { StageConfig } from './stage.ts'
 
-const lap = { startAt: 0, finishBeforeEnd: 0, sections: [], version: 1 } as const
+const lap = { startAt: 0, finishBeforeEnd: 0, sections: [], version: 2 } as const
 
 /** Small, flat, and nothing to hide a mistake behind. Its question is patience with the gas. */
 export const theProvingGround: StageConfig = {

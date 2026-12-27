@@ -35,7 +35,7 @@ const met = (day: string, nonce: number, seed: number, car?: unknown) => {
 }
 
 test('one day, one road, the same cars for everyone, however they drive', () => {
-  const [a, b] = [met(DAY, 1, 1), met(DAY, 999, 5, cars.truck)]
+  const [a, b] = [met(DAY, 1, 2), met(DAY, 999, 5, cars.truck)]
   assert.ok(a.distance > 1000 && b.distance > 1000)
   for (const [lane, list] of a.lanes.entries()) {
     const n = Math.min(list.length, b.lanes[lane].length)
@@ -68,13 +68,13 @@ test('the server drives a rush hour again, on its own board, which closes', asyn
   run.restart()
   const bot = highwayBot(run, 1, 9, 3)
   while (run.phase !== 'finished') run.step(run.clock > 60 * 40 ? { ...neutral(), throttle: 1, steer: 1 } : bot())
-  const stage = stageOf(`rush-${DAY}:4`)!
-  assert.equal(boardOf(stage), `rush-${DAY}:4`)
+  const stage = stageOf(`rush-${DAY}:5`)!
+  assert.equal(boardOf(stage), `rush-${DAY}:5`)
   assert.deepEqual(await verify(stage, await encodeTrace(run.last!)), { ok: true, car: 'crossover', ticks: run.clock, score: run.best!.score })
-  assert.equal(stageOf('rush-2999-01-01:4'), null)
-  assert.equal(stageOf('rush-2026-13-01:4'), null)
+  assert.equal(stageOf('rush-2999-01-01:5'), null)
+  assert.equal(stageOf('rush-2026-13-01:5'), null)
   const noon = Date.parse('2027-01-10T12:00:00Z')
-  assert.ok(isOpen('rush-2027-01-09:4', noon) && !isOpen('rush-2027-01-08:4', noon) && isOpen('highway:4', noon))
+  assert.ok(isOpen('rush-2027-01-09:5', noon) && !isOpen('rush-2027-01-08:5', noon) && isOpen('highway:5', noon))
 })
 
 test('streaks and paints: everything can be earned, and stays earned', () => {

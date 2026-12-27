@@ -57,3 +57,7 @@ Remove it.
   bundle and low-end fps budgets hold; if removing assist changes
   leaderboard-relevant behaviour, note it in the changelog. determinism
   for ghosts/leaderboards intact.
+
+## second round (v4.7)
+
+taking the help off the highway also took the car's quickness: full lock moved it 0.6 m in half a second where it used to be 1.6 m, and half a thumb needed 1.7 s for a lane. the lock at speed is now larger and the highway tyres bite sooner: a lane in 0.8 s, 1.0 s with half a thumb, as in v3.4. nothing follows the road or straightens the car.

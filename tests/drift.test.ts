@@ -110,6 +110,18 @@ for (const car of four)
     }
   })
 
+for (const car of four)
+  test(`${car.name}: a slide held on the gas is not a brake, and not an engine either`, () => {
+    for (const [name, x] of Object.entries(PAD)) {
+      const sim = on(car, x, 80)
+      for (let i = 0; i < 90 && Math.abs(slip(sim)) < 25; i++) drive(sim, 1 / 60, () => ({ throttle: 1, steer: 1, handbrake: true, digital: false }))
+      const before = speed(sim)
+      drive(sim, 2, () => ({ throttle: 1, digital: false, steer: Math.max(-1, Math.min(1, (32 + slip(sim)) * 0.06 - sim.vehicle.yawRate * 0.35 + 0.25)) }))
+      assert.ok(Math.abs(slip(sim)) > 20, `${name}: ${slip(sim).toFixed(0)} deg`)
+      assert.ok(speed(sim) > before - 6 && speed(sim) < before + 14, `${name}: ${before.toFixed(0)} to ${speed(sim).toFixed(0)} km/h`)
+    }
+  })
+
 test('nothing in the simulation steers for the driver', () => {
   // The words the old layer was made of. Whoever brings one back should have to argue with this line.
   const words = /counterSteer|turnAssist|slipGain|yawAccel \+|laneKeep|autoCent(er|re)/

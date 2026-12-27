@@ -7,7 +7,7 @@ export const theHills: StageConfig = {
   id: 'the hills',
   name: 'the hills',
   mood: 'dry',
-  version: 1,
+  version: 2,
   seed: 71,
   startAt: 0,
   finishBeforeEnd: 0,

@@ -83,3 +83,15 @@ straight with slip angle but no rotation. check, in order:
 > 4. diana's red car: she didn't dream it. the crossover was red until the 25th of december and came out white. the red is back, free, under paints: "original red".
 >
 > also gone: every bit of help with the steering, highway included. the car goes where you point it. tell me what still feels wrong.
+
+## second round (v4.7)
+
+owner, same evening: "ahora se frena muchísimo, no podemos tener un punto medio?" measured at 80 km/h, handbrake to 25 degrees and then held at about 35 on the gas for three seconds, on asphalt:
+
+| | v3.4 | v4.0 | v4.7 |
+|---|---|---|---|
+| throwing it, crossover | 80 to 76 | 80 to 58 | 80 to 58 |
+| after three seconds, crossover | 72 | 40 | 61 |
+| after three seconds, hatch | 90 | 36 | 58 |
+
+v3 held the slide for the driver at 22 degrees and charged nothing for it. v4.0 gave it back to the driver, but tyres at 40 degrees are a brake. now part of that comes back as speed. it never turns the car, and never gives more than the tyres have just taken.

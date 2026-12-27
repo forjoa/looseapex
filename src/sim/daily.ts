@@ -9,7 +9,7 @@ import { lerp, rng } from './util.ts'
 /** Bump when the generator changes: every past and future day gets a different road. */
 const GENERATOR = 1
 /** Of the boards: the roads stay the same when only the driving changes. */
-const VERSION = 2
+const VERSION = 3
 /** Metres between centrelines of two legs of the road. */
 const CLEAR = 38
 /** Widest the whole route may be in any direction, metres. Terrain memory follows it. */

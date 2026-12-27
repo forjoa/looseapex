@@ -31,6 +31,7 @@ a pure simulation with a keyboard is not fun: full lock at speed spins the car, 
 - **speed-sensitive steering**: full lock parked, a fraction of it at 140 km/h, keys eased in
 - **more lock into a slide**: enough to catch it by hand
 - **yaw damping**: a spin builds slowly enough to be caught. it resists any rotation and starts none
+- **a slide keeps its speed**: on the gas, past 23 degrees and quick enough, three quarters of what the tyres scrub off comes back, straight along the way the car is going (`help.carry`, v4.7)
 - **brake help and traction limit**: stopping feels decisive, pulling away does not spin the car
 
 rule: feel like a sim, and give the player time. the catch is theirs.

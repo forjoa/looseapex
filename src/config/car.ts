@@ -119,6 +119,13 @@ export const crossover = {
     pedal: 0.8,
     /** Traction control: share of the grip the engine may ask for. */
     traction: 0.92,
+    /** Share of the speed a slide costs that it keeps with the gas down. 0 = a slide is a brake, 1 = it is free. */
+    carry: 0.75,
+    /** From this speed times grip, m/s, and how much more until it is complete. Slower or looser, a slide has to scrub: that is what gets it round a hairpin. */
+    carryFrom: 12.5,
+    carryOver: 5,
+    /** Slip angle, rad, where it starts. Less than this is a corner taken too fast, and that has to cost. */
+    carryAngle: 0.4,
     /** Extra drag of front tyres that are turned too far, as a share of their grip. */
     plough: 1,
     /** Where it starts and how much further it is complete, in peaks. */

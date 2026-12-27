@@ -67,6 +67,8 @@ export class Vehicle {
   slip = 0
   /** How hard the front tyres are ploughing, as a deceleration in g. */
   private plough = 0
+  /** What the tyres take off the speed right now, N. */
+  private scrub = 0
   /** Going sideways enough to call it a drift. For pictures, sound and points, never for the driving. */
   drifting = false
   /** Whoever sits on it, on two wheels. */
@@ -247,7 +249,7 @@ export class Vehicle {
     this.applyTyres(engineForce, throttle, reverse, brake, handbrake, wheelAngle, dt)
     this.applyAntiRoll(dt)
     this.applyResistance(dt)
-    this.applyHelp(brake, grip, dt)
+    this.applyHelp(throttle, brake, grip, dt)
   }
 
   /**
@@ -262,7 +264,8 @@ export class Vehicle {
     const v = body.linvel()
     const spin = body.angvel()
     const com = body.worldCom()
-    this.plough = 0
+    this.plough = this.scrub = 0
+    const going = Math.max(this.velocity.length(), 1)
     for (let i = 0; i < 4; i++) {
       const w = wheels[i]
       if (!w.contact) {
@@ -311,6 +314,10 @@ export class Vehicle {
 
       // Along the ground at the patch, across a little higher: that is how much of it rolls the body.
       const [fx, fy] = [force.along * dt, force.across * dt]
+      if (ask.locked || !ask.brake) {
+        const along = ask.locked ? force.along : 0
+        this.scrub -= (along * ahead.dot(this.velocity) + force.across * side.dot(this.velocity)) / going
+      }
       body.applyImpulseAtPoint({ x: ahead.x * fx, y: ahead.y * fx, z: ahead.z * fx }, w.point, false)
       const arm = -(rx * this.up.x + ry * this.up.y + rz * this.up.z) * (1 - cfg.suspension.rollInfluence)
       body.applyImpulseAtPoint(
@@ -378,7 +385,7 @@ export class Vehicle {
     return rider.wheelAngle
   }
 
-  private applyHelp(brake: number, grip: number, dt: number) {
+  private applyHelp(throttle: number, brake: number, grip: number, dt: number) {
     const { body, up, velocity } = this
     const { help } = this.cfg
     const [ix, , iz] = this.cfg.body.inertia
@@ -391,6 +398,14 @@ export class Vehicle {
       const dv = Math.min(pull * G * dt, speed)
       const k = (-dv * this.cfg.body.mass) / speed
       body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
+    }
+
+    // On the gas a slide keeps part of the speed that it would scrub off. Straight along the way the
+    // car is going, and never more than the tyres have just taken: it neither steers nor speeds up.
+    if (!this.rider && brake === 0 && this.scrub > 0 && speed > 3) {
+      const share = help.carry * throttle * clamp((Math.abs(this.slip) - help.carryAngle) / 0.15, 0, 1) * clamp((speed * grip - help.carryFrom) / help.carryOver, 0, 1)
+      const k = (this.scrub * share * dt) / speed
+      body.applyImpulse({ x: velocity.x * k, y: 0, z: velocity.z * k }, false)
     }
 
     // Two wheels: a rider holds the bike square to the ground under it.

@@ -116,6 +116,20 @@ test('a tap moves the car a little, a longer one more, and only the other key en
   }
 })
 
+test('half a thumb changes lane in about a second, a whole one sooner, and as well at 220 as at 110', () => {
+  for (const car of Object.values(cars)) for (const kmh of [110, 220]) for (const [steer, most] of [[1, 1], [0.39, 1.2]]) {
+    const run = make(car as never)
+    alone(run)
+    const [yaw, v] = [run.spot.yaw, kmh / 3.6]
+    run.vehicle.body.setLinvel({ x: Math.sin(yaw) * v, y: 0, z: Math.cos(yaw) * v }, true)
+    drive(run, 0.1, {})
+    const from = run.spot.lateral
+    let t = 0
+    for (; t < 3 && run.spot.lateral - from < 3.7; t += 1 / 60) drive(run, 1 / 60, { steer })
+    assert.ok(t > 0.6 && t < most, `${car.id} at ${kmh}, ${steer}: ${t.toFixed(2)} s`)
+  }
+})
+
 test('somebody who pays attention holds a lane, with keys and with a wheel', () => {
   for (const car of Object.values(cars)) for (const digital of [true, false]) {
     const run = make(car as never)
@@ -216,7 +230,7 @@ test('any run can be driven again from its inputs, and the server agrees', async
   const replay = new Replay(RAPIER, theHighway, cars.hatch as never, (await decodeTrace(text))!)
   while (!replay.done) replay.advance(50)
   assert.equal(replay.ghost?.score, run.best.score)
-  assert.equal(stageOf('highway:4')?.id, theHighway.id)
+  assert.equal(stageOf('highway:5')?.id, theHighway.id)
   assert.deepEqual(await verify(theHighway, text), { ok: true, car: 'hatch', ticks: run.clock, score: run.best.score })
 })
 

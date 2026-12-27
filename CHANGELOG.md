@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.7.0 — the wheel answers again
+
+- the highway: cars turn again. since v4.0 the wheel had so little say at speed that changing lane took half as long again, worst of all with a thumb on a phone. it is as quick as it was before, and still nothing steers for you
+- drifting is no longer a brake. with the gas down, a proper slide keeps three quarters of the speed it used to scrub off once you are quick. on asphalt, three seconds sideways used to take you from 60 to 40; now you come out at 60. slow hairpins are as they were, and so is taking a corner too fast
+- every road starts a new board: the same driving gives other times now
+
 ## v4.6.0 — how many of you are there?
 
 - the game now counts, and says so at the foot of the menu: runs started, finished, begun again and left on each road, streaks, and whether it ran smoothly. sums per day and nothing else. no cookies, no trackers, no names, nothing that tells one player from another

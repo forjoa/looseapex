@@ -3,7 +3,7 @@ import type { StageConfig } from './stage.ts'
 import { table } from '../sim/util.ts'
 
 /** Goes up when the same driving is worth something else, or meets something else. Older boards stay as they are. */
-export const RULES = 4
+export const RULES = 5
 
 /** What turns a stage into a road without an end: lanes, traffic and one life. */
 export const theHighway: StageConfig = {
@@ -68,8 +68,8 @@ export const traffic = {
 export const rush = {
   /** Rolling start, m/s. */
   start: 27,
-  /** Full lock pulls this hard to the side at speed, m/s^2. Small inputs do small things. */
-  pull: { car: 15, bike: 13 },
+  /** Full lock asks for this much pull to the side at speed, m/s^2: more than there is, so that half a thumb is still a lane change. */
+  pull: { car: 26, bike: 22.5 },
   /** Metres between flanks. Closer than `close` counts, closer than `razor` counts a lot. */
   close: 1.25,
   razor: 0.5,
@@ -125,9 +125,10 @@ export function onHighway(cfg: CarConfig): CarConfig {
   const lock = [0, 10, 16, 24, 32, 40, 50, 60, 75, 95].map((v) => [v, Math.min(table(cfg.steering.lock, v), (base * pull) / Math.max(v * v, 1) + 0.006)] as const)
   return {
     ...cfg,
-    tyres: { ...tyres, gripFront: Math.max(tyres.gripFront, 1.02) * 1.22, gripRear: Math.max(tyres.gripRear, 1.06) * 1.32 },
+    // Sharp tyres: they bite at once, and dodging is a matter of tenths.
+    tyres: { ...tyres, gripFront: Math.max(tyres.gripFront, 1.02) * 1.65, gripRear: Math.max(tyres.gripRear, 1.06) * 1.78, peak: 0.45 },
     steering: { ...cfg.steering, lock: lock as unknown as CarConfig['steering']['lock'], rateIn: 7, rateOut: 14, rateSpeedLoss: 0, keyCurve: 1.4 },
-    help: { ...cfg.help, calm: 2.5, steady: 0 },
+    help: { ...cfg.help, calm: 3.5, steady: 0 },
     suspension: { ...cfg.suspension, rollInfluence: Math.min(cfg.suspension.rollInfluence, 0.4) },
     drivetrain: { ...d, power, maxForce: d.maxForce * 1.15, drag: power / (top * top * top), gears: [17, 28, 40, 52, 66, 96] },
   }
