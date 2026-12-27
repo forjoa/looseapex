@@ -16,7 +16,8 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name} ${detail}`)
 }
 const bot = (await build({ configFile: false, logLevel: 'error', build: { write: false, minify: false, lib: { entry: 'tools/bot.ts', formats: ['iife'], name: 'Bot' } } }))[0].output[0].code
-/** seconds: how long to drive, or the whole way. pause: export from the settings, mid run. */
+const all = ['trackside', 'low', 'drone', 'auto', 'slow']
+/** seconds: how long to drive, or the whole way. pause: export from the settings, mid run. cameras: again with each of these. */
 const cases = {
   stage: { q: '?stage=pass&car=crossover' },
   highway: { q: '?stage=highway&car=coupe', seconds: 45, both: true },
@@ -32,6 +33,13 @@ const cases = {
   daily: { q: '?day=today&car=crossover', seconds: 12, pause: true },
   rush: { q: '?rush=today&car=boxer', seconds: 12, pause: true },
   phone: { q: '?stage=hills&car=hatch', seconds: 8, pause: true, phone: true },
+  // The same fifteen seconds with every camera.
+  cameras: { q: '?stage=pass&car=crossover', seconds: 15, pause: true, cameras: all },
+  woods: { q: '?stage=forest&car=boxer', seconds: 15, pause: true, cameras: all },
+  coast: { q: '?stage=cruise-coast&car=truck', seconds: 15, pause: true, cameras: all },
+  traffic: { q: '?stage=highway&car=coupe', seconds: 20, cameras: all.filter((c) => c !== 'drone') },
+  jumps: { q: '?stage=mesa&car=bike', seconds: 15, pause: true, cameras: all },
+  drift: { q: '?stage=bowl&car=coupe', seconds: 15, pause: true, donuts: true, cameras: all },
   firefox: { q: '?stage=pass&car=coupe', seconds: 8, pause: true, firefox: true },
 }
 const asked = process.argv[4]?.split(',') ?? Object.keys(cases)
@@ -111,7 +119,7 @@ for (const name of asked) {
   await page.evaluate((pause) => { document.querySelector(pause ? '[data-act=settings]' : '[data-el=result] [data-act=clip]').click() }, !!c.pause)
   if (c.pause) await page.evaluate(() => document.querySelector('[data-el=clip]').click())
   await page.waitForSelector('.clip')
-  if (c.inside) await page.click('.clip [data-seat="1"]')
+  if (c.inside) await page.click('.clip [data-camera=inside]')
   await page.waitForTimeout(2500)
   await page.screenshot({ path: `${out}/${name}-busy.png` })
   await clip('')
@@ -119,6 +127,20 @@ for (const name of asked) {
   if (c.both && (await page.locator('.clip [data-pick=last]').isVisible())) {
     await page.click('.clip [data-pick=last]')
     await clip('-end')
+  }
+  let first
+  for (const camera of c.cameras ?? []) {
+    first ??= await page.evaluate(() => JSON.parse(document.querySelector('.clip').dataset.clip))
+    if (camera === 'slow') {
+      if (!first.moment) { console.log(`     ${name}: no moment to slow down for`); continue }
+      await page.click('.clip [data-camera=auto]')
+      await page.click('.clip [data-do=slow]')
+    } else await page.click(`.clip [data-camera=${camera}]`)
+    await clip(`-${camera}`)
+    const now = await page.evaluate(() => JSON.parse(document.querySelector('.clip').dataset.clip))
+    console.log(`     ${camera}: ${now.shots.map((s) => `${s.kind} ${((s.to - s.from) / 60).toFixed(1)}`).join(', ')}`)
+    if (camera === 'slow') check(`${name}: the best moment takes twice as long`, now.seconds > first.seconds + 1.4 && now.seconds < first.seconds + 1.9, `${first.seconds.toFixed(1)} s, ${now.seconds.toFixed(1)} s`)
+    check(`${name}-${camera}: the same run, tick for tick, and only the camera differs`, now.path === first.path && String(now.part) === String(first.part) && now.shots.every((s, i) => camera !== 'auto' || !i || s.kind !== now.shots[i - 1].kind), now.path)
   }
   const after = await page.evaluate(() => {
     document.querySelector('.clip [data-do=close]').click()

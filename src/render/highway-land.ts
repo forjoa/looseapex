@@ -126,6 +126,8 @@ export class HighwayLand {
   readonly group = new THREE.Group()
   /** Lit things: lamps, windows, neon, reflectors. Brighter by night. */
   readonly glow = new THREE.MeshBasicMaterial({ vertexColors: true })
+  /** Metres that are kept behind the car. A camera that looks back needs more of them. */
+  behind = 40
   private slots: Slot[] = []
   /** The chunk being built, a slice per frame: a slow phone must not feel it. */
   private work: Generator | null = null
@@ -149,7 +151,7 @@ export class HighwayLand {
 
   /** Builds what is missing around here, nearest first. all: in one go, for the first picture. */
   update(s: number, reach: number, all = false) {
-    const first = Math.max(0, Math.floor((s - 40) / CHUNK))
+    const first = Math.max(0, Math.floor((s - this.behind) / CHUNK))
     const last = Math.min(first + this.slots.length - 1, Math.floor((s + reach) / CHUNK))
     for (const slot of this.slots) {
       const on = slot !== this.busy && slot.index >= first && slot.index <= last

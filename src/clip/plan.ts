@@ -5,6 +5,7 @@ import type { Rapier } from '../sim/ground.ts'
 import { Rerun } from '../sim/replay.ts'
 import type { Run } from '../sim/run.ts'
 import type { Trace } from '../sim/trace.ts'
+import { Track } from './track.ts'
 
 const TICKS = 60
 /** The longest clip of a road with an end, card included, and of one without, seconds. */
@@ -13,6 +14,8 @@ export const ENDLESS = 30
 /** After the finish: the car alone, and then with the card, seconds. */
 export const TAIL = 0.7
 export const CARD = 1.8
+/** How long the car is followed after the finish, ticks. */
+const ROLL = 300
 /** Points are noted this often, ticks. */
 const NOTE = 6
 
@@ -35,6 +38,8 @@ export interface Scout {
   /** Points every NOTE ticks, on the highway. */
   points: number[]
   finished: boolean
+  /** Where it went, for the cameras. Goes on for a while after the finish, as the car does. */
+  track: Track
 }
 
 /** Drives the whole run without a picture. `beat` is awaited now and then, and may throw to stop it. */
@@ -43,22 +48,37 @@ export async function scout(rapier: Rapier, stage: StageConfig, car: CarConfig, 
   const { run } = rerun
   try {
     let go = 0
+    const track = new Track()
     run.onEvent = (e) => {
       if (e.type === 'go' || e.type === 'lap') go = rerun.tick
+      track.hear(e)
     }
     rerun.start()
+    track.note(run)
     const points: number[] = []
     let until = performance.now() + 12
+    const step = () => {
+      if (!rerun.step()) return false
+      track.note(run)
+      return true
+    }
     do {
       if (!run.terrain && rerun.tick % NOTE === 0) points[rerun.tick / NOTE] = run.points
       if (rerun.tick % 32 === 0 && performance.now() > until) {
         await beat(rerun.tick)
         until = performance.now() + 12
       }
-    } while (rerun.step())
+    } while (step())
     // The clock at the end is the proof that this is the same run.
     if (run.clock !== trace.ticks) throw new Error(physicsProblem)
-    return { ticks: rerun.tick, go, points, finished: run.phase === 'finished' }
+    const finished = run.phase === 'finished'
+    track.end()
+    if (go) track.add('launch', go - TICKS / 2, go + 2 * TICKS, go, 0)
+    if (finished) for (let i = 0; i < ROLL; i++) {
+      rerun.rollOut()
+      track.note(run)
+    }
+    return { ticks: rerun.tick, go, points, finished, track }
   } finally {
     rerun.free()
   }
@@ -72,11 +92,11 @@ export function richest(points: readonly number[], length: number) {
   return best * NOTE
 }
 
-/** A road with an end is shown from start to finish, or as much of its end as fits. One without shows half a minute. */
-export function partOf(s: Scout, kind: 'stage' | 'highway' | 'cruise', pick: Pick): Part {
+/** A road with an end is shown from start to finish, or as much of its end as fits. One without shows half a minute. `extra`: seconds that slow motion adds. */
+export function partOf(s: Omit<Scout, 'track'>, kind: 'stage' | 'highway' | 'cruise', pick: Pick, extra = 0): Part {
   // Half a second of standing still, so that the start is one.
   const start = Math.max(0, s.go - TICKS / 2)
-  const length = (kind === 'stage' ? LONGEST - (s.finished ? TAIL : 0) - CARD : ENDLESS) * TICKS
+  const length = Math.round((kind === 'stage' ? LONGEST - (s.finished ? TAIL : 0) - CARD - extra : ENDLESS) * TICKS)
   if (s.ticks - start <= length) return { from: start, to: s.ticks, what: kind === 'cruise' ? 'your drive so far' : s.finished ? 'the whole run' : 'the run so far', choice: false }
   const seconds = Math.round(length / TICKS)
   if (kind === 'highway' && pick === 'best') {

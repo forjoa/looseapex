@@ -27,6 +27,8 @@ export class Audio {
   music: Music | null = null
   /** Warm and low: a cruise keeps the engine and leaves out its edges. */
   mellow = false
+  /** 1: the ear travels with the car. 0: it stands beside the road, where nothing blows and nothing rushes past. */
+  air = 1
   private rush: { gain: GainNode; filter: BiquadFilterNode } | null = null
 
   constructor(car: string) {
@@ -97,6 +99,15 @@ export class Audio {
     this.master.gain.setTargetAtTime(v * 0.55, t, 0.03)
     this.engineBus.gain.setTargetAtTime(engine, t, 0.03)
     this.effects.gain.setTargetAtTime(effects, t, 0.03)
+  }
+
+  /** Puts all of it through something on its way out: a clip is heard from where it is seen. */
+  via(input: AudioNode, output: AudioNode) {
+    for (const b of [this.engineBus, this.effects]) {
+      b.disconnect()
+      b.connect(input)
+    }
+    output.connect(this.master)
   }
 
   setPaused(paused: boolean) {
@@ -176,7 +187,7 @@ export class Audio {
     to(t.rain.gain.gain, this.raining ? 0.045 + pace * 0.05 : 0, 0.3)
     const air = clamp(speed / 36, 0, 1.2)
     // Low, and always under the engine: with its top left in, wind is only white noise.
-    to(t.wind.gain.gain, air * air * 0.24)
+    to(t.wind.gain.gain, air * air * 0.24 * this.air)
     to(t.wind.filter.frequency, 180 + air * 260 + Math.sin(now * 1.7) * 40 * air)
   }
 
@@ -254,6 +265,7 @@ export class Audio {
   whoosh(speed: number, side: number, near: number) {
     const ctx = this.ctx
     const pace = clamp((speed - 14) / 24, 0, 1)
+    near *= this.air
     if (!ctx || pace * near < 0.02) return
     const t = ctx.currentTime
     const length = 0.24 - pace * 0.12

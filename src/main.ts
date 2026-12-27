@@ -312,7 +312,7 @@ async function start() {
     try {
       const { ClipPanel } = await import('./clip/panel.ts')
       clip = new ClipPanel(hud.root, {
-        stage, car, paint: paint.color, trace, like: race, pick: 'best', inside: false,
+        stage, car, paint: paint.color, trace, like: race, pick: 'best', camera: 'chase', slow: false,
         raining: !!stage.cruise && settings.cruise.rain, lamps: view.lamps,
         labels: { mode, car: car.name, result, dare: stage.cruise ? 'no clock, just road' : result ? 'can you beat it?' : 'come and drive it',
           // Asked for as the card is drawn: the server may still be driving the run when the filming starts.

@@ -19,6 +19,8 @@ export class ChaseCamera {
   leaning = 0
   /** 0..1 of extra rush, on top of what speed gives. */
   kick = 0
+  /** The next picture follows a cut: no zooming and no swinging over from where it was. */
+  cut = false
   /** Circling a parked car for the home page. */
   orbit = false
   /** On a cruise: lower, later, and in no hurry. */
@@ -127,9 +129,10 @@ export class ChaseCamera {
   private zoom(fov: number, dt: number) {
     const cam = this.camera
     if (Math.abs(fov - cam.fov) > 0.02) {
-      cam.fov = damp(cam.fov, fov, 5, dt)
+      cam.fov = this.cut ? fov : damp(cam.fov, fov, 5, dt)
       cam.updateProjectionMatrix()
     }
+    this.cut = false
   }
 
   /** Things are closer inside a car than behind it. */
@@ -143,7 +146,7 @@ export class ChaseCamera {
   private sit(eye: THREE.Vector3, dt: number, carPos: THREE.Vector3, carRot: THREE.Quaternion, v: Vehicle, offset: number, rush: number, jitter: number) {
     const cam = this.camera
     this.lens(0.1)
-    this.soft.slerp(carRot, 1 - Math.exp(-(this.calm ? 40 : 22) * dt))
+    this.soft.slerp(carRot, this.cut ? 1 : 1 - Math.exp(-(this.calm ? 40 : 22) * dt))
     const side = clamp((v.yawRate * v.forwardSpeed) / 9.81, -1.2, 1.2)
     const k = 1 - Math.exp(-6 * dt)
     // Thrown back by the engine, forward by the brakes, outwards by corners.

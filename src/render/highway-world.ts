@@ -65,7 +65,7 @@ export class HighwayWorld {
   covered = 0
   /** 0 by day in the open .. 1 at night or in a tunnel. */
   dark = 0
-  private land: HighwayLand
+  readonly land: HighwayLand
   private traffic: TrafficMesh
   private kilometre = new Gantry()
   private record = new Gantry()
