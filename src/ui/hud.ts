@@ -68,6 +68,7 @@ const highwayHints: Record<Device, [string, string][]> = {
     ['right thumb', 'boost, brake'],
   ],
 }
+const shifter: Record<Device, string> = { keyboard: 'Q / E', gamepad: 'LB / RB', wheel: 'paddles', touch: '− / +' }
 const callToAction: Record<Device, string> = {
   keyboard: 'press any key to start',
   gamepad: 'pull the trigger to start',
@@ -194,8 +195,13 @@ export class Hud {
       <section class="panel settings" data-el="settings" hidden>
         <h2>Settings</h2>
         <label>Sound <input type="range" min="0" max="1" step="0.05" data-set="volume" value="${settings.volume}" /></label>
+        <label>Engine <input type="range" min="0" max="1" step="0.05" data-set="engine" value="${settings.engine}" /></label>
+        <label>Tyres and wind <input type="range" min="0" max="1" step="0.05" data-set="effects" value="${settings.effects}" /></label>
         <label>Quality
           <select data-set="quality">${(['auto', 'low', 'medium', 'high'] as QualityChoice[]).map((q) => `<option ${q === settings.quality ? 'selected' : ''}>${q}</option>`).join('')}</select>
+        </label>
+        <label>Gears
+          <select data-set="manual"><option value="">automatic</option><option value="1" ${settings.manual ? 'selected' : ''}>manual</option></select>
         </label>
         <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
         <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
@@ -233,9 +239,12 @@ export class Hud {
       const t = e.target as HTMLInputElement
       if (!t.dataset.set) return
       if (t.dataset.set === 'volume') settings.volume = Number(t.value)
+      if (t.dataset.set === 'engine') settings.engine = Number(t.value)
+      if (t.dataset.set === 'effects') settings.effects = Number(t.value)
       if (t.dataset.set === 'quality') settings.quality = t.value as QualityChoice
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
       if (t.dataset.set === 'notes') settings.notes = t.checked
+      if (t.dataset.set === 'manual') settings.manual = !!t.value
       if (t.dataset.set === 'music') settings.music = t.checked
       actions.change(settings)
     })
@@ -255,11 +264,12 @@ export class Hud {
     e.textContent = value
   }
 
-  setDevice(d: Device) {
-    if (document.body.dataset.device === d) return
+  setDevice(d: Device, again = false) {
+    if (document.body.dataset.device === d && !again) return
     document.body.dataset.device = d
     const drift = this.race.drift
-    const list = this.race.terrain ? hints[d].map(([k, v]) => [k, drift ? v.replace('last checkpoint', 'back to the start') : v]) : highwayHints[d]
+    const list = this.race.terrain ? hints[d].map(([k, v]) => [k, drift ? v.replace('last checkpoint', 'back to the start') : v]) : [...highwayHints[d]]
+    if (this.settings.manual && shifter[d]) list.splice(-1, 0, [shifter[d], 'gears'])
     this.el.hints.innerHTML = list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
     this.text('againKey', d === 'keyboard' ? 'R' : d === 'gamepad' ? 'menu' : '')
@@ -404,8 +414,11 @@ export class Hud {
     this.text('time', race.terrain ? formatTime(race.drift ? Math.max(0, race.limit - race.clock) : race.clock) : `${(race.distance / 1000).toFixed(race.distance < 10_000 ? 2 : 1)} km`)
     const v = race.vehicle
     this.text('speed', String(Math.round(Math.hypot(v.forwardSpeed, v.sideSpeed) * 3.6)))
-    this.text('gear', v.forwardSpeed < -0.5 ? 'R' : String(v.gear))
-    this.el.revs.style.clipPath = `inset(0 ${(100 - (v.rpm / v.cfg.drivetrain.maxRpm) * 100).toFixed(1)}% 0 0)`
+    const revs = v.rpm / v.cfg.drivetrain.maxRpm
+    this.text('gear', v.manual ? (['R', 'N'][v.gear + 1] ?? String(v.gear)) : v.forwardSpeed < -0.5 ? 'R' : String(v.gear))
+    const light = v.manual && v.gear < v.cfg.drivetrain.gears.length && revs > 0.9 ? 'now' : ''
+    if (this.el.gear.dataset.shift !== light) this.el.gear.dataset.shift = light
+    this.el.revs.style.clipPath = `inset(0 ${(100 - Math.min(1, revs) * 100).toFixed(1)}% 0 0)`
     if (race.drift) {
       const { drift } = race
       this.text('score', formatScore(drift.points))

@@ -46,8 +46,9 @@ export const truck: CarConfig = {
     engineBraking: 1.2,
     drag: 3.1,
     gears: [12, 18.5, 25, 32, 39, 47],
+    shift: [0.26, 0.3],
     idleRpm: 750,
-    maxRpm: 5400,
+    maxRpm: 4200,
   },
 
   steering: {

@@ -19,11 +19,12 @@ export class TouchInput {
   private stick: HTMLElement
   private knob: HTMLElement
 
-  constructor(parent: HTMLElement, onFirst: () => void) {
+  constructor(parent: HTMLElement, onFirst: () => void, onShift: (by: 1 | -1) => void) {
     this.root = document.createElement('div')
     this.root.className = 'touch'
     this.root.innerHTML = `
       <div class="steer-zone"><div class="stick"><i></i></div></div>
+      <div class="shifter"><button data-shift="-1">−<span class="sr">gear down</span></button><button data-shift="1">+<span class="sr">gear up</span></button></div>
       <div class="pads">
         <div class="pad drift" data-pad="drift">drift</div>
         <div class="pad brake" data-pad="brake">brake</div>
@@ -32,6 +33,8 @@ export class TouchInput {
     parent.append(this.root)
     this.stick = this.root.querySelector('.stick')!
     this.knob = this.root.querySelector('.stick i')!
+
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-shift]')) b.addEventListener('pointerdown', () => onShift(b.dataset.shift === '1' ? 1 : -1))
 
     const zone = this.root.querySelector<HTMLElement>('.steer-zone')!
     zone.addEventListener('pointerdown', (e) => {

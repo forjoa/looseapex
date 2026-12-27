@@ -78,9 +78,12 @@ export const crossover = {
     engineBraking: 1.1,
     /** Aerodynamic drag, N per (m/s)^2. Sets top speed around 165 km/h. */
     drag: 1.75,
+    /** Speed at full revs in every gear, m/s. */
     gears: [13, 20, 27.5, 35, 42, 52],
-    idleRpm: 950,
-    maxRpm: 6900,
+    /** Seconds without drive when shifting by hand, up and down. The automatic does not use them. */
+    shift: [0.16, 0.2],
+    idleRpm: 750,
+    maxRpm: 6500,
   },
 
   steering: {

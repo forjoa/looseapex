@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.1.0 — close your eyes
+
+- **real engines**: every car now has the voice of a real one, from recordings that follow the revs, one set on the gas and one off it. the crossover is nearly silent until you floor it, the boxer burbles and pops, the coupe sings to 7,500, the hatch is honest, the truck is a diesel, the bike is one big cylinder. turbos, gear changes and the limiter are around them. the old synthesised engine is gone
+- **gears, if you want them**: settings, gears, manual. E and Q, the bumpers, the paddles of a wheel, or two buttons on a phone. with neutral and reverse. shift late and you hit the limiter, shift early and it bogs down. shift well and it is as quick as the automatic, so everyone shares the same boards
+- each car changes gear at its own pace: the bike and the boxer in a blink, the truck takes its time
+- the engine and the tyres have their own volume
+
+if your wheel was set up before today, the paddle you gave to "next car" shifts up and the one for "next road" shifts down. set it up again to swap them.
+
 ## v4.0.0 — hands on
 
 álvaro and diana played it and told us what was wrong with drifting. they were right, so the driving is new.

@@ -53,8 +53,9 @@ async function start() {
   view.inside = settings.inside[seat]
   view.snap()
   const quality = new Quality(view, settings.quality, first)
-  const audio = new Audio()
-  audio.setVolume(settings.volume)
+  const audio = new Audio(car.id)
+  audio.setVolume(settings.volume, settings.engine, settings.effects)
+  audio.load()
   audio.raining = stage.weather === 'rain'
   document.body.dataset.weather = stage.weather ?? 'dry'
 
@@ -235,14 +236,26 @@ async function start() {
       wheelPanel.open()
     },
     change(s) {
-      audio.setVolume(s.volume)
+      audio.setVolume(s.volume, s.engine, s.effects)
       view.showGhost = s.ghost
       if (arcade) arcade.music = s.music
+      if (s.manual !== pad.manual) {
+        gears()
+        if (race.phase === 'racing') hud.message(s.manual ? 'you change gear from here' : 'automatic from the next run', '', 3)
+      }
       if (s.quality !== chosen) quality.set((chosen = s.quality))
       saveSettings(s)
     },
   })
 
+  const shift = (by: 1 | -1) => {
+    if (!paused) race.shift(by)
+  }
+  const gears = () => {
+    pad.manual = settings.manual
+    document.body.classList.toggle('manual', settings.manual)
+    hud.setDevice(device, true)
+  }
   let device: Device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard'
   const useDevice = (d: Device) => {
     device = d
@@ -274,6 +287,7 @@ async function start() {
     } else if (code === 'Escape' || code === 'KeyP') setPaused(!paused)
     else if (code === 'KeyR' || (code === 'Enter' && race.phase === 'finished')) restart()
     else if (code === 'KeyC') respawn()
+    else if ((code === 'KeyE' || code === 'KeyQ') && race.phase === 'racing') shift(code === 'KeyE' ? 1 : -1)
     else if (code === 'KeyT' && idle()) switchStage()
     else if (code === 'KeyV' && idle()) switchCar()
     else if (code === 'KeyB' && idle()) switchWeather()
@@ -294,12 +308,16 @@ async function start() {
     else if (action === 'settings') setPaused(!paused)
     else if (action === 'switch') {
       if (idle()) goHome()
-    } else if (action === 'place') {
+    } else if (action === 'up') shift(1)
+    else if (action === 'place') {
       if (idle()) switchStage()
+      else shift(-1)
     } else if (action === 'weather') {
       if (idle()) switchWeather()
     } else if (action === 'car') {
       if (idle()) switchCar()
+      // LB on a gamepad, the right paddle of a wheel.
+      else shift(pad.map ? 1 : -1)
     } else if (action === 'any' && pad.map && paused) setPaused(false)
     else if (action === 'restart' || race.phase === 'waiting' || race.phase === 'finished') restart()
     else if (action === 'respawn') respawn()
@@ -317,7 +335,7 @@ async function start() {
     const device = [...navigator.getGamepads()].find((p) => p?.id === plugged)
     if (device && !pad.map && looksLikeWheel(device)) hud.message('wheel found: set it up in settings', '', 6)
   }
-  const touch = new TouchInput(hud.root, () => useDevice('touch'))
+  const touch = new TouchInput(hud.root, () => useDevice('touch'), shift)
   addEventListener('pointerdown', (e) => {
     audio.unlock()
     if (home || (e.target as HTMLElement).closest('button, .panel')) return
@@ -339,6 +357,7 @@ async function start() {
     return keyboard.read()
   }
 
+  gears()
   let hintsTimer = 0
   let onReplay: (r: Replay) => void = () => {}
   race.onEvent = (e) => {
@@ -552,6 +571,7 @@ async function start() {
     // Below 12 fps the game slows down rather than changing how the car behaves.
     acc += Math.min(elapsed / 1000, 5 * STEP) * (arcade?.pace ?? 1)
     while (acc >= STEP) {
+      if (settings.manual) race.byHands()
       race.step(readControls(padState))
       afterStep()
       acc -= STEP
@@ -559,6 +579,7 @@ async function start() {
     const w = race.vehicle.wheels
     const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
     view.render(Math.min(elapsed / 1000, 0.1) * (arcade?.pace ?? 1), acc / STEP, race.vehicle.grounded ? rough : 0)
+    if (audio.engine) audio.engine.inside = view.inside
     audio.update(race.vehicle, true)
     hud.update(ghostIndex())
   })

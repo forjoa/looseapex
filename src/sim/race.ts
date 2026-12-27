@@ -10,7 +10,7 @@ import type { HighwayEvent } from './highway.ts'
 import { addPropColliders, placeProps, type Props } from './props.ts'
 import { Simulation, STEP } from './simulation.ts'
 import { Terrain } from './terrain.ts'
-import { pack, TraceRecorder, unpack, type Trace } from './trace.ts'
+import { BY_HAND, pack, RESPAWN, SHIFT_DOWN, SHIFT_UP, TraceRecorder, unpack, type Trace } from './trace.ts'
 import { cos, hypot, sin } from './dmath.ts'
 
 export type RacePhase = 'waiting' | 'countdown' | 'racing' | 'finished'
@@ -118,12 +118,25 @@ export class Race {
   /** Back to the last gate passed, for a price. */
   respawn() {
     if (this.phase !== 'racing') return
-    this.trace.respawn()
+    this.trace.event(RESPAWN)
     this.putBack()
   }
 
+  /** From now until the finish the driver changes gear. */
+  byHands() {
+    if (this.phase !== 'racing' || this.vehicle.manual) return
+    this.trace.event(BY_HAND)
+    this.vehicle.byHands()
+  }
+  shift(by: 1 | -1) {
+    if (this.phase !== 'racing' || !this.vehicle.shift(by)) return
+    this.trace.event(by > 0 ? SHIFT_UP : SHIFT_DOWN)
+  }
+
   private putBack() {
+    const { manual } = this.vehicle
     this.sim.place(this.terrain.poseAt(this.gates[this.next - 1] + (this.next === 1 ? -7 : 1)))
+    if (manual) this.vehicle.byHands()
     const penalty = game.respawnPenalty * TICKS
     this.recorder.push(this.vehicle, penalty)
     this.clock += penalty

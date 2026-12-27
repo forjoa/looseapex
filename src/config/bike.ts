@@ -133,8 +133,9 @@ export const bike: CarConfig = {
     engineBraking: 1.3,
     drag: 0.42,
     gears: [15, 22, 29, 36, 43, 52],
+    shift: [0.05, 0.09],
     idleRpm: 1500,
-    maxRpm: 9800,
+    maxRpm: 8600,
   },
 
   steering: {

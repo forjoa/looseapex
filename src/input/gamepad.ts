@@ -2,7 +2,7 @@ import type { Controls } from './controls.ts'
 import { Calibration, loadWheels, saveWheels, Wheel, type WheelMap } from './wheel.ts'
 
 const DEAD = 0.12
-const EDGE = { 0: 'any', 1: 'any', 2: 'switch', 3: 'respawn', 4: 'car', 8: 'settings', 9: 'restart', 11: 'camera', 12: 'weather' } as const
+const EDGE = { 0: 'any', 1: 'any', 2: 'switch', 3: 'respawn', 4: 'car', 5: 'up', 8: 'settings', 9: 'restart', 11: 'camera', 12: 'weather' } as const
 export type PadAction = (typeof EDGE)[keyof typeof EDGE] | 'place'
 
 /**
@@ -11,6 +11,8 @@ export type PadAction = (typeof EDGE)[keyof typeof EDGE] | 'place'
  */
 export class GamepadInput {
   connected = false
+  /** RB and LB change gear, and the handbrake is only on A. */
+  manual = false
   /** Of the device that drives: what it calls itself, and the map if it is a wheel. */
   id: string | null = null
   map: WheelMap | null = null
@@ -103,7 +105,7 @@ export class GamepadInput {
       steer,
       throttle: trigger(7),
       brake: trigger(6),
-      handbrake: !!(p.buttons[0]?.pressed || p.buttons[5]?.pressed),
+      handbrake: !!(p.buttons[0]?.pressed || (p.buttons[5]?.pressed && !this.manual)),
       digital: past === 0 && steer !== 0,
     }
   }

@@ -15,8 +15,13 @@ export interface Trace {
   runs: number[]
 }
 
-/** Code for "went back to the checkpoint"; takes no tick of its own. */
+/** Things that happen between two ticks, and take none of their own. */
 export const RESPAWN = 0x8000
+export const SHIFT_UP = 0x8001
+export const SHIFT_DOWN = 0x8002
+/** From here on the driver changes gear. */
+export const BY_HAND = 0x8003
+export const isEvent = (code: number) => code >= RESPAWN
 
 /** Controls as 14 bits. Everything the car is driven with goes through here first. */
 export const pack = (c: Controls): number =>
@@ -45,8 +50,8 @@ export class TraceRecorder {
     if (n && this.runs[n - 2] === code) this.runs[n - 1]++
     else this.runs.push(code, 1)
   }
-  respawn() {
-    this.runs.push(RESPAWN, 0)
+  event(code: number) {
+    this.runs.push(code, 0)
   }
   finish(physics: number, car: string, ticks: number): Trace {
     return { physics, car, ticks, runs: [...this.runs] }
@@ -116,7 +121,7 @@ export async function decodeTrace(text: string): Promise<Trace | null> {
       const code = codes[varint()]
       const held = varint()
       total += held
-      if (code === undefined || code > RESPAWN || total > ticks) return null
+      if (code === undefined || code > BY_HAND || isEvent(code) !== (held === 0) || total > ticks) return null
       runs.push(code, held)
     }
     return { physics, car, ticks, runs }

@@ -1,6 +1,6 @@
 // Listens to the master bus: silent before driving, engine at idle, louder at speed, tyres when sliding.
 import { launch } from './browser.mjs'
-const { browser, page, problems } = await launch({ url: process.argv[2] ?? 'http://localhost:4173/', width: 800, height: 450 })
+const { browser, page, problems } = await launch({ url: process.argv[2] ?? 'http://localhost:4173/?stage=pass', width: 800, height: 450 })
 await page.waitForFunction(() => window.looseapex)
 await page.keyboard.press('ArrowUp')
 await page.evaluate(() => {

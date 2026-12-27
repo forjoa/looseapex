@@ -1,33 +1,49 @@
 import type { SurfaceId } from '../config/surfaces.ts'
 import { clamp, lerp } from '../sim/util.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
+import { Engine } from './engine.ts'
 import { Music } from './music.ts'
 
 /**
- * Everything is synthesised: no samples to download, and every sound can follow the
- * physics continuously. Created on the first user gesture (browser autoplay rules).
+ * The engines are recordings (engine.ts); tyres, wind and everything around them is
+ * synthesised, so it can follow the physics continuously. Created on the first user gesture (browser autoplay rules).
  */
 export class Audio {
   private ctx: AudioContext | null = null
   private master!: GainNode
-  private engine!: { oscs: [OscillatorNode, number][]; burble: GainNode; filter: BiquadFilterNode; gain: GainNode; air: GainNode }
+  private effects!: GainNode
+  private engineBus!: GainNode
+  engine: Engine | null = null
+  private file: Promise<ArrayBuffer | null> | null = null
+  private car: string
+  private levels = { engine: 1, effects: 1 }
   private tyres!: Record<'rumble' | 'squeal' | 'stones' | 'dirt' | 'snow' | 'powder' | 'wind' | 'rain', { gain: GainNode; filter: BiquadFilterNode }>
   private noise!: AudioBuffer
   private volume = 1
   private nextPing = 0
+  private last = 0
   raining = false
   /** null until the first gesture. */
   music: Music | null = null
   private rush: { gain: GainNode; filter: BiquadFilterNode } | null = null
 
+  constructor(car: string) {
+    this.car = car
+  }
+
+  /** Fetches the engine of the car in use, and no other. Before the first gesture, so it is there for it. */
+  load() {
+    this.file ??= fetch(Engine.url(this.car)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+  }
+
   /** Safe to call on every gesture; only the first one builds the graph. */
-  unlock() {
+  unlock(into?: BaseAudioContext) {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') void this.ctx.resume()
       return
     }
     if (typeof AudioContext === 'undefined') return
-    const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }))
+    const ctx = (this.ctx = (into as AudioContext) ?? new AudioContext({ latencyHint: 'interactive' }))
     this.master = ctx.createGain()
     this.master.gain.value = this.volume * 0.55
     const limiter = ctx.createDynamicsCompressor()
@@ -35,8 +51,18 @@ export class Audio {
     limiter.ratio.value = 6
     this.master.connect(limiter).connect(ctx.destination)
 
+    const bus = (level: number) => {
+      const g = ctx.createGain()
+      g.gain.value = level
+      g.connect(this.master)
+      return g
+    }
+    this.engineBus = bus(this.levels.engine)
+    this.effects = bus(this.levels.effects)
     this.noise = this.makeNoise((_i, r) => r())
-    this.buildEngine(ctx)
+    this.engine = new Engine(ctx, this.engineBus, this.noise, this.car)
+    this.load()
+    this.ready = this.file!.then((data) => data && ctx.decodeAudioData(data)).then((b) => b && this.engine!.start(b, this.car)).catch(() => {})
     this.music = new Music(ctx, this.master, this.noise)
     const crackle = this.makeNoise((_i, r) => (Math.random() < 0.004 ? r() * 4 : r() * 0.05))
     // Packed snow creaks: dense soft grains instead of a hiss.
@@ -58,9 +84,17 @@ export class Audio {
     }
   }
 
-  setVolume(v: number) {
+  /** The engine is running: null until the first gesture. */
+  ready: Promise<unknown> | null = null
+
+  setVolume(v: number, engine = this.levels.engine, effects = this.levels.effects) {
     this.volume = v
-    if (this.ctx) this.master.gain.setTargetAtTime(v * 0.55, this.ctx.currentTime, 0.03)
+    this.levels = { engine, effects }
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.master.gain.setTargetAtTime(v * 0.55, t, 0.03)
+    this.engineBus.gain.setTargetAtTime(engine, t, 0.03)
+    this.effects.gain.setTargetAtTime(effects, t, 0.03)
   }
 
   setPaused(paused: boolean) {
@@ -89,50 +123,9 @@ export class Audio {
     filter.Q.value = q
     const gain = ctx.createGain()
     gain.gain.value = 0
-    src.connect(filter).connect(gain).connect(this.master)
+    src.connect(filter).connect(gain).connect(this.effects)
     src.start(0, Math.random())
     return { gain, filter }
-  }
-
-  private buildEngine(ctx: AudioContext) {
-    const mix = ctx.createGain()
-    mix.gain.value = 0.5
-    const oscs: [OscillatorNode, number][] = []
-    // Multiples of the firing frequency; the sub gives body, slight detune gives beat.
-    for (const [type, mult, level] of [
-      ['sawtooth', 1, 0.5],
-      ['square', 0.5, 0.42],
-      ['sawtooth', 1.505, 0.2],
-      ['triangle', 0.25, 0.5],
-    ] as const) {
-      const o = ctx.createOscillator()
-      o.type = type
-      const g = ctx.createGain()
-      g.gain.value = level
-      o.connect(g).connect(mix)
-      o.start()
-      oscs.push([o, mult])
-    }
-    const drive = ctx.createWaveShaper()
-    drive.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh(((i - 128) / 128) * 2.6))
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'lowpass'
-    filter.Q.value = 1.2
-    const gain = ctx.createGain()
-    gain.gain.value = 0
-    mix.connect(drive).connect(filter).connect(gain).connect(this.master)
-
-    // Pipes of unequal length: two beats close together, then a gap. Only the boxer has them.
-    const beat = ctx.createOscillator()
-    beat.type = 'square'
-    const burble = ctx.createGain()
-    burble.gain.value = 0
-    beat.connect(burble).connect(mix.gain)
-    beat.start()
-    oscs.push([beat, 0.25])
-
-    const air = this.noiseLayer('bandpass', 1100, 0.7)
-    this.engine = { oscs, burble, filter, gain, air: air.gain }
   }
 
   /** Follow the car. Call once per frame. */
@@ -142,14 +135,8 @@ export class Audio {
     const now = ctx.currentTime
     const to = (p: AudioParam, value: number, tau = 0.05) => p.setTargetAtTime(value, now, tau)
 
-    const revs = v.rpm / v.cfg.drivetrain.maxRpm
-    const firing = (v.rpm / 60) * 2
-    for (const [o, m] of this.engine.oscs) to(o.frequency, firing * m, 0.03)
-    to(this.engine.filter.frequency, 220 + revs * 900 + v.load * 1900 * (0.35 + revs))
-    to(this.engine.gain.gain, running ? 0.1 + revs * 0.09 + v.load * 0.13 : 0)
-    // Loudest at idle and on a light throttle; high revs blur it into a note.
-    to(this.engine.burble.gain, v.cfg.id === 'boxer' ? 0.42 * (1 - revs * 0.6) : 0)
-    to(this.engine.air.gain, running ? v.load * revs * 0.06 : 0)
+    this.engine?.update(v, running, Math.min(0.1, now - this.last))
+    this.last = now
 
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)
     const pace = clamp(speed / 40, 0, 1)
@@ -219,7 +206,7 @@ export class Audio {
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7)
     const pan = ctx.createStereoPanner()
     pan.pan.value = -side * 0.7
-    g.connect(pan).connect(this.master)
+    g.connect(pan).connect(this.effects)
     for (const f of [415, 523]) {
       const o = ctx.createOscillator()
       o.type = 'square'
@@ -247,7 +234,7 @@ export class Audio {
       const g = ctx.createGain()
       g.gain.setValueAtTime(level, t)
       g.gain.exponentialRampToValueAtTime(0.001, t + length)
-      src.connect(f).connect(g).connect(this.master)
+      src.connect(f).connect(g).connect(this.effects)
       src.start(t, Math.random() * 0.5)
       src.stop(t + length)
     }
@@ -274,7 +261,7 @@ export class Audio {
     g.gain.exponentialRampToValueAtTime(0.0001, t + length)
     const pan = ctx.createStereoPanner()
     pan.pan.value = -side * 0.85
-    src.connect(f).connect(g).connect(pan).connect(this.master)
+    src.connect(f).connect(g).connect(pan).connect(this.effects)
     src.start(t, Math.random())
     src.stop(t + length)
   }
@@ -289,7 +276,7 @@ export class Audio {
     o.frequency.exponentialRampToValueAtTime(700, t + 0.04)
     g.gain.setValueAtTime(level, t)
     g.gain.exponentialRampToValueAtTime(0.0005, t + 0.045)
-    o.connect(g).connect(this.master)
+    o.connect(g).connect(this.effects)
     o.start(t)
     o.stop(t + 0.05)
   }
@@ -310,7 +297,7 @@ export class Audio {
     const g = ctx.createGain()
     g.gain.setValueAtTime(clamp(strength, 0, 1) * 0.7, t)
     g.gain.exponentialRampToValueAtTime(0.001, t + (snowy ? 0.3 : 0.16))
-    src.connect(f).connect(g).connect(this.master)
+    src.connect(f).connect(g).connect(this.effects)
     src.start(t, Math.random())
     src.stop(t + 0.32)
   }
@@ -327,7 +314,7 @@ export class Audio {
     o.frequency.exponentialRampToValueAtTime(38, t + 0.16)
     g.gain.setValueAtTime(clamp(strength, 0, 1) * 0.8, t)
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.24)
-    o.connect(g).connect(this.master)
+    o.connect(g).connect(this.effects)
     o.start(t)
     o.stop(t + 0.25)
   }
@@ -344,7 +331,7 @@ export class Audio {
     g.gain.setValueAtTime(0.0001, t)
     g.gain.exponentialRampToValueAtTime(level, t + 0.008)
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    o.connect(g).connect(this.master)
+    o.connect(g).connect(this.effects)
     o.start(t)
     o.stop(t + duration + 0.02)
   }

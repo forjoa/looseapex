@@ -204,3 +204,11 @@ body[data-weather='snow'] :is(.where, .cta, .hints dd, .clock, .speed, .message,
 .meter span { position: absolute; left: 8px; font-size: 13px; line-height: 20px; }
 .meter.turn { margin-top: 12px; }
 .meter.turn i { background: linear-gradient(90deg, transparent 49%, var(--paper) 49% 51%, transparent 51%); transform: none; }
+
+.speed em[data-shift='now'] { color: var(--paint); }
+.shifter { display: none; }
+body.manual[data-device='touch'] .revs { display: block; }
+body.manual[data-device='touch'] .shifter { display: flex; gap: 10px; position: absolute; left: max(18px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); }
+.shifter button { width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgb(255 250 240 / 0.7); background: rgb(35 31 43 / 0.45); color: var(--paper); font: inherit; font-size: 26px; pointer-events: auto; touch-action: none; }
+/* Whoever changes gear has to see it from the corner of the eye. */
+body.manual .speed em { font-size: 34px; }

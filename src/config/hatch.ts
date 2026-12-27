@@ -46,8 +46,9 @@ export const hatch: CarConfig = {
     engineBraking: 1.5,
     drag: 1.5,
     gears: [11.5, 17.5, 24.5, 32, 40, 50],
-    idleRpm: 1100,
-    maxRpm: 7900,
+    shift: [0.19, 0.22],
+    idleRpm: 900,
+    maxRpm: 6700,
   },
 
   steering: {

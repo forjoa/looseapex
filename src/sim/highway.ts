@@ -10,7 +10,7 @@ import { GROUP_GROUND, groups, type Rapier } from './ground.ts'
 import { HighwayPath, type Spot } from './highway-path.ts'
 import type { RacePhase, RaceEvent } from './race.ts'
 import { Simulation, STEP } from './simulation.ts'
-import { pack, TraceRecorder, unpack, type Trace } from './trace.ts'
+import { BY_HAND, pack, SHIFT_DOWN, SHIFT_UP, TraceRecorder, unpack, type Trace } from './trace.ts'
 import { Traffic, type Car } from './traffic.ts'
 import { clamp, table } from './util.ts'
 
@@ -159,6 +159,17 @@ export class Highway {
 
   /** There is no going back on a motorway. */
   respawn() {}
+
+  /** From now until the end the driver changes gear. The first tick belongs to the traffic. */
+  byHands() {
+    if (this.phase !== 'racing' || !this.clock || this.vehicle.manual) return
+    this.trace.event(BY_HAND)
+    this.vehicle.byHands()
+  }
+  shift(by: 1 | -1) {
+    if (this.phase !== 'racing' || !this.vehicle.shift(by)) return
+    this.trace.event(by > 0 ? SHIFT_UP : SHIFT_DOWN)
+  }
 
   private locate(near = this.spot.s) {
     const p = this.vehicle.body.translation()

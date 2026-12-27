@@ -8,8 +8,8 @@ const ask: Record<Step, [string, string]> = {
   right: ['Now right, and hold', 'Just as far to the other side.'],
   handbrake: ['Handbrake and boost', 'Press the button, paddle or lever you want for it.'],
   respawn: ['Back to the last checkpoint', 'A button you will not hit by accident.'],
-  place: ['Next road', 'One of the paddles. It works between runs.'],
-  car: ['Next car', 'The other paddle.'],
+  place: ['Left paddle', 'One gear down, if you change them yourself. Between runs, the next road.'],
+  car: ['Right paddle', 'One gear up. Between runs, the next car.'],
 }
 
 /** Setting up a steering wheel: one question at a time, then a place to try it and tune it. */

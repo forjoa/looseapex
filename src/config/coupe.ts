@@ -47,8 +47,9 @@ export const coupe: CarConfig = {
     engineBraking: 1.4,
     drag: 1.72,
     gears: [12.5, 19, 26.5, 34.5, 43, 54],
+    shift: [0.13, 0.15],
     idleRpm: 1050,
-    maxRpm: 7600,
+    maxRpm: 7500,
   },
 
   steering: {

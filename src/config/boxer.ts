@@ -24,5 +24,5 @@ export const boxer: CarConfig = {
 
   tyres: { gripFront: 1.08, gripRear: 1.19, peak: 1, tail: 0.8, spin: 0.46, drag: 0.4, offroad: { grip: 1.1, rolling: 0.75 } },
 
-  drivetrain: { ...crossover.drivetrain, maxForce: 9900, power: 178_000, frontShare: 0.5, brakeForce: 16300, maxRpm: 6400 },
+  drivetrain: { ...crossover.drivetrain, maxForce: 9900, power: 178_000, frontShare: 0.5, brakeForce: 16300, maxRpm: 6400, shift: [0.07, 0.1] },
 }

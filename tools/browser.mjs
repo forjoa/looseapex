@@ -13,7 +13,8 @@ export async function launch({ width = 1280, height = 720, url = 'http://localho
   const problems = []
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(`${m.type()}: ${m.text()}`))
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`))
-  page.on('requestfailed', (r) => problems.push(`requestfailed: ${r.url()}`))
+  // Leaving a page cancels what it was still fetching: that is no failure.
+  page.on('requestfailed', (r) => r.failure()?.errorText.includes('ABORTED') || problems.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`))
   await page.goto(url)
   return { browser, context, page, problems }
 }

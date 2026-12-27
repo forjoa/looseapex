@@ -13,6 +13,11 @@ const G = 9.81
 /** Any stiffer and one step of 1/60 s overshoots. 1/s. */
 const DAMPING_MOST = 12
 const UP = new Vector3(0, 1, 0)
+/**
+ * Share of full revs to share of full power, the same shape for every engine. In the right gear
+ * the average between two shifts is what the automatic gets, so neither is the faster choice.
+ */
+const TORQUE: [number, number][] = [[0, 0], [0.15, 0.1], [0.3, 0.3], [0.5, 0.64], [0.65, 0.88], [0.8, 1.04], [0.93, 1.08], [1, 1.02], [1.1, 0.9]]
 
 export interface WheelState {
   contact: boolean
@@ -42,7 +47,14 @@ export class Vehicle {
   /** Signed speed to the car's left, m/s. */
   sideSpeed = 0
   yawRate = 0
+  /** 1 and up; by hand also 0, neutral, and -1, reverse. */
   gear = 1
+  /** The driver changes gear. */
+  manual = false
+  /** The limiter is cutting the engine right now. */
+  limited = false
+  /** Gear changes so far, up and down, for the sound. */
+  shifts = 0
   rpm: number
   /** 0..1 engine load, for sound and camera. */
   load = 0
@@ -182,7 +194,10 @@ export class Vehicle {
     let throttle = controls.throttle
     let brake = controls.brake
     let reverse = 0
-    if (brake > 0 && throttle === 0 && vf < 0.8) {
+    if (this.manual) {
+      // By hand the pedals are only pedals: backwards is a gear.
+      if (this.gear < 0) [reverse, throttle] = [throttle, 0]
+    } else if (brake > 0 && throttle === 0 && vf < 0.8) {
       reverse = brake
       brake = 0
     } else if (throttle > 0 && vf < -1) {
@@ -436,15 +451,18 @@ export class Vehicle {
     const d = this.cfg.drivetrain
     const speed = Math.abs(this.forwardSpeed)
     this.shiftTimer = Math.max(0, this.shiftTimer - dt)
+    if (this.manual) return this.byHand(throttle, reverse, speed, dt)
 
     const top = d.gears[this.gear - 1]
     const below = this.gear > 1 ? d.gears[this.gear - 2] : 0
     if (this.shiftTimer === 0) {
       if (speed > top * 0.97 && this.gear < d.gears.length) {
         this.gear++
+        this.shifts++
         this.shiftTimer = 0.16
       } else if (speed < below * 0.72 && this.gear > 1) {
         this.gear--
+        this.shifts++
         this.shiftTimer = 0.1
       }
     }
@@ -459,6 +477,59 @@ export class Vehicle {
     if (reverse > 0) return this.forwardSpeed < -d.reverseTopSpeed ? 0 : -reverse * d.reverseForce
     if (throttle === 0) return 0
     return throttle * Math.min(d.maxForce, d.power / Math.max(speed, 1)) * (this.shiftTimer > 0 ? 0.55 : 1)
+  }
+
+  /** One gear up or down. A box that would break the engine or the teeth says no. */
+  shift(by: 1 | -1): boolean {
+    const d = this.cfg.drivetrain
+    const to = this.gear + by
+    if (!this.manual || to < -1 || to > d.gears.length) return false
+    if (to === -1 && this.forwardSpeed > 2) return false
+    if (this.gear === -1 && this.forwardSpeed < -2) return false
+    if (to > 0 && by < 0 && Math.abs(this.forwardSpeed) > d.gears[to - 1] * 1.06) return false
+    this.gear = to
+    this.shifts++
+    this.shiftTimer = d.shift[by > 0 ? 0 : 1]
+    return true
+  }
+
+  /** Hands the gears to the driver, in the one that suits the speed. */
+  byHands() {
+    const { gears } = this.cfg.drivetrain
+    this.manual = true
+    this.gear = 1
+    while (this.gear < gears.length && this.forwardSpeed > gears[this.gear - 1] * 0.85) this.gear++
+  }
+
+  /** The engine with the driver's own gears: how hard it pulls depends on its revs. */
+  private byHand(throttle: number, reverse: number, speed: number, dt: number): number {
+    const d = this.cfg.drivetrain
+    const gas = Math.max(throttle, reverse)
+    const top = this.gear > 0 ? d.gears[this.gear - 1] : this.gear < 0 ? d.gears[0] : 0
+    const idle = d.idleRpm / d.maxRpm
+    const cut = this.shiftTimer > 0
+    // A wheel in the air has nothing to push against.
+    const wheels = top ? speed / top + (this.grounded === 0 ? gas * 0.2 : 0) : 0
+    // Pulling away the clutch slips, and in a high gear there is nothing to slip it with.
+    const slipping = this.gear && Math.abs(this.gear) <= 2 ? idle + gas * 0.28 : idle
+    const free = idle + gas * (1.02 - idle)
+    const revs = top ? Math.max(wheels, slipping) : free
+    // The limiter lets go a little below where it cuts, so it stutters.
+    this.limited = gas > 0 && (this.limited ? revs > 0.99 : revs >= 1)
+    const target = clamp(revs - (this.limited ? 0.04 : 0), idle, 1.06) * d.maxRpm
+    this.rpm = lerp(this.rpm, target, 1 - exp(-(top ? 22 : 7) * dt))
+    this.load = lerp(this.load, cut || this.limited ? 0 : gas, 1 - exp(-26 * dt))
+    if (!top || cut || this.limited) return 0
+    if (reverse > 0) return this.forwardSpeed < -d.reverseTopSpeed ? 0 : -reverse * d.reverseForce
+    if (gas === 0) {
+      // Short gears hold the car back more than long ones.
+      const drag = this.cfg.body.mass * d.engineBraking * wheels * (d.gears[2] / top) * 1.3
+      return this.forwardSpeed > 1 ? -Math.min(drag, d.maxForce * 0.4) : 0
+    }
+    const pull = (d.power * table(TORQUE, revs)) / (revs * top)
+    // Too slow for the gear: it bogs down.
+    const bog = this.gear > 1 ? clamp(wheels / (idle * 1.6), 0.18, 1) : 1
+    return throttle * Math.min(d.maxForce, pull) * bog
   }
 
   private readBody() {

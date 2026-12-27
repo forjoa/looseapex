@@ -65,6 +65,16 @@ the audit of every term that steered or held the car, in all modes:
 
 `tests/drift.test.ts` holds the hands-off test, the countersteer test, a full drifting lap of a bowl zone in five cars on keys and on a wheel, and drift against grip through a hairpin.
 
+## gears by hand (v4.1)
+
+`vehicle.manual` is off unless the driver asks for it, and with it off not a bit of the physics changes. with it on, the pull depends on the revs (`TORQUE` in `vehicle.ts`): the average between two well-timed shifts is what the automatic gets, so 0 to 120 km/h is within 8 % either way and boards need no split. the clutch slips in the first two gears, higher ones bog down, the limiter stutters, short gears brake. a downshift that would over-rev is refused.
+
+shifts are events in the trace (`BY_HAND`, `SHIFT_UP`, `SHIFT_DOWN`), like a respawn: they take no tick and replay exactly.
+
+## engine sound (v4.1)
+
+real recordings, looped at steady revs and crossfaded: see [engine-recordings.md](engine-recordings.md). `src/audio/engine.ts` only reads the car. the file of the car in use is fetched after the page, 185 to 229 kb; no other is.
+
 ## clock and ghost
 
 the ghost is one frame per tick of the *clock*. a respawn adds 5 s to the clock and 5 s of standing still to the recording, so playback always shows where the best run was when its clock read the same as yours. frames are raw floats in localStorage: playback is exact, and a stage version in the key discards ghosts from an older route.

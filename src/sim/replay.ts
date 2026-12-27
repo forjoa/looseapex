@@ -5,7 +5,7 @@ import { neutral } from '../input/controls.ts'
 import type { Ghost } from './ghost.ts'
 import type { Rapier } from './ground.ts'
 import { newRun, type Run } from './run.ts'
-import { RESPAWN, unpack, type Trace } from './trace.ts'
+import { BY_HAND, isEvent, RESPAWN, SHIFT_UP, unpack, type Trace } from './trace.ts'
 
 /**
  * Drives a trace in a second, invisible world and hands back the ghost. Works in slices so
@@ -43,7 +43,10 @@ export class Replay {
     if (race.phase === 'finished') return this.finish()
     while (this.left === 0) {
       if (this.at >= trace.runs.length) return this.finish()
-      if (trace.runs[this.at] === RESPAWN) race.respawn()
+      const code = trace.runs[this.at]
+      if (code === RESPAWN) race.respawn()
+      else if (code === BY_HAND) race.byHands()
+      else if (isEvent(code)) race.shift(code === SHIFT_UP ? 1 : -1)
       else this.left = trace.runs[this.at + 1]
       this.at += 2
     }
