@@ -1,8 +1,9 @@
 import type { CarConfig } from './car.ts'
 import type { StageConfig } from './stage.ts'
+import { table } from '../sim/util.ts'
 
 /** Goes up when the same driving is worth something else, or meets something else. Older boards stay as they are. */
-export const RULES = 3
+export const RULES = 4
 
 /** What turns a stage into a road without an end: lanes, traffic and one life. */
 export const theHighway: StageConfig = {
@@ -67,10 +68,8 @@ export const traffic = {
 export const rush = {
   /** Rolling start, m/s. */
   start: 27,
-  /** Most sideways speed the steering asks for, m/s. */
-  sideways: 10.5,
-  /** Hardest pull to the side a bike is asked for, m/s^2: 53 degrees of lean, well inside what its tyres hold. */
-  leaning: 13,
+  /** Full lock pulls this hard to the side at speed, m/s^2. Small inputs do small things. */
+  pull: { car: 15, bike: 13 },
   /** Metres between flanks. Closer than `close` counts, closer than `razor` counts a lot. */
   close: 1.25,
   razor: 0.5,
@@ -92,7 +91,7 @@ export const rush = {
   boostTop: 92,
   /** Points per metre above this speed, m/s. */
   paying: 25,
-  /** Harder than this into a barrier, m/s sideways, and the run is over. Steering alone never gets there: only cars end runs. */
+  /** Harder than this into a barrier, m/s sideways, and the run is over: it takes a long, fast dive across every lane. */
   wall: 12.5,
   /** Softer than this into a car, m/s, is a nudge. */
   nudge: 4,
@@ -116,15 +115,20 @@ export const medalFor = (score: number): Medal | null =>
 
 /** Any car, geared and glued for a motorway: about 225 km/h without boost, whatever it is. */
 export function onHighway(cfg: CarConfig): CarConfig {
-  const { drivetrain: d, tyres, arcade, body } = cfg
+  const { drivetrain: d, tyres, body } = cfg
   const push = (d.power / body.mass) * 0.35 + 250
   const top = 60 + (d.power / body.mass - 140) * 0.03
   const power = push * body.mass
+  const base = cfg.wheels.frontZ - cfg.wheels.rearZ
+  const pull = cfg.leans ? rush.pull.bike : rush.pull.car
+  // Less lock the faster it goes, so that a tap is always about the same nudge.
+  const lock = [0, 10, 16, 24, 32, 40, 50, 60, 75, 95].map((v) => [v, Math.min(table(cfg.steering.lock, v), (base * pull) / Math.max(v * v, 1) + 0.006)] as const)
   return {
     ...cfg,
     tyres: { ...tyres, gripFront: Math.max(tyres.gripFront, 1.02) * 1.22, gripRear: Math.max(tyres.gripRear, 1.06) * 1.32 },
+    steering: { ...cfg.steering, lock: lock as unknown as CarConfig['steering']['lock'], rateIn: 7, rateOut: 14, rateSpeedLoss: 0, keyCurve: 1.4 },
+    help: { ...cfg.help, calm: 2.5, steady: 0 },
     suspension: { ...cfg.suspension, rollInfluence: Math.min(cfg.suspension.rollInfluence, 0.4) },
     drivetrain: { ...d, power, maxForce: d.maxForce * 1.15, drag: power / (top * top * top), gears: [17, 28, 40, 52, 66, 96] },
-    arcade: { ...arcade, turnMaxAccel: 14, turnGain: 11, scrub: 0.05, outerBrake: 0 },
   }
 }

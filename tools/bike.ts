@@ -26,7 +26,7 @@ if (import.meta.main) {
   const show = (every: number) => (t: number, { vehicle: v }: Simulation) => {
     if (Math.round(t * 60) % every) return
     const r = v.rider!
-    console.log(`${t.toFixed(2)} z ${v.position.z.toFixed(0)} y ${v.position.y.toFixed(2)} ${(v.forwardSpeed * 3.6).toFixed(0)}km/h nose ${d(Math.asin(v.rotation.w * v.rotation.x * -2 + v.rotation.y * v.rotation.z * 2))} lean ${d(r.lean)} bars ${d(r.bars)} yaw ${d(v.arcade.slip)} rate ${v.yawRate.toFixed(2)} ${v.wheels[0].contact ? 'F' : '-'}${v.wheels[2].contact ? 'R' : '-'}${r.wheelie ? ' wheelie' : ''}${r.stoppie === 1 ? ' stoppie' : ''} wobble ${r.wobble.toFixed(2)} shift ${r.shift.toFixed(1)} fork ${v.wheels[0].suspension.toFixed(2)} rear ${v.wheels[2].suspension.toFixed(2)}`)
+    console.log(`${t.toFixed(2)} z ${v.position.z.toFixed(0)} y ${v.position.y.toFixed(2)} ${(v.forwardSpeed * 3.6).toFixed(0)}km/h nose ${d(Math.asin(v.rotation.w * v.rotation.x * -2 + v.rotation.y * v.rotation.z * 2))} lean ${d(r.lean)} bars ${d(r.bars)} yaw ${d(v.slip)} rate ${v.yawRate.toFixed(2)} ${v.wheels[0].contact ? 'F' : '-'}${v.wheels[2].contact ? 'R' : '-'}${r.wheelie ? ' wheelie' : ''}${r.stoppie === 1 ? ' stoppie' : ''} wobble ${r.wobble.toFixed(2)} shift ${r.shift.toFixed(1)} fork ${v.wheels[0].suspension.toFixed(2)} rear ${v.wheels[2].suspension.toFixed(2)}`)
   }
   if (!what || what === 'wheelie') { console.log('-- wheelie, gas pinned after one tug'); ride(flatGround, 30, 5, (t) => ({ throttle: 1, handbrake: t < 0.4 }), show(12)) }
   if (!what || what === 'stoppie') { console.log('-- stoppie'); ride(flatGround, 90, 3, () => ({ brake: 1 }), show(10)) }

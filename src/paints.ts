@@ -10,6 +10,8 @@ export interface Paint {
 /** Earned by driving, never sold. Only a colour: a painted car is not a faster one. */
 export const paints: readonly Paint[] = [
   { id: 'factory', name: 'factory', color: null },
+  // The crossover came in this until v3.3.0, and somebody missed it.
+  { id: 'red', name: 'original red', color: '#e4471f' },
   { id: 'midnight', name: 'midnight', color: '#22356b', goals: 2 },
   { id: 'mint', name: 'mint', color: '#79d2ab', goals: 5 },
   { id: 'rose', name: 'rose', color: '#e5608f', goals: 8 },
@@ -51,7 +53,7 @@ export const choosePaint = (car: string, id: string) => save(CHOICE, { ...load<R
 
 /** Names of the paints that have been earned since the last time somebody asked. */
 export function newPaints(goals: number, days: number) {
-  const seen = load<string[]>(SEEN, ['factory'])
+  const seen = load<string[]>(SEEN, ['factory', 'red'])
   const fresh = paints.filter((p) => earned(p, goals, days) && !seen.includes(p.id))
   if (fresh.length) save(SEEN, [...seen, ...fresh.map((p) => p.id)])
   return fresh.map((p) => p.name)

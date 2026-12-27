@@ -141,8 +141,8 @@ for (const surface of Object.keys(X) as (keyof typeof X)[]) {
         worst = Math.max(worst, b)
         if (b > 100 && !out) { spins++; out = true }
         if (b < 30) out = false
-        if (s.vehicle.arcade.drifting && !was) drifts++
-        was = s.vehicle.arcade.drifting
+        if (s.vehicle.drifting && !was) drifts++
+        was = s.vehicle.drifting
       })
     }
     console.log(`clumsy ${surface}: 4 min, ${drifts} drifts, ${spins} spins, worst slip ${worst.toFixed(0)}deg`)

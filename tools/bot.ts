@@ -4,7 +4,9 @@ import { neutral, type Controls } from '../src/input/controls.ts'
 import type { Race } from '../src/sim/race.ts'
 import { ROAD_STEP } from '../src/sim/road.ts'
 import { surfaces } from '../src/config/surfaces.ts'
+import { STEP } from '../src/sim/simulation.ts'
 import { rng } from '../src/sim/util.ts'
+import type { Vehicle } from '../src/sim/vehicle.ts'
 
 export interface Skill {
   /** Seconds between decisions and seconds of delay before they act. */
@@ -19,7 +21,7 @@ export interface Skill {
   handbrake: boolean
 }
 export const skills: Record<string, Skill> = {
-  expert: { think: 0.05, delay: 0.05, nerve: 1.0, late: 0.85, slips: 0, handbrake: true },
+  expert: { think: 0.05, delay: 0.05, nerve: 0.97, late: 0.85, slips: 0, handbrake: true },
   average: { think: 0.12, delay: 0.15, nerve: 0.9, late: 0.8, slips: 0.1, handbrake: false },
   novice: { think: 0.2, delay: 0.25, nerve: 1.02, late: 1.0, slips: 0.25, handbrake: false },
 }
@@ -50,7 +52,8 @@ export function keyboardBot(race: Race, skill: Skill, seed = 1) {
       const travel = speed > 3 ? Math.atan2(v.velocity.x, v.velocity.z) : 0
       const q = v.rotation
       const heading = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y))
-      const face = (speed > 3 ? heading + 0.5 * wrap(travel - heading) : heading) + v.yawRate * skill.delay
+      const face = (speed > 3 ? heading + 0.5 * wrap(travel - heading) : heading) + v.yawRate * (skill.delay + (v.rider ? 0.08 : 0.15))
+      // Feeling the car come round and easing the wheel in time is what catches a slide.
       const err = wrap(Math.atan2(dx, dz) - face)
       const c = neutral()
       const dead = 0.035
@@ -71,7 +74,7 @@ export function keyboardBot(race: Race, skill: Skill, seed = 1) {
       c.throttle = speed < allowed - 0.5 ? 1 : 0
       c.brake = speed > allowed + 1.5 ? 1 : 0
       const tight = Math.abs(road.curvature[Math.min(i + 4, road.count - 1)]) > 1 / 32
-      c.handbrake = skill.handbrake && tight && speed > 9 && Math.abs(err) > 0.3 && Math.abs(v.arcade.slip) < 0.25
+      c.handbrake = skill.handbrake && tight && speed > 9 && Math.abs(err) > 0.3 && Math.abs(v.slip) < 0.25
       queue.push({ at: t + skill.delay, c })
     }
     while (queue.length && queue[0].at <= t) current = queue.shift()!.c
@@ -122,7 +125,7 @@ export function arenaBot(race: Race, skill: Skill, seed = 1) {
       c.throttle = speed < (dist < 22 ? 11 : 17) ? 1 : 0
       c.brake = speed > (dist < 22 ? 14 : 24) ? 1 : 0
       c.steer = err > 0.05 ? 1 : err < -0.05 ? -1 : 0
-      c.handbrake = dist < 24 && speed > 8 && Math.abs(v.arcade.slip) < 0.3 && c.steer !== 0
+      c.handbrake = dist < 24 && speed > 8 && Math.abs(v.slip) < 0.3 && c.steer !== 0
       queue.push({ at: t + skill.delay, c })
     }
     while (queue.length && queue[0].at <= t) current = queue.shift()!.c
@@ -140,7 +143,8 @@ export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) 
   let goal = run.spot.lateral
   let wait = 0
   // A bike has to lean first: start earlier, and let go earlier.
-  const [pace, before, lead] = run.vehicle.rider ? [5, 0.3, 0.6] : [7, 0, 0.3]
+  const [pace, before, lead] = run.vehicle.rider ? [6, 0.6, 0.5] : [7, 0.45, 0.25]
+  let was = 0
   return (): Controls => {
     if (--wait > 0) return keys
     wait = Math.max(1, Math.round(late * (0.6 + r() * 0.8)))
@@ -171,10 +175,79 @@ export function highwayBot(run: Highway, nerve: number, late: number, seed = 1) 
       if (cost < least) [best, least, clear] = [at, cost, open]
     }
     goal = best
-    const off = goal - spot.lateral - run.sideways * lead
-    const steer = Math.abs(off) < 0.25 ? 0 : Math.sign(off)
+    // Cross at a pace that still leaves room to straighten up, and tap towards that pace.
+    const want = Math.max(-pace, Math.min(pace, (goal - spot.lateral) * 1.6))
+    const change = (run.sideways - was) / (wait * STEP)
+    was = run.sideways
+    const off = want - run.sideways - Math.max(-6, Math.min(6, change)) * lead
+    const steer = Math.abs(off) < 0.5 ? 0 : Math.sign(off)
     const danger = least > 25 || clear < 30
     keys = { ...neutral(), steer, throttle: danger ? 0 : 1, brake: danger && speed > 30 ? 1 : 0, handbrake: !danger && nerve > 0.4 && run.boost > (run.boosting ? 0.05 : 0.6) }
     return keys
+  }
+}
+
+/**
+ * Drifts round a point and nothing else: the test of docs/drift-physics.md. It sees the car late,
+ * as people do, and has only what they have: steering, gas and the handbrake to begin with.
+ * `analogue` drives with a wheel or a stick, otherwise with keys.
+ */
+export function circleBot(v: () => Vehicle, middle: { x: number; z: number }, radius: number, analogue = false, side = 1, wide = 0.6) {
+  const late: { at: number; c: Controls }[] = []
+  let [t, next, now, begun] = [0, 0, neutral(), false]
+  let last: number | undefined
+  // Keys are all or nothing: people tap them, longer for more, about five times a second.
+  let [owed, key, held] = [0, 0, 0]
+  const tap = (wish: number) => {
+    owed = Math.max(-2, Math.min(2, owed + Math.max(-1, Math.min(1, wish)) - key))
+    if (held++ >= 1) {
+      const press = Math.abs(owed) > 0.5 ? Math.sign(owed) : 0
+      if (press !== key) held = 0
+      key = press
+    }
+    return key
+  }
+  return (): Controls => {
+    t += STEP
+    if (t >= next) {
+      next = t + 0.05
+      const car = v()
+      const [dx, dz] = [car.position.x - middle.x, car.position.z - middle.z]
+      const off = Math.hypot(dx, dz) - radius
+      const speed = Math.hypot(car.forwardSpeed, car.sideSpeed)
+      const grip = car.wheels.reduce((sum, w) => sum + surfaces[w.surface].grip / 4, 0)
+      const pace = Math.sqrt(grip * 9.81 * radius * 0.75)
+      // Where it will be by the time the hands move. Positive: nose inside the circle.
+      const travel = Math.atan2(car.velocity.x, car.velocity.z)
+      const turning = last === undefined ? 0 : (wrap(travel - last) * side) / 0.05
+      last = travel
+      const spin = car.yawRate * side
+      const angle = -car.slip * side + Math.max(-2, Math.min(2, spin - turning)) * 0.2
+      // The way round, bent inwards when too far out; and how much nose that takes.
+      const round = Math.atan2(-dz * -side, -dx * side)
+      const drifted = wrap(round - travel) * side + Math.max(-0.5, Math.min(0.5, off * 0.15))
+      const want = Math.max(0.35, Math.min(1, wide + drifted * 0.5))
+      if (angle > want * 0.7) begun = true
+      else if (angle < 0.12) begun = false
+      const error = speed / radius + (want - angle) * 3.5 - spin
+      const c = neutral()
+      c.digital = !analogue
+      if (!begun) {
+        // Round the circle on grip until there is speed for it, then throw the tail out.
+        const ready = speed > pace * 0.92 && Math.abs(off) < 4
+        c.handbrake = ready || (last !== undefined && angle > 0.12 && speed > 4)
+        const bend = drifted * 2.5 + 0.25
+        c.steer = (c.handbrake ? 1 : analogue ? Math.max(-1, Math.min(1, bend)) : bend > 0.25 ? 1 : bend < -0.25 ? -1 : 0) * side
+        c.throttle = speed < pace ? 1 : 0.3
+      } else {
+        c.steer = (analogue ? Math.max(-1, Math.min(1, error * 0.7)) : tap(error * 0.5)) * side
+        const gas = 0.8 + (pace * 0.9 - speed) * 0.4
+        // Half gas neither feeds a slide nor ends it: on or off, with a wheel as with keys.
+        c.throttle = gas > 0.45 ? 1 : 0
+      }
+      late.push({ at: t + 0.12, c })
+    }
+    while (late.length && late[0].at <= t) now = late.shift()!.c
+    return now
   }
 }

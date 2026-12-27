@@ -4,34 +4,14 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { deg, drive, newRace, PAD, pad, roll, slip, speed } from './helpers.ts'
 
-const drift: Record<string, { peak: number; rescue: number; radius: number }> = {}
 for (const [name, x] of Object.entries(PAD))
-  test(`handbrake drift on ${name}: starts, holds, and comes back`, () => {
-    const s = pad(x)
-    roll(s, 65, 0)
-    let peak = 0
-    let rescue = Infinity
-    let turned = 0
-    drive(s, 5, (t) => ({
-      throttle: 1,
-      steer: t > 0.1 && t < 2.2 ? 1 : 0,
-      handbrake: t > 0.3 && t < 0.8,
-    }), (t) => {
-      const a = Math.abs(slip(s))
-      peak = Math.max(peak, a)
-      if (t > 1 && t < 2.2) assert.ok(a > 20, `still sliding at ${t.toFixed(1)} s (${a.toFixed(0)} deg)`)
-      if (t > 1 && t < 2.2) turned += s.vehicle.yawRate / 60
-      if (t > 2.2 && rescue === Infinity && a < 5) rescue = t - 2.2
-    })
-    assert.ok(peak > 28 && peak < 60, `peak ${peak}`)
-    assert.ok(rescue < 1.1, `rescued in ${rescue}`)
-    drift[name] = { peak, rescue, radius: turned }
+  test(`full lock on ${name}: it runs wide and slows down, it never spins`, () => {
+    for (const kmh of [40, 70, 110, 150]) for (const throttle of [0, 1]) {
+      const s = pad(x)
+      roll(s, kmh, 0)
+      drive(s, 4, () => ({ throttle, steer: 1 }), () => assert.ok(Math.abs(slip(s)) < 32, `${kmh} km/h: ${slip(s).toFixed(0)} deg`))
+    }
   })
-
-test('each surface slides differently', () => {
-  assert.ok(drift.dirt.peak > drift.asphalt.peak + 4, JSON.stringify(drift))
-  assert.ok(drift.snow.peak > drift.dirt.peak + 4, JSON.stringify(drift))
-})
 
 test('hairpin braking: from 110 km/h the car stops short and straight', () => {
   for (const [name, x, limit] of [['asphalt', 0, 36], ['dirt', 1000, 46], ['snow', -1000, 62]] as const) {

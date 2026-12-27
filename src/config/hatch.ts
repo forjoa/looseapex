@@ -33,7 +33,7 @@ export const hatch: CarConfig = {
     rollInfluence: 0.5,
   },
 
-  tyres: { gripFront: 1.05, gripRear: 1.07, offroad: { grip: 1, rolling: 1 } },
+  tyres: { gripFront: 1.11, gripRear: 1.16, peak: 1, tail: 0.82, spin: 0.46, drag: 0.33, offroad: { grip: 1, rolling: 1 } },
 
   drivetrain: {
     ...crossover.drivetrain,
@@ -51,32 +51,13 @@ export const hatch: CarConfig = {
   },
 
   steering: {
-    lock: [[0, 0.62], [8, 0.5], [15, 0.33], [22, 0.225], [30, 0.155], [45, 0.1]],
-    rateIn: 4.8,
+    lock: [[0, 0.62], [8, 0.58], [15, 0.42], [22, 0.29], [30, 0.195], [45, 0.1], [65, 0.05]],
+    counter: 0.2,
+    rateIn: 5.8,
     rateOut: 11,
     rateSpeedLoss: 0.4,
     keyCurve: 1.8,
   },
 
-  arcade: {
-    ...crossover.arcade,
-    counterSteer: 0.4,
-    counterSteerDrift: 0.8,
-    turnGain: 6,
-    turnMaxAccel: 6.5,
-    slipFree: 0.1,
-    slipGain: 11,
-    outerBrake: 1500,
-    drift: {
-      ...crossover.arcade.drift,
-      angleNeutral: 0.12,
-      angleFull: 0.8,
-      angleGain: 3.7,
-      rearGrip: 0.76,
-      blend: 0.18,
-      // Wider slides scrub more speed; the throttle has to win it back.
-      sustain: 0.46,
-      throttleBoost: 1.35,
-    },
-  },
+  help: { ...crossover.help, calm: 0.6, steady: 0.9 },
 }

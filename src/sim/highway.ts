@@ -176,12 +176,12 @@ export class Highway {
   step(controls: Controls) {
     if (this.phase === 'waiting') {
       // Cruising along behind the menu, at the pace of the lane.
-      this.drive({ ...neutral(), throttle: this.vehicle.forwardSpeed < R.start - 1 ? 1 : 0.2 })
+      this.pilot(this.vehicle.forwardSpeed < R.start - 1 ? 1 : 0.2)
       return this.advance()
     }
     if (this.phase === 'finished') return this.aftermath()
     if (this.phase === 'countdown') {
-      this.drive({ ...neutral(), throttle: this.vehicle.forwardSpeed < R.start ? 1 : 0.3 })
+      this.pilot(this.vehicle.forwardSpeed < R.start ? 1 : 0.3)
       this.advance()
       this.countdown--
       if (this.countdown === 0) {
@@ -206,33 +206,31 @@ export class Highway {
   /** Where the clock started: distance counts from here. */
   private origin0 = 0
 
-  /**
-   * Steering asks for a sideways speed, not for a wheel angle: let go and the car runs
-   * along with the road, bends included. At 250 km/h that is the difference between
-   * dodging and surviving. The tyres still have to do it.
-   */
+  /** The wheels point where the hands point them. Bends, lanes and the way back are the driver's job. */
   private drive(c: Controls) {
+    const v = this.vehicle
+    this.boosting = c.handbrake && this.boost > 0 && v.grounded > 0
+    if (this.boosting) {
+      this.boost = Math.max(0, this.boost - STEP / R.tank)
+      const push = R.push * clamp((R.boostTop - v.velocity.length()) / 16, 0, 1) * STEP * this.car.body.mass
+      const { x, z } = v.forward
+      v.body.applyImpulse({ x: x * push, y: 0, z: z * push }, true)
+    }
+    this.sim.step({ ...c, throttle: this.boosting ? 1 : c.throttle, brake: this.boosting ? 0 : c.brake, handbrake: false })
+  }
+
+  /** Nobody is driving yet: behind the menu and until the lights go out it keeps its lane by itself. */
+  private pilot(throttle: number) {
     const v = this.vehicle
     const speed = Math.max(v.velocity.length(), 4)
     const { x, y, z, w } = v.body.rotation()
-    const heading = atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y))
-    let off = heading - this.spot.yaw
+    let off = atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y)) - this.spot.yaw
     if (off > Math.PI) off -= Math.PI * 2
     if (off < -Math.PI) off += Math.PI * 2
-    const aim = clamp((c.steer * R.sideways) / speed, -0.42, 0.42)
-    let rate = speed * this.spot.curve + (aim - off) * 6.5
-    // A bike has to lean for every bit of it.
-    if (v.rider) rate = clamp(rate, -R.leaning / speed, R.leaning / speed)
+    const rate = speed * this.spot.curve - off * 4 - (this.spot.lateral + 1.85) * 0.06
     const base = this.car.wheels.frontZ - this.car.wheels.rearZ
     const steer = clamp(atan2(base * rate, speed) / table(this.car.steering.lock, speed), -1, 1)
-
-    this.boosting = this.phase === 'racing' && c.handbrake && this.boost > 0 && v.grounded > 0
-    if (this.boosting) {
-      this.boost = Math.max(0, this.boost - STEP / R.tank)
-      const push = R.push * clamp((R.boostTop - speed) / 16, 0, 1) * STEP * this.car.body.mass
-      v.body.applyImpulse({ x: sin(heading) * push, y: 0, z: cos(heading) * push }, true)
-    }
-    this.sim.step({ steer, throttle: this.boosting ? 1 : c.throttle, brake: this.boosting ? 0 : c.brake, handbrake: false, digital: false })
+    this.sim.step({ ...neutral(), steer, throttle, digital: false })
   }
 
   private advance() {
@@ -305,6 +303,11 @@ export class Highway {
     const back = into > 0 ? -over * Math.min(2.5, 0.8 + into * 0.25) : left
     const on = along * (1 - 0.45 * STEP) - 5 * STEP
     v.body.setLinvel({ x: sin(spot.yaw) * on + cos(spot.yaw) * back, y: v.velocity.y, z: cos(spot.yaw) * on - sin(spot.yaw) * back }, true)
+    // Steel turns the nose along the barrier. It only takes away what points into it.
+    const { x, y, z, w } = v.body.rotation()
+    const heading = atan2(2 * (x * z + w * y), 1 - 2 * (x * x + y * y))
+    const nose = atan2(sin(heading - spot.yaw), cos(heading - spot.yaw)) * over
+    if (nose > 0 && !this.crashed) v.body.setAngvel({ x: 0, y: -over * Math.min(1.2, 0.15 + nose * 5), z: 0 }, true)
     this.locate()
   }
 

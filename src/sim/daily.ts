@@ -8,6 +8,8 @@ import { lerp, rng } from './util.ts'
 
 /** Bump when the generator changes: every past and future day gets a different road. */
 const GENERATOR = 1
+/** Of the boards: the roads stay the same when only the driving changes. */
+const VERSION = 2
 /** Metres between centrelines of two legs of the road. */
 const CLEAR = 38
 /** Widest the whole route may be in any direction, metres. Terrain memory follows it. */
@@ -47,7 +49,7 @@ function dryStage(day: string, salt: number): StageConfig {
     const sections = route(r)
     if (!sections) continue
     const stage: StageConfig = {
-      id: `day-${day}`, version: GENERATOR, name: name(r), seed: seed % 100_000,
+      id: `day-${day}`, version: VERSION, name: name(r), seed: seed % 100_000,
       startAt: 40, finishBeforeEnd: 70, mood: pick<MoodId>(r, ['golden', 'noon', 'dusk', 'overcast', 'dawn']), sections,
     }
     if (roadProblem(buildRoad(stage)) === null) return stage

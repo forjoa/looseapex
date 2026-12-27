@@ -1,11 +1,11 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import { Quaternion, Vector3 } from 'three'
 import { rideHeight, type CarConfig, type Springs } from '../config/car.ts'
-import { surfaces, type SurfaceId } from '../config/surfaces.ts'
+import { isLoose, surfaces, type SurfaceId } from '../config/surfaces.ts'
 import type { Controls } from '../input/controls.ts'
-import { Arcade } from './arcade.ts'
 import { Rider } from './rider.ts'
 import { GROUP_CAR, GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
+import { tyre, type TyreAsk } from './tyres.ts'
 import { approach, clamp, lerp, table } from './util.ts'
 import { asin, atan2, cos, exp, pow, sin } from './dmath.ts'
 
@@ -51,7 +51,12 @@ export class Vehicle {
   impact = 0
   braking = false
   handbrake = false
-  readonly arcade = new Arcade()
+  /** Slip angle, rad: positive when the car travels to its left. */
+  slip = 0
+  /** How hard the front tyres are ploughing, as a deceleration in g. */
+  private plough = 0
+  /** Going sideways enough to call it a drift. For pictures, sound and points, never for the driving. */
+  drifting = false
   /** Whoever sits on it, on two wheels. */
   readonly rider: Rider | null
 
@@ -68,11 +73,16 @@ export class Vehicle {
   private mounts: { x: number; y: number; z: number }[] = []
   private lastVerticalSpeed = 0
   private deep = false
-  private forward = new Vector3()
+  readonly forward = new Vector3()
   private left = new Vector3()
   private up = new Vector3()
   private tmp = new Vector3()
   private normal = new Vector3()
+  private side = new Vector3()
+  private ahead = new Vector3()
+  private patch = new Vector3()
+  private ask: TyreAsk = { along: 0, across: 0, angle: 0, limit: 0, drive: 0, brake: 0, locked: false, stop: 0, slide: 1, peak: 0.1 }
+  private force = { along: 0, across: 0, used: 0 }
   readonly cfg: CarConfig
 
   constructor(rapier: Rapier, world: RAPIER.World, ground: Ground, cfg: CarConfig, pose: Pose) {
@@ -116,6 +126,9 @@ export class Vehicle {
       this.controller.addWheel(this.mounts[i], { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, this.springs[i >> 1].restLength, radius)
       this.controller.setWheelMaxSuspensionTravel(i, this.springs[i >> 1].travel)
       this.controller.setWheelMaxSuspensionForce(i, maxForce)
+      // It only holds the car up: grip is in tyres.ts.
+      this.controller.setWheelFrictionSlip(i, 0)
+      this.controller.setWheelSideFrictionStiffness(i, 0)
     }
     this.wheels = Array.from({ length: 4 }, () => ({
       contact: false,
@@ -159,7 +172,11 @@ export class Vehicle {
 
     this.smoothSteering(controls, dt)
     const steer = controls.digital ? Math.sign(this.steer) * pow(Math.abs(this.steer), cfg.steering.keyCurve) : this.steer
-    let steerAngle = steer * table(cfg.steering.lock, speed)
+    let lock = table(cfg.steering.lock, speed)
+    // Into a slide the wheels may go as far as the slide and a bit past it, or there is no catching
+    // it. Only the range grows: with the hand still, the wheels stay where they are.
+    if (!cfg.rider && steer * this.slip > 0) lock = Math.max(lock, Math.min(Math.abs(this.slip) + cfg.steering.counter, 0.95) * Math.min(1, Math.abs(this.slip) * 4))
+    let steerAngle = steer * lock
 
     // Brake pedal doubles as reverse once stopped; throttle brakes a reversing car.
     let throttle = controls.throttle
@@ -175,17 +192,7 @@ export class Vehicle {
     this.braking = brake > 0.05
 
     let grip = 0
-    let driftAngle = 0
-    let dragBias = 0
-    let soft = 0
-    for (const [i, w] of wheels.entries()) {
-      if (w.contact) dragBias += (this.rolling(w.surface) / 2) * (i % 2 === 0 ? 1 : -1)
-      grip += this.mu(w.surface) / 4
-      driftAngle += surfaces[w.surface].driftAngle / 4
-      soft += surfaces[w.surface].rolling / 4
-    }
-    const a = cfg.arcade
-    const arcade = this.arcade
+    for (const w of wheels) grip += this.mu(w.surface) / 4
     const { rider } = this
     let handbrake = controls.handbrake
     if (rider) {
@@ -194,71 +201,14 @@ export class Vehicle {
       if (rider.wheelie) handbrake = false
     }
     this.handbrake = handbrake
-    arcade.update(
-      a,
-      {
-        steer,
-        throttle,
-        brake,
-        handbrake,
-        forwardSpeed: vf,
-        sideSpeed: this.sideSpeed,
-        yawRate: this.yawRate,
-        wheelAngle: steerAngle,
-        wheelbase: cfg.wheels.frontZ - cfg.wheels.rearZ,
-        grip,
-        driftAngle,
-        soft,
-        dragBias,
-        contact: this.grounded / 4,
-      },
-      atan2(this.velocity.x, this.velocity.z),
-      dt,
-    )
-    const drift = arcade.drift
-    const wheelAngle = clamp(steerAngle + arcade.counterSteer, -0.62, 0.62)
+    const wheelAngle = clamp(steerAngle, -0.95, 0.95)
     // Past the point of balance the gas is shut, whatever the hand does.
-    const engineForce = this.engine(rider?.dropping ? 0 : throttle, reverse, dt) * lerp(1, a.drift.throttleBoost, drift)
+    const engineForce = this.engine(rider?.dropping ? 0 : throttle, reverse, dt)
 
     for (let i = 0; i < 4; i++) {
       const w = wheels[i]
-      const front = i < 2
       const s = surfaces[w.surface]
-
-      let grip = this.mu(w.surface) * (front ? cfg.tyres.gripFront : cfg.tyres.gripRear)
-      let stiffness = s.lateralStiffness
-      if (!front) {
-        const pulled = handbrake
-        grip *= pulled ? a.drift.handbrakeGrip : lerp(1, a.drift.rearGrip, drift)
-        stiffness *= pulled ? a.drift.handbrakeStiffness : lerp(1, a.drift.rearStiffness, drift)
-      }
-      if (rider) {
-        const over = Math.abs(rider.lean) / cfg.leans!
-        // Loose ground: a leaning bike digs itself a rut that holds it, and the back steps out under power.
-        if (s.lateralStiffness < 0.45) grip *= (1 + cfg.rider!.rut * over) * (front ? 1 : 1 - cfg.rider!.slide * throttle * over)
-        const bank = w.normal.dot(this.left) * Math.sign(rider.lean)
-        grip *= 1 + clamp(bank * cfg.rider!.bank, 0, 0.25) * over
-      }
-      const limit = grip * w.load
-
-      const share = (front ? cfg.drivetrain.frontShare : 1 - cfg.drivetrain.frontShare) / 2
-      // Rapier under-weights drive force in its friction ellipse, so wheelspin is limited here.
-      const drive = clamp(engineForce * share, -limit * a.traction, limit * a.traction)
-
-      const brakeShare = (front ? cfg.drivetrain.brakeFront : 1 - cfg.drivetrain.brakeFront) / 2
-      let brakeForce = Math.min(brake * cfg.drivetrain.brakeForce * brakeShare, limit)
-      if (throttle === 0 && reverse === 0) brakeForce += (cfg.body.mass * cfg.drivetrain.engineBraking) / 4
-      if (handbrake && !front) brakeForce = limit
-
-      const stabilise = i === arcade.outerWheel && arcade.outerBrake > 0
-      if (stabilise) brakeForce = Math.max(brakeForce, Math.min(arcade.outerBrake, limit * 0.6))
-
-      const braked = brake > 0 || (handbrake && !front) || engineForce === 0 || stabilise
-      controller.setWheelEngineForce(i, braked ? 0 : drive)
-      controller.setWheelBrake(i, braked ? brakeForce * dt : 0)
-      controller.setWheelFrictionSlip(i, grip)
-      controller.setWheelSideFrictionStiffness(i, stiffness)
-      controller.setWheelSteering(i, front ? wheelAngle : 0)
+      controller.setWheelSteering(i, i < 2 ? wheelAngle : 0)
 
       // Loose surfaces are not smooth: nudge the mount with a fixed pattern of the ground.
       const rough = s.roughness * sin(w.point.x * 2.3 + w.point.z * 0.9) * sin(w.point.z * 2.1 - w.point.x * 0.7)
@@ -279,10 +229,94 @@ export class Vehicle {
 
     controller.updateVehicle(dt, undefined, groups(GROUP_CAR, GROUP_GROUND))
     this.readWheels()
-    this.applyRollMoment()
+    this.applyTyres(engineForce, throttle, reverse, brake, handbrake, wheelAngle, dt)
     this.applyAntiRoll(dt)
     this.applyResistance(dt)
-    this.applyAssists(throttle, brake, grip, dt)
+    this.applyHelp(brake, grip, dt)
+  }
+
+  /**
+   * Rapier holds the car up; the grip is ours. Each tyre looks at how its own patch moves over the
+   * ground and pushes back (tyres.ts). Turning, sliding and coming back all follow from these
+   * four forces: no torque anywhere knows which way the driver wants to go.
+   */
+  private applyTyres(engine: number, throttle: number, reverse: number, brake: number, handbrake: boolean, wheelAngle: number, dt: number) {
+    const { cfg, wheels, body, ask, force, patch, ahead, side, rider } = this
+    const { drivetrain: d, tyres, help } = cfg
+    // Suspension has pushed since the last reading.
+    const v = body.linvel()
+    const spin = body.angvel()
+    const com = body.worldCom()
+    this.plough = 0
+    for (let i = 0; i < 4; i++) {
+      const w = wheels[i]
+      if (!w.contact) {
+        w.slip = 0
+        continue
+      }
+      const front = i < 2
+      const s = surfaces[w.surface]
+      let grip = this.mu(w.surface) * (front ? tyres.gripFront : tyres.gripRear)
+      if (rider) {
+        const over = Math.abs(rider.lean) / cfg.leans!
+        // Loose ground: a leaning bike digs itself a rut that holds it, and the back steps out under power.
+        if (isLoose(s)) grip *= (1 + cfg.rider!.rut * over) * (front ? 1 : 1 - cfg.rider!.slide * throttle * over)
+        const bank = w.normal.dot(this.left) * Math.sign(rider.lean)
+        grip *= 1 + clamp(bank * cfg.rider!.bank, 0, 0.25) * over
+      }
+      const limit = grip * w.load
+
+      // The wheel's own axes, flat on the ground under it.
+      const angle = front ? wheelAngle : 0
+      ahead.copy(this.forward).multiplyScalar(cos(angle)).addScaledVector(this.left, sin(angle))
+      ahead.addScaledVector(w.normal, -ahead.dot(w.normal)).normalize()
+      side.crossVectors(w.normal, ahead)
+      const [rx, ry, rz] = [w.point.x - com.x, w.point.y - com.y, w.point.z - com.z]
+      patch.set(v.x + spin.y * rz - spin.z * ry, v.y + spin.z * rx - spin.x * rz, v.z + spin.x * ry - spin.y * rx)
+
+      ask.along = patch.dot(ahead)
+      ask.across = patch.dot(side)
+      ask.angle = atan2(Math.abs(ask.across), Math.max(Math.abs(ask.along), 2.5))
+      ask.limit = limit
+      ask.peak = s.peak * tyres.peak
+      ask.stop = (Math.min(w.load / G, cfg.body.mass / 2) * 0.55) / dt
+      ask.locked = handbrake && !front
+      const share = (front ? d.frontShare : 1 - d.frontShare) / 2
+      ask.drive = clamp(engine * share, -limit * help.traction, limit * help.traction)
+      const brakeShare = (front ? d.brakeFront : 1 - d.brakeFront) / 2
+      ask.brake = Math.min(brake * d.brakeForce * brakeShare, limit * help.pedal)
+      if (throttle === 0 && reverse === 0) ask.brake += (cfg.body.mass * d.engineBraking) / 4
+      if (brake > 0) ask.drive = 0
+      ask.slide = s.slide
+      if (ask.locked) ask.slide *= tyres.drag
+      else if (!front) ask.slide *= tyres.tail - tyres.spin * throttle
+      tyre(ask, force)
+      // Turned far past its best the front only ploughs, and that costs speed: see applyHelp.
+      if (front && !rider) this.plough += clamp((ask.angle / ask.peak - help.ploughFrom) / help.ploughOver, 0, 1) * (w.load / (cfg.body.mass * G)) * grip
+
+      // Along the ground at the patch, across a little higher: that is how much of it rolls the body.
+      const [fx, fy] = [force.along * dt, force.across * dt]
+      body.applyImpulseAtPoint({ x: ahead.x * fx, y: ahead.y * fx, z: ahead.z * fx }, w.point, false)
+      const arm = -(rx * this.up.x + ry * this.up.y + rz * this.up.z) * (1 - cfg.suspension.rollInfluence)
+      body.applyImpulseAtPoint(
+        { x: side.x * fy, y: side.y * fy, z: side.z * fy },
+        { x: w.point.x + this.up.x * arm, y: w.point.y + this.up.y * arm, z: w.point.z + this.up.z * arm },
+        false,
+      )
+
+      // For marks, dust and sound: how fast rubber moves over the ground, past what it does while it grips.
+      const pace = Math.sqrt(ask.along * ask.along + ask.across * ask.across)
+      const sideways = Math.max(0, Math.abs(ask.across) - pace * ask.peak * 0.8) / 4
+      const scratching = ask.drive > limit * 0.85 || force.used > 1.15 ? 0.3 * clamp(throttle * (1.4 - pace / 14), 0, 1) : 0
+      w.slip = clamp(Math.max(sideways, scratching, ask.locked && pace > 3 ? 0.8 : 0), 0, 1)
+    }
+    // Rubber twisting on the spot: a turn that nothing feeds dies out, a wild one sooner. It only
+    // ever slows a rotation, so it cannot steer: the way back is up to the driver.
+    const rate = this.yawRate
+    const out = rate * this.slip < 0 ? Math.max(0, Math.abs(this.slip) - help.deep) * help.deepCalm : 0
+    const damp = Math.min(help.calm + help.steady * clamp((this.velocity.length() - 12) / 20, 0, 1.5) + rate * rate * help.whirl + out, 20)
+    const calm = -rate * damp * cfg.body.inertia[1] * (this.grounded / 4) * dt
+    body.applyTorqueImpulse({ x: this.up.x * calm, y: this.up.y * calm, z: this.up.z * calm }, false)
   }
 
   /** Hands the state of the bike to its rider and returns the angle of the front wheel. */
@@ -311,12 +345,12 @@ export class Vehicle {
       slope = atan2(ground.heightAt(x + dx, z + dz) - ground.heightAt(x - dx, z - dz), 2)
       landing = Math.min(landing, 3)
     }
-    const loose = surfaces[wheels[0].surface].lateralStiffness < 0.45
+    const loose = isLoose(surfaces[wheels[0].surface])
     rider.update(cfg.rider!, cfg.leans!, {
       steer, hand: controls.steer, throttle, brake, handbrake: controls.handbrake, speed: this.forwardSpeed, wheelbase: cfg.wheels.frontZ - cfg.wheels.rearZ, bars,
       grip: grip * Math.min(cfg.tyres.gripFront, cfg.tyres.gripRear) * (loose ? 1 + cfg.rider!.rut * 0.7 : 1), loose, front, rear, pitch, pitchRate,
       attitude: front || rear ? asin(clamp(forward.dot(n.normalize()), -1, 1)) : pitch,
-      yaw, yawRate: this.yawRate, drifting: this.arcade.drifting, landing, slope,
+      yaw, yawRate: this.yawRate, drifting: this.drifting, landing, slope,
     }, dt)
     if (rider.landed > 0) {
       const lost = 1 - rider.landed * cfg.rider!.landing.cost
@@ -329,32 +363,18 @@ export class Vehicle {
     return rider.wheelAngle
   }
 
-  private applyAssists(throttle: number, brake: number, grip: number, dt: number) {
-    const { arcade, body, up, velocity } = this
-    const a = this.cfg.arcade
-    const [ix, iy, iz] = this.cfg.body.inertia
+  private applyHelp(brake: number, grip: number, dt: number) {
+    const { body, up, velocity } = this
+    const { help } = this.cfg
+    const [ix, , iz] = this.cfg.body.inertia
 
-    const yaw = arcade.yawAccel * iy * dt
-    body.applyTorqueImpulse({ x: up.x * yaw, y: up.y * yaw, z: up.z * yaw }, false)
-
-    // Brake assist: the pedal always feels decisive, even on snow.
+    // The pedal always feels decisive, even on snow, and a ploughing front costs speed. Both straight
+    // against the way it is going: neither turns the car.
     const speed = velocity.length()
-    if (brake > 0 && this.grounded > 0 && speed > 0.5) {
-      const dv = Math.min(brake * a.brakeAssist * grip * G * (this.grounded / 4) * dt, speed)
+    const pull = brake * help.brake * grip * (this.grounded / 4) + this.plough * help.plough * clamp((speed - 6) / 6, 0, 1)
+    if (pull > 0 && this.grounded > 0 && speed > 0.5) {
+      const dv = Math.min(pull * G * dt, speed)
       const k = (-dv * this.cfg.body.mass) / speed
-      body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
-    }
-
-    if (arcade.scrub > 0 && speed > 2) {
-      const k = (-arcade.scrub * a.scrub * grip * G * (this.grounded / 4) * dt * this.cfg.body.mass) / speed
-      body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
-    }
-
-    // Mid-drift the sliding tyres eat drive force; throttle still has to carry speed.
-    if (arcade.drift > 0 && throttle > 0 && speed > 2 && speed < 30) {
-      const angle = Math.min(Math.abs(sin(arcade.slip)) * 2, 1)
-      const push = throttle * arcade.drift * angle * a.drift.sustain * grip * G * (this.grounded / 4) * dt
-      const k = (push * this.cfg.body.mass) / speed
       body.applyImpulse({ x: velocity.x * k, y: velocity.y * k, z: velocity.z * k }, false)
     }
 
@@ -377,7 +397,7 @@ export class Vehicle {
       const { forward } = this
       const w = body.angvel()
       const over = this.tmp.crossVectors(up, UP).dot(forward)
-      const t = (over * a.airUpright * 3 - (w.x * forward.x + w.y * forward.y + w.z * forward.z) * a.airDamping * 2) * iz * dt
+      const t = (over * help.airUpright * 3 - (w.x * forward.x + w.y * forward.y + w.z * forward.z) * help.airDamping * 2) * iz * dt
       body.applyTorqueImpulse({ x: forward.x * t, y: forward.y * t, z: forward.z * t }, false)
       return
     }
@@ -389,9 +409,9 @@ export class Vehicle {
       const i = (ix + iz) / 2
       body.applyTorqueImpulse(
         {
-          x: (axis.x * a.airUpright - w.x * a.airDamping) * i * dt,
-          y: -w.y * a.airDamping * 0.5 * i * dt,
-          z: (axis.z * a.airUpright - w.z * a.airDamping) * i * dt,
+          x: (axis.x * help.airUpright - w.x * help.airDamping) * i * dt,
+          y: -w.y * help.airDamping * 0.5 * i * dt,
+          z: (axis.z * help.airUpright - w.z * help.airDamping) * i * dt,
         },
         false,
       )
@@ -452,6 +472,9 @@ export class Vehicle {
     this.forwardSpeed = this.velocity.dot(this.forward)
     this.sideSpeed = this.velocity.dot(this.left)
     this.yawRate = this.tmp.copy(body.angvel()).dot(this.up)
+    const speed = Math.sqrt(this.forwardSpeed * this.forwardSpeed + this.sideSpeed * this.sideSpeed)
+    this.slip = speed > 2 && this.forwardSpeed > 1 ? atan2(this.sideSpeed, this.forwardSpeed) : 0
+    this.drifting = Math.abs(this.slip) > (this.drifting ? 0.13 : 0.24) && speed > 4.5
   }
 
   private readWheels() {
@@ -470,13 +493,6 @@ export class Vehicle {
         controller.wheelContactPoint(i, w.point)
         controller.wheelContactNormal(i, w.normal)
         w.surface = this.ground.surfaceAt(w.point.x, w.point.z)
-        const limit = this.mu(w.surface) * w.load
-        const used = Math.abs(controller.wheelSideImpulse(i) ?? 0) * 60
-        const slide = Math.abs(this.sideSpeed + this.yawRate * (i < 2 ? 1.3 : -1.3)) / 5
-        const locked = this.handbrake && i >= 2 && Math.abs(this.forwardSpeed) > 3 ? 0.8 : 0
-        w.slip = limit > 0 && used > limit * 0.85 ? clamp(slide, locked, 1) : locked
-      } else {
-        w.slip = 0
       }
     }
     this.impact = was < 2 && this.grounded >= 2 ? Math.max(0, -this.lastVerticalSpeed) : 0
@@ -485,25 +501,6 @@ export class Vehicle {
     if (deep && !this.deep) this.impact = Math.max(this.impact, 2.5)
     this.deep = deep
     this.lastVerticalSpeed = this.velocity.y
-  }
-
-  /**
-   * Rapier applies tyre side force almost level with the centre of mass (roll influence is
-   * fixed at 0.1), which kills body roll and lateral weight transfer. Put the missing
-   * moment back so the car leans and the outer tyres load up.
-   */
-  private applyRollMoment() {
-    const com = this.tmp.copy(this.body.worldCom())
-    let moment = 0
-    for (let i = 0; i < 4; i++) {
-      const w = this.wheels[i]
-      if (!w.contact) continue
-      const arm = (com.x - w.point.x) * this.up.x + (com.y - w.point.y) * this.up.y + (com.z - w.point.z) * this.up.z
-      moment += (this.controller.wheelSideImpulse(i) ?? 0) * arm
-    }
-    // Side impulse acts along the axle (-X, the car's right) below the centre of mass.
-    const t = -moment * (this.cfg.suspension.rollInfluence - 0.1)
-    this.body.applyTorqueImpulse({ x: this.forward.x * t, y: this.forward.y * t, z: this.forward.z * t }, false)
   }
 
   /** 0 hanging .. 1 out of travel. */

@@ -6,7 +6,7 @@ export const theMesa: StageConfig = {
   id: 'the mesa',
   name: 'the mesa',
   mood: 'desert',
-  version: 1,
+  version: 2,
   seed: 23,
   startAt: 40,
   finishBeforeEnd: 90,

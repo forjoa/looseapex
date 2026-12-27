@@ -2,6 +2,18 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.0.0 — hands on
+
+álvaro and diana played it and told us what was wrong with drifting. they were right, so the driving is new.
+
+- **drifting is yours**: new tyres. the handbrake brings the car round, gas holds the slide open, lifting closes it, and you catch it with the steering. a whole lap inside a zone of the bowl can be done, with keys or a wheel
+- **sliding is not slower any more** on dirt and snow: a drifted hairpin takes about as long as a clean one. on asphalt grip still wins by a little
+- **nothing steers for you**, in any mode. on the highway nothing keeps you in your lane or straightens you after changing it. it asks for your attention now
+- **the bike** leans over more slowly, on screen and in its physics
+- **the red is back**: the crossover was red until v3.3.0. "original red" is free, for every car. thank you diana
+
+everything drives differently, so **every road has a new leaderboard** and bests and ghosts start again. challenge links from before today can no longer be driven.
+
 ## v3.4.2 — the right way round
 
 - the settings show on the front page again, instead of opening behind it. on a low screen they scroll

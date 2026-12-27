@@ -77,7 +77,7 @@ if (better > low) {
 await a.page.keyboard.press('Escape')
 await a.page.click('[data-act=leave]')
 await a.page.waitForFunction(() => document.querySelector('.message').textContent.includes('off the boards'))
-const left = await (await fetch('http://localhost:8787/api/board?board=bowl:1')).json()
+const left = await (await fetch('http://localhost:8787/api/board?board=bowl:2')).json()
 check('leaving takes my runs down and nobody else\'s', left.total === 1 && left.rows[0].score === high)
 
 check('console clean', !a.problems.length && !b.problems.length, [...a.problems, ...b.problems].join('; '))

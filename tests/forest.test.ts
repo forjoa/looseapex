@@ -6,14 +6,14 @@ import { theForest } from '../src/config/forest.ts'
 import { Race } from '../src/sim/race.ts'
 import { run } from './helpers.ts'
 
-test('the forest: every car gets through clean in good hands, and gets through at all in others', () => {
-  for (const car of Object.values(cars)) {
+// One test per car, so that they can be driven at the same time.
+for (const car of Object.values(cars))
+  test(`the forest: ${car.name} gets through clean in good hands, and gets through at all in others`, () => {
     const race = new Race(RAPIER, theForest, car)
     const seconds = run(race, 'expert', 1)
     assert.ok(seconds < 95 && race.penalties === 0, `${car.id} ${seconds} ${race.penalties}`)
     run(race, 'average', 2, 240, true)
-  }
-})
+  })
 
 test('the forest: trees on both sides all the way, none of them on the road or in a gate', () => {
   const { terrain: t, props, gates } = new Race(RAPIER, theForest, crossover)

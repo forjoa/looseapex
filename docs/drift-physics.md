@@ -72,3 +72,14 @@ straight with slip angle but no rotation. check, in order:
 - reply-to-álvaro note in the PR: what changed for each of their four
   points, in plain words, so the owner can paste it into whatsapp.
   marketing pillar 1: you asked, we built it.
+
+## reply to álvaro (v4.0, ready to paste)
+
+> álvaro, you were right on all four:
+>
+> 1. the bowl: the car didn't turn because the game was holding the slide for you, and badly. i threw that out and wrote the tyres again. tap the handbrake and it comes round; gas opens the slide, lifting closes it, and you catch it with the steering. a full lap inside the circle works, on keyboard too.
+> 2. drifting was slower than not drifting. on dirt and snow a drifted hairpin now takes about the same as a clean one, in some cars less. on asphalt grip still wins by a little, like in real life.
+> 3. the bike leans over more slowly, with its real lean, no snap.
+> 4. diana's red car: she didn't dream it. the crossover was red until the 25th of december and came out white. the red is back, free, under paints: "original red".
+>
+> also gone: every bit of help with the steering, highway included. the car goes where you point it. tell me what still feels wrong.

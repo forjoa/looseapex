@@ -19,5 +19,5 @@ for (let i = 0; i < 60 * 200 && race.phase !== 'finished'; i++) {
   const v = race.vehicle
   const p = v.position
   const hit = race.terrain.locate(p.x, p.z)
-  console.log(`${m.toFixed(0)}m ${(v.forwardSpeed * 3.6).toFixed(0)}km/h lat ${hit?.lateral.toFixed(1) ?? 'far'} slip ${((v.arcade.slip * 180) / Math.PI).toFixed(0)} yaw ${v.yawRate.toFixed(2)} steer ${v.steer.toFixed(2)} key ${c.steer}${c.throttle ? ' gas' : ''}${c.brake ? ' BRK' : ''}${v.arcade.drifting ? ' drift' : ''} g${v.grounded} ${v.wheels[2].surface}`)
+  console.log(`${m.toFixed(0)}m ${(v.forwardSpeed * 3.6).toFixed(0)}km/h lat ${hit?.lateral.toFixed(1) ?? 'far'} slip ${((v.slip * 180) / Math.PI).toFixed(0)} yaw ${v.yawRate.toFixed(2)} steer ${v.steer.toFixed(2)} key ${c.steer}${c.throttle ? ' gas' : ''}${c.brake ? ' BRK' : ''}${v.drifting ? ' drift' : ''} g${v.grounded} ${v.wheels[2].surface}`)
 }

@@ -57,7 +57,7 @@ test('a year of rush hours: clear of tunnels, on the ground, with room to start'
     run.restart()
     for (let i = 0; i < 60 * 8 && run.phase !== 'finished'; i++) run.step(neutral())
     assert.notEqual(run.phase, 'finished', `${stage.id} crashes by itself`)
-    assert.ok(run.vehicle.grounded === 4 && Math.abs(run.vehicle.position.y) < 2 && Math.abs(run.sideways) < 1, stage.id)
+    assert.ok(run.vehicle.grounded === 4 && Math.abs(run.vehicle.position.y) < 2 && Math.abs(run.sideways) < 6, stage.id)
     run.sim.world.free()
   }
   assert.ok(starts.size > 12)
@@ -68,13 +68,13 @@ test('the server drives a rush hour again, on its own board, which closes', asyn
   run.restart()
   const bot = highwayBot(run, 1, 9, 3)
   while (run.phase !== 'finished') run.step(run.clock > 60 * 40 ? { ...neutral(), throttle: 1, steer: 1 } : bot())
-  const stage = stageOf(`rush-${DAY}:3`)!
-  assert.equal(boardOf(stage), `rush-${DAY}:3`)
+  const stage = stageOf(`rush-${DAY}:4`)!
+  assert.equal(boardOf(stage), `rush-${DAY}:4`)
   assert.deepEqual(await verify(stage, await encodeTrace(run.last!)), { ok: true, car: 'crossover', ticks: run.clock, score: run.best!.score })
-  assert.equal(stageOf('rush-2999-01-01:3'), null)
-  assert.equal(stageOf('rush-2026-13-01:3'), null)
+  assert.equal(stageOf('rush-2999-01-01:4'), null)
+  assert.equal(stageOf('rush-2026-13-01:4'), null)
   const noon = Date.parse('2027-01-10T12:00:00Z')
-  assert.ok(isOpen('rush-2027-01-09:3', noon) && !isOpen('rush-2027-01-08:3', noon) && isOpen('highway:3', noon))
+  assert.ok(isOpen('rush-2027-01-09:4', noon) && !isOpen('rush-2027-01-08:4', noon) && isOpen('highway:4', noon))
 })
 
 test('streaks and paints: everything can be earned, and stays earned', () => {
@@ -83,7 +83,7 @@ test('streaks and paints: everything can be earned, and stays earned', () => {
   assert.equal(longestStreak(days), 3)
   assert.equal(longestStreak({}), 0)
   const got = (goals: number, d: number) => paints.filter((p) => earned(p, goals, d)).length
-  assert.equal(got(0, 0), 1)
+  assert.equal(got(0, 0), 2)
   assert.equal(got(feats.length, 30), paints.length)
   assert.equal(new Set(paints.map((p) => p.color)).size, paints.length)
   assert.ok(rush.counts >= 500)

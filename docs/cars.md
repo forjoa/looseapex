@@ -20,10 +20,10 @@ models: low-poly designs built in code, recognisable by silhouette and details, 
 flowchart TD
     A[car definition] --> B[mass + centre of mass]
     A --> C[suspension: stiffness, damping,<br/>rest length, travel]
-    A --> D[tyres: grip front/rear,<br/>lateral stiffness, per-surface scaling]
+    A --> D[tyres: grip front/rear,<br/>how it lets go and slides]
     A --> E[drivetrain: awd/rwd split,<br/>engine force curve, top speed]
-    A --> F[steering: max lock,<br/>speed-sensitive curve, turn assist]
-    A --> G[arcade layer: drift threshold,<br/>brake assist, stability help]
+    A --> F[steering: max lock,<br/>speed-sensitive curve]
+    A --> G[help: braking, traction,<br/>yaw damping, never steering]
     A --> H[body: low-poly model,<br/>wheel size/position, palette options]
 ```
 

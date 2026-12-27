@@ -54,15 +54,17 @@ export const bike: CarConfig = {
       /** m/s: bars alone below, lean alone above. */
       from: 3.5,
       full: 9,
-      /** How fast it falls into a corner (rad/s) and how little it overshoots. 21 is a tenth of a second: at 10 the lag had keys weaving down the road. */
-      quick: 21,
+      /** How fast it falls into a corner (rad/s) and how little it overshoots. At 21 it snapped over, at 10 the lag had keys weaving down the road. */
+      quick: 16,
       /** The same at 50 m/s and up, coming in from 30: wheels spinning that fast do not like to be tipped over. */
-      heavy: 13.5,
+      heavy: 11,
       calm: 0.9,
       /** Share of the grip it dares to lean on. */
       nerve: 1.03,
       /** More bar when it runs wide of its lean, rad per rad/s: soft ground needs it, asphalt hardly. */
       wide: 0.3,
+      /** Share of that on asphalt and rock. */
+      firm: 0.9,
       /** Bars pushed the other way to start a lean, rad per rad/s. Seen, not felt. */
       counter: 0.05,
     },
@@ -117,7 +119,7 @@ export const bike: CarConfig = {
     },
   },
 
-  tyres: { gripFront: 1.12, gripRear: 1.13, offroad: { grip: 1.09, rolling: 0.7 } },
+  tyres: { gripFront: 1.2, gripRear: 1.3, peak: 0.45, tail: 1, spin: 0, drag: 0.45, offroad: { grip: 1.09, rolling: 0.7 } },
 
   drivetrain: {
     ...crossover.drivetrain,
@@ -136,7 +138,8 @@ export const bike: CarConfig = {
   },
 
   steering: {
-    lock: [[0, 0.6], [8, 0.48], [15, 0.3], [22, 0.2], [30, 0.135], [45, 0.085]],
+    lock: [[0, 0.6], [8, 0.48], [15, 0.3], [22, 0.2], [30, 0.135], [45, 0.085], [65, 0.05]],
+    counter: 0.2,
     // Quicker hands than any car: the lean that follows is what takes time.
     rateIn: 7,
     rateOut: 12,
@@ -144,14 +147,5 @@ export const bike: CarConfig = {
     keyCurve: 1.7,
   },
 
-  arcade: {
-    ...crossover.arcade,
-    outerBrake: 420,
-    traction: 1.2,
-    // Room for the back wheel to step out before anyone corrects it.
-    slipFree: 0.16,
-    airUpright: 7,
-    airDamping: 2,
-    drift: { ...crossover.arcade.drift, angleFull: 0.6, sustain: 0.34 },
-  },
+  help: { ...crossover.help, traction: 1, calm: 6, deep: 0.1, deepCalm: 40, airUpright: 7, airDamping: 2 },
 }

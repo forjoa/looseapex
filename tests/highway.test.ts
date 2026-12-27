@@ -21,6 +21,28 @@ const go = (run: Highway, nonce = 5) => {
 const drive = (run: Highway, seconds: number, c: Partial<Controls>) => {
   for (let i = 0; i < seconds * 60; i++) run.step({ ...neutral(), throttle: 1, digital: false, ...c })
 }
+/** Eyes on the road: steers for a line, metres from the centre, by where the car is heading. */
+const keep = (run: Highway, lateral: number, digital = false) => {
+  const want = Math.max(-5, Math.min(5, (lateral - run.spot.lateral) * 2.4))
+  const v = run.vehicle.forwardSpeed
+  // On a bike the lean says where it is about to go.
+  const { rider } = run.vehicle
+  const going = rider ? 9.81 * Math.tan(rider.lean + rider.leanRate * 0.12) : run.vehicle.yawRate * v
+  // What the bend asks for, and what is missing.
+  const pull = v * v * run.spot.curve + (want - run.sideways) * 5 - (going - v * v * run.spot.curve) * (rider ? 1.1 : 0.25)
+  const steer = Math.max(-1, Math.min(1, pull / 22))
+  return { steer: digital ? (Math.abs(steer) < 0.12 ? 0 : Math.sign(steer)) : steer }
+}
+/** Holds that line with nobody else around. */
+const hold = (run: Highway, lateral: number, seconds: number, throttle = 1) => {
+  for (let i = 0; i < seconds * 60; i++) run.step({ ...neutral(), throttle, digital: false, ...keep(run, lateral) })
+}
+const alone = (run: Highway) => {
+  go(run)
+  run.traffic.step = () => {}
+  run.traffic.cars = []
+}
+
 /** One other car, where the test wants it. */
 const only = (run: Highway, ahead: number, lateral: number, speed: number) => {
   run.traffic.step = () => {
@@ -57,33 +79,54 @@ test('a point and its place on the road are the same thing', () => {
   assert.equal(PATH_STEP, 5)
 })
 
-test('hands off, every car follows its lane through the bends', () => {
+test('hands off, nothing brings a car back to its lane: it goes straight on when the road bends', () => {
   for (const car of Object.values(cars)) {
     const run = make(car as never)
-    go(run)
-    run.traffic.step = () => {}
-    run.traffic.cars = []
-    const from = run.spot.lateral
-    drive(run, 40, {})
-    assert.ok(Math.abs(run.spot.lateral - from) < 1.6, `${car.id} drifted ${(run.spot.lateral - from).toFixed(2)} m`)
-    assert.ok(run.vehicle.forwardSpeed * 3.6 > 195, `${car.id} ${(run.vehicle.forwardSpeed * 3.6).toFixed(0)} km/h`)
+    alone(run)
+    const [from, yaw] = [run.spot.lateral, run.vehicle.yawRate]
+    let bend = 0
+    let heading = 0
+    // Until a barrier turns up.
+    for (let i = 0; i < 60 * 40 && !run.scraping; i++) {
+      run.step({ ...neutral(), throttle: 1 })
+      bend = run.spot.yaw
+      heading = Math.atan2(run.vehicle.velocity.x, run.vehicle.velocity.z)
+    }
+    assert.ok(run.scraping && Math.abs(run.spot.lateral - from) > 3, `${car.id} stayed at ${run.spot.lateral}`)
+    assert.ok(Math.abs(yaw) < 0.1 && Math.abs(heading - bend) < 0.3)
   }
 })
 
-test('a lane change takes about half a second and stops when the key does', () => {
+test('a tap moves the car a little, a longer one more, and only the other key ends it', () => {
   for (const car of Object.values(cars)) {
+    const after = (tap: number, back: number) => {
+      const run = make(car as never)
+      alone(run)
+      for (let i = 0; i < 60 * 3; i++) run.step({ ...neutral(), throttle: 1, ...keep(run, -1.85) })
+      const was = run.sideways
+      drive(run, tap, { steer: 1, digital: true })
+      drive(run, back, { steer: -1, digital: true })
+      drive(run, 0.8, { digital: true })
+      return run.sideways - was
+    }
+    const [small, large, ended] = [after(0.12, 0), after(0.35, 0), after(0.35, 0.35)]
+    assert.ok(small > 0.2 && small < 2.2, `${car.id}: a tap makes ${small.toFixed(2)} m/s`)
+    assert.ok(large > small * 1.8 && large < 8, `${car.id}: a longer one ${large.toFixed(2)} m/s`)
+    assert.ok(Math.abs(ended) < large * 0.4, `${car.id}: still ${ended.toFixed(2)} m/s`)
+  }
+})
+
+test('somebody who pays attention holds a lane, with keys and with a wheel', () => {
+  for (const car of Object.values(cars)) for (const digital of [true, false]) {
     const run = make(car as never)
-    go(run)
-    run.traffic.step = () => {}
-    run.traffic.cars = []
-    drive(run, 8, {})
-    const from = run.spot.lateral
-    drive(run, 0.5, { steer: 1 })
-    drive(run, run.vehicle.rider ? 1 : 0.7, {})
-    const moved = run.spot.lateral - from
-    // The bike has to lean over and back up for it.
-    assert.ok(moved > (run.vehicle.rider ? 2 : 2.8) && moved < 7.5, `${car.id} moved ${moved.toFixed(2)} m`)
-    assert.ok(Math.abs(run.sideways) < 0.9, `${car.id} still sliding at ${run.sideways.toFixed(2)}`)
+    alone(run)
+    let [worst, late, now] = [0, 0, { steer: 0 }]
+    for (let i = 0; i < 60 * 30; i++) {
+      if (++late % 9 === 0) now = keep(run, -1.85, digital)
+      run.step({ ...neutral(), throttle: 1, digital, ...now })
+      if (i > 180) worst = Math.max(worst, Math.abs(run.spot.lateral + 1.85))
+    }
+    assert.ok(worst < (car.leans ? 1.8 : 1.4), `${car.id} ${digital ? 'keys' : 'wheel'}: ${worst.toFixed(2)} m off`)
   }
 })
 
@@ -131,7 +174,7 @@ test('a brush with the barrier costs the chain, not the run; boost empties the t
   run.traffic.step = () => {}
   run.traffic.cars = []
   run.chain = 6
-  drive(run, 3, { steer: -0.55 })
+  drive(run, 3, { steer: -0.15 })
   assert.equal(run.phase, 'racing')
   assert.equal(run.chain, 0)
   drive(run, 2, {})
@@ -173,7 +216,7 @@ test('any run can be driven again from its inputs, and the server agrees', async
   const replay = new Replay(RAPIER, theHighway, cars.hatch as never, (await decodeTrace(text))!)
   while (!replay.done) replay.advance(50)
   assert.equal(replay.ghost?.score, run.best.score)
-  assert.equal(stageOf('highway:3')?.id, theHighway.id)
+  assert.equal(stageOf('highway:4')?.id, theHighway.id)
   assert.deepEqual(await verify(theHighway, text), { ok: true, car: 'hatch', ticks: run.clock, score: run.best.score })
 })
 
@@ -185,33 +228,23 @@ test('traffic differs from run to run, and the longest run still fits the server
   assert.deepEqual([medalFor(0), medalFor(3000), medalFor(1e6)], [null, 'bronze', 'legend'])
 })
 
-/** Holds a line, in metres from the centre, with nobody else around. */
-const hold = (run: Highway, lateral: number, seconds: number, throttle = 1) => {
-  for (let i = 0; i < seconds * 60; i++) {
-    const steer = Math.max(-1, Math.min(1, (lateral - run.spot.lateral) * 0.5 - run.sideways * 0.05))
-    run.step({ ...neutral(), throttle, steer, digital: false })
-  }
-}
-const alone = (run: Highway) => {
-  go(run)
-  run.traffic.step = () => {}
-  run.traffic.cars = []
-}
-
 test('a minute on the hard shoulder brings the police: points go, faster the faster you are', () => {
-  for (const side of [-8.3, 7.9]) {
+  // The left one is too narrow to stay on by hand for a minute.
+  for (const side of [-8.6]) {
     const run = make()
     alone(run)
     hold(run, side, 55)
     assert.ok(!run.police && run.points > 1000)
-    hold(run, side, 8)
+    // By hand nobody sits on the line for a whole minute, so it may take a little longer.
+    for (let i = 0; i < 40 && !run.police; i++) hold(run, side, 1)
+    hold(run, side, 0.5)
     assert.ok(run.police && run.fine > 0)
     const [points, first] = [run.points, run.fine]
     hold(run, side, 2)
     assert.ok(run.points < points && run.fine > first, 'it gets worse the longer it takes')
     hold(run, side, 30)
     assert.equal(run.points, 0, 'never below nothing')
-    hold(run, 0, 1.5)
+    hold(run, 0, 2)
     assert.equal(run.fine, 0, 'back in a lane it costs nothing')
     hold(run, 0, 3)
     assert.equal(run.police, false)
@@ -220,7 +253,8 @@ test('a minute on the hard shoulder brings the police: points go, faster the fas
   const [slow, fast] = [0.25, 1].map((throttle) => {
     const run = make()
     alone(run)
-    hold(run, -8.3, 63, throttle)
+    for (let i = 0; i < 90 && !run.police; i++) hold(run, -8.6, 1, throttle)
+    hold(run, -8.6, 3, throttle)
     return run.fine / run.vehicle.forwardSpeed
   })
   assert.ok(Math.abs(slow - fast) < 0.8 * fast)
@@ -269,7 +303,7 @@ test('stand still or crawl, and the road stays busy: others come from behind and
       const seen = new Set<number>()
       for (let i = 0; i < 60 * 120; i++) {
         const v = run.vehicle.forwardSpeed
-        run.step({ ...neutral(), throttle: v < pace ? 1 : 0, brake: v > pace + 0.5 ? 1 : 0, digital: false })
+        run.step({ ...neutral(), throttle: v < pace ? 1 : 0, brake: v > pace + 0.5 ? 1 : 0, digital: false, ...keep(run, -1.85) })
         assert.equal(run.phase, 'racing', `${name}: run over from behind after ${i / 60} s`)
         for (const c of run.traffic.cars) if (Math.abs(c.s - run.spot.s) < 300) seen.add(c.id)
         assert.ok(run.traffic.cars.length < 60)

@@ -34,14 +34,14 @@ export const coupe: CarConfig = {
     rollInfluence: 0.45,
   },
 
-  tyres: { gripFront: 1.02, gripRear: 1.03, offroad: { grip: 0.92, rolling: 1.2 } },
+  tyres: { gripFront: 1.08, gripRear: 1.12, peak: 1, tail: 0.8, spin: 0.48, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
 
   drivetrain: {
     ...crossover.drivetrain,
     maxForce: 9200,
     power: 172_000,
     reverseForce: 4300,
-    frontShare: 0,
+    frontShare: 0.2,
     brakeForce: 14200,
     brakeFront: 0.62,
     engineBraking: 1.4,
@@ -52,37 +52,14 @@ export const coupe: CarConfig = {
   },
 
   steering: {
-    lock: [[0, 0.62], [8, 0.54], [15, 0.36], [22, 0.235], [30, 0.155], [45, 0.095]],
-    rateIn: 4.8,
+    lock: [[0, 0.68], [8, 0.66], [15, 0.52], [22, 0.34], [30, 0.21], [45, 0.1], [65, 0.05]],
+    counter: 0.2,
+    rateIn: 5.8,
     rateOut: 11,
     rateSpeedLoss: 0.4,
     keyCurve: 1.8,
   },
 
-  arcade: {
-    ...crossover.arcade,
-    counterSteer: 0.4,
-    counterSteerDrift: 0.85,
-    turnMaxAccel: 6,
-    // Only two wheels push, so they may use all they have: enough to pull away on any climb.
-    traction: 1.25,
-    slipFree: 0.1,
-    slipGain: 11,
-    outerBrake: 1500,
-    drift: {
-      ...crossover.arcade.drift,
-      powerSteer: 0.95,
-      powerSpeed: 14,
-      holdSpeed: 4,
-      angleNeutral: 0.12,
-      angleFull: 0.82,
-      angleGain: 3.8,
-      yawGain: 7.5,
-      maxAccel: 10,
-      rearGrip: 0.74,
-      blend: 0.2,
-      sustain: 0.52,
-      throttleBoost: 1.3,
-    },
-  },
+  // Only two wheels push, so they may use all they have: enough to pull away on any climb.
+  help: { ...crossover.help, traction: 1.25, calm: 0.6 },
 }

@@ -12,17 +12,17 @@ import { run } from './helpers.ts'
 
 const level = theCoast.sea!.level
 
-test('the coast: fast, and every car stays dry in good hands', () => {
-  for (const car of Object.values(cars)) {
+for (const car of Object.values(cars))
+  test(`the coast: ${car.name} is fast and stays dry in good hands`, () => {
     const race = new Race(RAPIER, theCoast, car)
     for (const seed of [1, 2]) {
       const seconds = run(race, 'expert', seed)
       assert.ok(seconds < 90 && race.penalties === 0, `${car.id} ${seconds} ${race.penalties}`)
     }
     run(race, 'average', 2)
-  }
-  run(new Race(RAPIER, theCoast, crossover), 'novice', 1)
-})
+  })
+
+test('the coast: a novice gets there too', () => void run(new Race(RAPIER, theCoast, crossover), 'novice', 1))
 
 test('the coast: water on the left, land on the right, the road and everything built above it', () => {
   const { terrain: t, props } = new Race(RAPIER, theCoast, crossover)

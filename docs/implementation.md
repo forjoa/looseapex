@@ -8,7 +8,7 @@ flowchart LR
     subgraph sim [src/sim, 60 hz, no DOM]
         R[Race<br/>countdown, clock, gates, penalty] --> S[Simulation]
         S --> V[Vehicle<br/>rapier raycast controller]
-        A[Arcade<br/>assists and drift state] --> V
+        A[Tyres<br/>slip angle to force] --> V
         T[Terrain + props<br/>from stage.ts] --> S
         R --> G[Recorder / ghost]
     end
@@ -23,31 +23,47 @@ flowchart LR
 ```mermaid
 flowchart TD
     A[read body: speed, slip, yaw rate] --> B[smooth the steering, speed-dependent lock]
-    B --> C[arcade layer: yaw target, drift controller,<br/>countersteer, scrub, stability brake]
-    C --> D[per wheel: grip and stiffness from its own surface,<br/>drive and brake clamped to the grip limit]
-    D --> E[rapier updateVehicle: suspension and tyre impulses]
+    B --> C[per wheel: slip angle, load and surface]
+    C --> D[tyre force sideways and along,<br/>together never more than the grip]
+    D --> E[rapier updateVehicle: suspension only]
     E --> F[add what rapier leaves out:<br/>roll moment, rolling resistance per wheel, drag]
-    F --> G[assist torque and forces, then world.step]
+    F --> G[drag, brake help and yaw damping, then world.step]
 ```
 
 things about rapier's vehicle controller worth knowing:
 
-- roll influence is fixed at 0.1, so tyre forces barely roll the body. we add the missing moment (`rollInfluence`).
-- drive force counts half in its friction ellipse. we clamp drive and brake per wheel ourselves.
-- brake values are impulses per step, not forces.
+- it only holds the car up. its friction and side stiffness are set to zero, because its side force does not depend on the slip angle and it fades nothing once a wheel slides
 - a new body needs one `world.step()` before the first `updateVehicle`, or the first impulse is NaN.
 
-## drift state
+## tyres and sliding (v4.0)
 
-```mermaid
-stateDiagram-v2
-    [*] --> Gripping
-    Gripping --> Drifting: handbrake + steering above 25 km/h,<br/>or a real slide past 22 degrees
-    Drifting --> Drifting: steering sets the target angle,<br/>throttle sustains speed
-    Drifting --> Gripping: angle under 7 degrees, or too slow
-```
+`src/sim/tyres.ts` turns the angle between where a wheel points and where it goes into a force. it grows to the full grip at `peak`, then fades to `slide` of it. asphalt lets go early and keeps less, dirt and snow late and keep nearly all. what a wheel uses to drive or brake it does not have for cornering.
 
-the drift side is locked when the slide starts. steering into it asks for a wide angle, letting go asks for almost none, countersteering asks for zero. letting go is therefore always the rescue.
+nothing in the code steers. what makes a slide start, hold and end:
+
+- **handbrake**: the back wheels are locked and drag against the way they travel, so they hold nothing sideways and the car comes round
+- **gas**: wheels that spin lose more of their side grip (`spin`), so gas keeps the tail out and lifting brings it back
+- **weight**: load moves between the wheels through the springs, and grip follows load
+- **countersteer**: the wheels turn further when you steer into the slide (`steering.counter`), so there is enough lock to catch it. only the range changes: with the hands off, they stay straight
+
+### what was removed
+
+the audit of every term that steered or held the car, in all modes:
+
+| term | where it was | now |
+| --- | --- | --- |
+| turn assist: a torque towards the turn rate the steering asked for | `arcade.ts` | removed |
+| drift controller: held a target angle, countersteered by itself | `arcade.ts` | removed |
+| power slide and `sustain`: pushed a sliding car along | `arcade.ts`, `coupe.ts` | removed, the tyres do it |
+| stability brake on the outer front wheel | `arcade.ts` | removed |
+| sideways speed instead of an angle on the highway, straightening after a lane change | `sim/highway.ts` | removed, the wheels follow the hands |
+| nose turned along the barrier after touching it | `sim/highway.ts` | kept: the answer of a wall, only while touching it |
+| speed-dependent lock, eased keys | `vehicle.ts` | kept: they shape what the player asks for |
+| yaw damping (`calm`, `steady`, `whirl`, `deep`) | `vehicle.ts` | new: slows any rotation, whichever way, and never starts one |
+| extra braking, traction limit, drag of ploughing front tyres | `vehicle.ts` | kept: straight against the travel or along it, no turning |
+| the rider's balance | `sim/rider.ts` | kept: without it a bike falls over. it leans where the bars say |
+
+`tests/drift.test.ts` holds the hands-off test, the countersteer test, a full drifting lap of a bowl zone in five cars on keys and on a wheel, and drift against grip through a hairpin.
 
 ## clock and ghost
 
@@ -130,35 +146,26 @@ the server never reads a time from the request; it reads one from its own simula
 
 numbers from `npm run lab` and `npm test`. keep this up to date when `car.ts` changes.
 
-| | asphalt | dirt | snow |
+| 0-100 km/h / 100-0 | asphalt | dirt | snow |
 | --- | --- | --- | --- |
-| 0-100 km/h | 4.7 s | 5.0 s | 5.9 s |
-| 100-0 km/h | 24 m | 29 m | 39 m |
-| handbrake drift peak from 65 km/h | 36 deg | 42 deg | 48 deg |
-| back to grip after letting go | 0.7 s | 0.7 s | 0.8 s |
+| crossover | 4.7 s / 24 m | 4.8 s / 32 m | 5.5 s / 42 m |
+| boxer | 5.0 s / 23 m | 5.2 s / 29 m | 5.9 s / 42 m |
+| hatch | 4.3 s / 23 m | 4.6 s / 30 m | 5.4 s / 41 m |
+| coupe | 4.5 s / 23 m | 4.8 s / 33 m | 5.8 s / 41 m |
+| truck | 5.0 s / 26 m | 5.0 s / 28 m | 6.4 s / 45 m |
 
-the same for the hatch:
+in the pass the expert bot needs about 90 s, the average one 105 to 115 s and the novice 130 to 230 s, with a respawn or two.
 
-| | asphalt | dirt | snow |
-| --- | --- | --- | --- |
-| 0-100 km/h | 4.3 s | 4.7 s | 5.8 s |
-| 100-0 km/h | 24 m | 28 m | 37 m |
-| handbrake drift peak from 65 km/h | 43 deg | 51 deg | 58 deg |
-| back to grip after letting go | 0.8 s | 0.8 s | 0.9 s |
-
-average stage times in the pass (8 bot runs each, crossover / hatch): expert 87.6 / 87.1 s, average 107.5 / 110.2 s, novice 152.0 / 148.3 s. neither car is the right answer. on 80 daily stages the expert bot needs one respawn on three of them in the hatch, and none is out of reach.
+a hairpin on dirt or snow, drifted against gripped: from 2.7 % faster to 1.2 % slower, depending on the car. on asphalt gripping stays 0.6 to 3.4 % ahead.
 
 what changed during tuning, and why:
 
 | change | feel |
 | --- | --- |
 | steering key curve 1.0 to 1.8, release rate 7.5 to 10 | a tap at 110 km/h is a nudge instead of a lunge; straights stopped being a fight |
-| neutral drift angle 0.30 to 0.08 rad | letting go of the keys ends a slide on dirt and snow, not only on asphalt |
-| throttle push while sliding (`sustain`) | a held drift keeps its speed through a hairpin instead of dying halfway |
-| understeer scrub 0.25 | holding the key too fast into a corner slows the car until it turns; novice bot went from 4.8 to 1-2 respawns per run |
-| engine cut while scrubbing 0.3 to 0 (v1.0.1) | the first player asked why the car slows down in corners. without the cut all three bots are faster and none is worse off: novice 169 to 152 s, 1.5 to 1.3 respawns |
+| yaw damping that grows with the turn rate and the angle (v4.0) | half a second of handbrake is a slide, not a spin |
+| `steady` 1.8 to 0.6 (v4.0) | more of it kept fast corners from being taken at all |
 | off-road grip up about 6 % | leaving the road costs time, not the run |
-| `surfacePull` | the turn assist was cancelling the pull of one side on dirt; now you feel it and one small correction holds it |
 
 ## sense of speed
 
@@ -277,23 +284,9 @@ the bots used to stand against a tree with the throttle open until the clock ran
 
 ## the coupe (v2.3)
 
-`src/config/coupe.ts` sends all drive to the back. the tyre model alone does not make that feel like rear-wheel drive with keys, so `drift` has three numbers for a **power slide**: full throttle with more than `powerSteer` of steering, below `powerSpeed`, on ground less soft than `powerSoft`. the other cars have `powerSteer: 9`, which never happens, so their physics did not change by a bit.
+`src/config/coupe.ts` sends four fifths of the drive to the back. the fifth at the front lets a held slide pull itself along; with none, it died on asphalt. it was all to the back until v4.0, with a set of numbers that pushed the car through its slides.
 
-| | asphalt | dirt | snow |
-| --- | --- | --- | --- |
-| 0-100 km/h | 4.5 s | 5.3 s | 7.1 s |
-| 100-0 km/h | 22 m | 30 m | 38 m |
-| handbrake drift peak from 65 km/h | 43 deg | 51 deg | 59 deg |
-| back to grip after letting go | 0.8 s | 0.9 s | 1.1 s |
-
-what tuning turned up:
-
-- `sustain` decides whether a held slide dies, holds or runs away. at 0.52 it keeps about 48 km/h on asphalt
-- `traction` is 1.25: with 0.92 two driven wheels could not pull away on the mesa's climb
-- without `powerSoft` every correction in deep sand became a slide that ate all the speed, and novice bots ran out of time on the mesa
 - 3 cm more suspension travel ended the last rollovers on the mesa (12 expert runs, none)
-
-expert bot, seconds: the pass 88.7, the coast 77.6, the forest 90.6, the mesa 91.0.
 
 ## rain and snow (v2.4)
 
@@ -346,7 +339,7 @@ expert bot, seconds: the pass 88 to 91, the coast 79 to 81, the forest 85, the m
 - `sim/highway-path.ts` grows the road as you go, from a seed: straights and long bends, radius 630 m or more, never turning back on itself. the simulation is flat; hills are only drawn (`lift` in `render/highway-land.ts`)
 - `sim/traffic.ts` moves the other cars. they keep their distance, signal before changing lane, and never close all four lanes: one that would complete a wall hangs back. a lane that is faster than the player fills from 170 m behind, any other from the horizon, so a player who stops is overtaken instead of left alone
 - `sim/highway.ts` is the run itself. it has the same shape as a `Race`, and `sim/run.ts` picks one or the other; `race.terrain` is null on the highway
-- steering sets a sideways speed instead of an angle, so a lane change takes about a second at any speed and a key press is enough. the bike leans for it. all cars are levelled: the choice is taste, not an advantage
+- steering is steering (v4.0): the wheels follow the hands and nothing brings the car back to its lane. the lock shrinks with the square of the speed (`rush.pull`), so a key is the same push sideways at any speed. all cars are levelled: the choice is taste, not an advantage
 
 **fair and repeatable.** the first tick of a run carries a random number that seeds the traffic, and every change of the controls stirs it. so no two runs meet the same cars, but the inputs alone replay a run to the last bit, in chromium, firefox and on the server. a run ends after 15 minutes at the latest.
 
@@ -409,16 +402,16 @@ expert bot, seconds, before and after:
 
 ### the rider
 
-`src/sim/rider.ts` is numbers in, numbers out, like the arcade layer. it is not a second rigid body: a joint costs solver time in every step, and a rider who can fall off needs a way back on. what the spec wanted to feel is there without it.
+`src/sim/rider.ts` is numbers in, numbers out, like the tyres. it is not a second rigid body: a joint costs solver time in every step, and a rider who can fall off needs a way back on. what the spec wanted to feel is there without it.
 
-- **lean first**: steering asks for a lean, a spring takes a tenth of a second to get there, and the front wheel is given the angle that holds the lean it has. below 3.5 m/s the bars steer directly. on loose ground the rider adds bar when the bike runs wide, or it would push its front wheel straight on
+- **lean first**: steering asks for a lean, a spring takes an eighth of a second to get there, and the front wheel is given the angle that holds the lean it has. below 3.5 m/s the bars steer directly. on loose ground the rider adds bar when the bike runs wide, or it would push its front wheel straight on
 - **wheelie**: a tug (handbrake and gas, straight on) gives a short push, then the gas holds it. too far, and the rider shuts the gas and stamps on the back brake
 - **stoppie**: full brake in a straight line on ground that grips, for as long as there is speed
 - **air**: gas, brakes and bars aim for an attitude. the rider looks down, works out when and where the ground comes, and takes most of a whip back before that
 - **landing**: compared with the slope and with the way it travels. what is off costs up to 30 % of the speed and a wobble, never a fall
 - **ground**: a bank under a leaning bike and the rut it digs hold it; full gas takes some of that away at the back
 
-since v3.3.1 the highway rides the same bike. there steering asks for a turn rate, capped at `rush.leaning` (13 m/s², 53 degrees), and the lean delivers it. above 30 m/s the bike tips over more slowly (`lean.heavy`). the extra bar for running wide is felt over a tenth of a second: answered at once, it shook the bars at 100 km/h and up.
+since v3.3.1 the highway rides the same bike. there full steering is `rush.pull` (13 m/s², 53 degrees) of lean. above 30 m/s the bike tips over more slowly (`lean.heavy`). the extra bar for running wide is felt over a tenth of a second: answered at once, it shook the bars at 100 km/h and up.
 
 bots of three skills last about as long on it as in the truck and the coupe if they are average or novice, and shorter than in any car if they are experts. a bike needs more time to change lanes.
 

@@ -30,23 +30,21 @@ test('truck: full lock with keys never spins or tips over, on any road at any sp
   }
 })
 
-test('the mesa: every car gets to the top, whoever drives', () => {
-  for (const car of Object.values(cars)) {
+for (const car of Object.values(cars)) {
+  test(`the mesa: ${car.name} gets to the top, whoever drives`, () => {
     const race = new Race(RAPIER, theMesa, car)
     // Novices are put back here and there, never twice in one spot; in the coupe they need about four minutes.
     for (const skill of ['expert', 'average', 'novice']) run(race, skill, 1, skill === 'novice' ? 330 : 240)
-  }
-})
+  })
 
-test('the mesa: driven well, no car ends up on its roof', () => {
-  for (const car of Object.values(cars)) {
+  test(`the mesa: driven well, ${car.name} does not end up on its roof`, () => {
     const race = new Race(RAPIER, theMesa, car)
     for (const seed of [1, 2, 3, 4]) {
       run(race, 'expert', seed)
       assert.equal(race.penalties, 0, `${car.id} #${seed}`)
     }
-  }
-})
+  })
+}
 
 test('the truck is the car for the mesa, the crossover the car for the pass', () => {
   const best = (stage: typeof theMesa, car: typeof truck) => {

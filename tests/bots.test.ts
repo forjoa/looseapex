@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { keyboardBot, skills } from '../tools/bot.ts'
 import { newRace } from './helpers.ts'
 
-for (const [name, seeds, maxTime, maxRespawns, maxSpins] of [['expert', 2, 95, 0, 0], ['average', 5, 135, 1, 0], ['novice', 6, 200, 2, 0.4]] as const)
+// Nothing slows a novice down or turns the car for them: they go off once or twice more than they used to.
+for (const [name, seeds, maxTime, maxRespawns, maxSpins] of [['expert', 2, 95, 0, 0], ['average', 5, 135, 1, 0], ['novice', 6, 200, 3, 1]] as const)
   test(`${name} driver finishes`, () => {
     const race = newRace()
     let [time, respawns, spins] = [0, 0, 0]

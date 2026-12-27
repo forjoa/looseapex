@@ -38,7 +38,7 @@ export interface Feel {
 
 /**
  * The one who rides. A rider steers by leaning, moves about on the pegs, and in the air is the
- * only thing there is to push against. Pure numbers in, numbers out, like the arcade layer:
+ * only thing there is to push against. Pure numbers in, numbers out, like the tyres:
  * the vehicle turns them into torques.
  */
 export class Rider {
@@ -94,7 +94,7 @@ export class Rider {
     this.swing(target, lerp(c.lean.quick, c.lean.heavy, clamp((s.speed - 30) / 20, 0, 1)), c.lean.calm, dt)
     const pull = G * tan(this.lean)
     // Felt over a tenth of a second: answered at once, the bars shake at 100 km/h and up.
-    const wide = clamp((pull / Math.max(v, 5) - s.yawRate) * c.lean.wide * (s.loose ? 1 : 0.2) * Math.min(1, 40 / v), -0.08, 0.08)
+    const wide = clamp((pull / Math.max(v, 5) - s.yawRate) * c.lean.wide * (s.loose ? 1 : c.lean.firm) * Math.min(1, 40 / v), -0.12, 0.12)
     this.wide = lerp(this.wide, wide, 1 - exp(-10 * dt))
     const held = atan2(s.wheelbase * pull, v * v) + this.wide
     this.wheelAngle = lerp(s.bars, held, smoothstep(c.lean.from, c.lean.full, s.speed))

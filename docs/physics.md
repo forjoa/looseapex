@@ -19,22 +19,21 @@ the player's brain reads weight transfer as "real car" even though the model und
 each tyre can push only so hard before it slides (rapier calls the limit friction slip, tied to the load the spring carries). that single limit creates the whole game:
 
 - exceed it at the rear and the tail steps out
-- handbrake: brake the rear wheels, drop rear grip and lateral stiffness, the car rotates; release and grip returns, the car straightens
+- handbrake: brake the rear wheels, they drag instead of holding, the car rotates; release and grip returns, the car straightens
 - drift is therefore a state the player provokes and rescues, which is why it feels satisfying instead of random
 
-surface parameter sets (asphalt / dirt / gravel / snow / mud) scale grip, rolling resistance and lateral stiffness per wheel based on the material under each raycast. one wheel on dirt and one on asphalt should pull the car; that detail sells realism more than any model.
+surface parameter sets (asphalt / dirt / gravel / snow / mud) set grip, rolling resistance and the slip angle where a wheel lets go based on the material under each raycast. one wheel on dirt and one on asphalt should pull the car; that detail sells realism more than any model.
 
-## 3. the arcade layer (the secret)
+## 3. what helps, and what never does
 
-a pure simulation with a keyboard or touch controls is not fun: real steering lock at speed spins the car, real brakes stop long and soft, real tyres punish every input. every good-feeling driving game puts invisible assists on top of the sim:
+a pure simulation with a keyboard is not fun: full lock at speed spins the car, and real brakes stop long and soft. so there is help, with one rule since v4.0: **it never steers**.
 
-- **speed-sensitive steering**: full lock parked, a fraction of it at 140 km/h, eased toward target
-- **turn assist**: a target yaw rate derived from steering and speed, chased by a torque at the centre of mass, so the car goes where it points
-- **drift mode**: above a speed threshold with steering applied, rear slip is reduced in a controlled way and a heading controller holds the drift angle; throttle sustains speed, lifting sheds it
-- **brake assist**: extra deceleration on top of what the tyres give, so stopping feels decisive
-- **stability help**: brake the outer front wheel when yaw exceeds what steering asked for; traction control that stops wheelspin from becoming a spin
+- **speed-sensitive steering**: full lock parked, a fraction of it at 140 km/h, keys eased in
+- **more lock into a slide**: enough to catch it by hand
+- **yaw damping**: a spin builds slowly enough to be caught. it resists any rotation and starts none
+- **brake help and traction limit**: stopping feels decisive, pulling away does not spin the car
 
-rule: it should feel like a sim and forgive like an arcade game. if a first-time player spins in the first corner, the arcade layer is too weak, whatever the numbers say.
+rule: feel like a sim, and give the player time. the catch is theirs.
 
 ## 4. camera and feedback are half the physics
 

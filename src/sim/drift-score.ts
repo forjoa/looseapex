@@ -47,7 +47,7 @@ export class DriftScore {
   }
 
   step(v: Vehicle): ScoreEvent | null {
-    const angle = Math.abs(v.arcade.slip)
+    const angle = Math.abs(v.slip)
     const speed = Math.sqrt(v.forwardSpeed * v.forwardSpeed + v.sideSpeed * v.sideSpeed)
     this.sliding = v.grounded >= 2 && v.forwardSpeed > 1 && angle > S.minAngle && speed > S.minSpeed
     const { zone } = this

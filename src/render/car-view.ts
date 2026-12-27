@@ -41,9 +41,10 @@ class Snapshot {
     // Quick to their feet, slow to sit back down.
     p.stand += (Math.min(1, up) - p.stand) * (up > p.stand ? 0.14 : 0.025)
     p.air += ((flying ? 1 : 0) - p.air) * (flying ? 0.1 : 0.22)
-    p.lean = r.lean
+    // The same lean, eased in: bodies this size do not jerk.
+    p.lean += (r.lean - p.lean) * 0.2
     p.shift = r.shift
-    p.yaw = v.arcade.slip ? -v.arcade.slip : 0
+    p.yaw = v.slip ? -v.slip : 0
     const dab = !flying && Math.abs(r.lean) > 0.45 && v.forwardSpeed < 24 && v.forwardSpeed > 4 ? 1 : 0
     p.dab += (dab - p.dab) * 0.12
     this.bars = r.bars

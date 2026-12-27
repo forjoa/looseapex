@@ -28,7 +28,7 @@ for (const [name, index] of [['asphalt', 25], ['dirt', 385], ['snow', 880]]) {
       const metres = Math.min(56, 70)
       const frames = Math.min(150, Math.round((metres / (kmh / 3.6)) * 60))
       // Let the camera settle on the spot, then measure over the same stretch of road.
-      for (let i = 0; i < 90; i++) view.chase.update(1 / 60, view.car.model.root.position, view.car.model.root.quaternion, { ...v, forwardSpeed: kmh / 3.6, sideSpeed: 0, velocity: { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) }, arcade: { slip: 0 }, grounded: 4 }, 0)
+      for (let i = 0; i < 90; i++) view.chase.update(1 / 60, view.car.model.root.position, view.car.model.root.quaternion, { ...v, forwardSpeed: kmh / 3.6, sideSpeed: 0, velocity: { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) }, slip: 0, grounded: 4 }, 0)
       for (let i = 0; i < frames; i++) {
         push()
         race.sim.step({ steer: 0, throttle: 0.3, brake: 0, handbrake: false, digital: true })

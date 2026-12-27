@@ -8,7 +8,7 @@ export const theForest: StageConfig = {
   id: 'the forest',
   name: 'the forest',
   mood: 'mist',
-  version: 1,
+  version: 2,
   seed: 23,
   startAt: 40,
   finishBeforeEnd: 70,

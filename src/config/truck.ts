@@ -33,7 +33,7 @@ export const truck: CarConfig = {
     rollInfluence: 0.85,
   },
 
-  tyres: { gripFront: 0.89, gripRear: 0.95, offroad: { grip: 1.27, rolling: 0.32 } },
+  tyres: { gripFront: 0.94, gripRear: 1.04, peak: 1, tail: 0.8, spin: 0.48, drag: 0.4, offroad: { grip: 1.27, rolling: 0.32 } },
 
   drivetrain: {
     ...crossover.drivetrain,
@@ -51,19 +51,13 @@ export const truck: CarConfig = {
   },
 
   steering: {
-    lock: [[0, 0.58], [8, 0.46], [15, 0.29], [22, 0.19], [30, 0.13], [45, 0.09]],
-    rateIn: 3.6,
+    lock: [[0, 0.58], [8, 0.54], [15, 0.38], [22, 0.25], [30, 0.17], [45, 0.09], [65, 0.05]],
+    counter: 0.2,
+    rateIn: 4.3,
     rateOut: 8,
     rateSpeedLoss: 0.45,
     keyCurve: 1.6,
   },
 
-  arcade: {
-    ...crossover.arcade,
-    turnGain: 5.5,
-    turnMaxAccel: 5.2,
-    airUpright: 6,
-    airDamping: 1.9,
-    drift: { ...crossover.arcade.drift, angleFull: 0.62, blend: 0.28 },
-  },
+  help: { ...crossover.help, airUpright: 6, airDamping: 1.9, calm: 0.7 },
 }
