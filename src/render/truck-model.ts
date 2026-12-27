@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
 import { bar, Cabin, GAP, pair, patch, sides } from './bodywork.ts'
 import type { CarShape } from './car-model.ts'
-import { beam, box, loft, ring, tint } from './geo.ts'
+import { beam, blob, box, loft, ring, roundedBar, tint } from './geo.ts'
 
 // A small pickup that went to live in the desert: blunt nose, arches out to the tyres, a bar of
 // light on the roof, and a bed with nothing in it but tubes and the spare. Everything hangs far
@@ -19,8 +19,9 @@ const cabin = new Cabin([0.42, 0.79], [0.98, 0.64])
 function front() {
   const s = (z: number, bottom: number, top: number, w: number) => ring(z, bottom, top - 0.11, top, w - 0.07, w, w - 0.1)
   return loft([
-    s(-1.02, -0.3, 0.4, 0.88), s(-0.6, -0.36, 0.42, 0.89), s(0.78, -0.36, 0.43, 0.89),
-    s(1.0, -0.26, 0.44, 0.77), s(1.75, -0.2, 0.4, 0.76), s(2.0, -0.14, 0.36, 0.75), s(NOSE, -0.08, 0.3, 0.73),
+    s(-1.02, -0.3, 0.4, 0.88), s(-0.6, -0.36, 0.42, 0.89), s(0.1, -0.36, 0.43, 0.89), s(0.78, -0.36, 0.43, 0.89),
+    s(1.0, -0.26, 0.44, 0.77), s(1.4, -0.22, 0.42, 0.765), s(1.75, -0.2, 0.4, 0.76), s(1.95, -0.15, 0.365, 0.75),
+    s(2.03, -0.11, 0.33, 0.74), s(NOSE, -0.08, 0.3, 0.73),
   ])
 }
 
@@ -28,6 +29,8 @@ export const truckShape: CarShape = {
   coat: [ORANGE, DEEP],
   wheelY: WHEEL_Y,
   wheel: 'bead',
+  flaps: true,
+  nose: { x: 0.57, y: 0.18, z: NOSE },
   tail: { x: 0.76, y: 0.2, z: TAIL - 0.02, w: 0.12, h: 0.26 },
   plate: { x: 0.897, y: 0.08, z: -0.04, size: 0.46, number: '58' },
   lamps: () => [
@@ -46,7 +49,7 @@ export const truckShape: CarShape = {
       add(ORANGE,
         cabin.beam(s, [0.96, 0.42], [0.36, 0.975], 0.075),
         cabin.side(s, [[-0.34, 0.42], [-0.42, 0.97], [-0.66, 0.965], [-0.86, 0.42]], 0.018))
-      add(GAP, box(0.16, 0.16, 0.09, s * 0.95, 0.53, 0.72), box(0.03, 0.04, 0.17, s * 0.895, 0.24, -0.2), beam([s * 0.94, -0.36, 0.78], [s * 0.94, -0.36, -0.86], 0.09))
+      add(GAP, blob(0.18, 0.17, 0.1, s * 0.95, 0.53, 0.72), box(0.03, 0.04, 0.17, s * 0.895, 0.24, -0.2), beam([s * 0.94, -0.36, 0.78], [s * 0.94, -0.36, -0.86], 0.09))
       for (const z of [0.76, -0.36]) add(DEEP, box(0.012, 0.6, 0.014, s * 0.891, 0.1, z))
       // Arches out to the tyres, dark plastic along their edge.
       for (const [cz, lift] of [[frontZ, 0.31], [rearZ, 0.33]] as const) {
@@ -78,14 +81,14 @@ export const truckShape: CarShape = {
       ...sides.flatMap((s) => [beam([s * 0.4, 0.05, NOSE + 0.13], [s * 0.5, -0.13, NOSE + 0.12], 0.05), beam([s * 0.62, -0.13, NOSE + 0.12], [s * 0.5, -0.1, NOSE - 0.2], 0.07)]),
       box(1.2, 0.065, 0.065, 0, 0.75, -1.2), box(1.32, 0.065, 0.065, 0, 0.4, -2.04), box(1.48, 0.05, 1.14, 0, 0.05, -1.59),
       box(1.1, 0.1, 0.1, 0, -0.1, -2.12), box(1.3, 0.16, 0.16, 0, -0.47, rearZ))
-    add(ORANGE, box(1.42, 0.26, 0.06, 0, 0.2, -2.12))
+    add(ORANGE, roundedBar(1.44, 0.28, 0.08, 0, 0.2, -2.12))
     add(DEEP, box(0.9, 0.09, 0.02, 0, 0.23, -2.155))
-    add(P.metal, box(0.92, 0.05, 0.62, 0, -0.27, 1.95, -0.42))
+    add('#6a7078', box(0.92, 0.05, 0.62, 0, -0.27, 1.95, -0.42))
     // The spare, tied down in the bed.
     add(P.tyre, new THREE.CylinderGeometry(0.44, 0.44, 0.26, 14).rotateX(0.5).translate(0, 0.38, -1.62))
     add('#4a4a52', new THREE.CylinderGeometry(0.25, 0.25, 0.28, 10).rotateX(0.5).translate(0, 0.38, -1.62))
     // Bonnet with a bulge.
-    add(ORANGE, box(0.62, 0.05, 0.92, 0, 0.45, 1.42, 0.05))
+    add(ORANGE, blob(0.66, 0.09, 0.96, 0, 0.44, 1.42))
     add(GAP, box(0.36, 0.03, 0.05, 0, 0.462, 1.9, 0.05))
   },
 }

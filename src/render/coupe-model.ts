@@ -18,6 +18,7 @@ export const coupeShape: CarShape = {
   coat: [WHITE, BLACK],
   wheelY: WHEEL_Y,
   wheel: 'eight',
+  nose: { x: 0.51, y: 0.21, z: 1.79 },
   tail: { x: 0.56, y: 0.13, z: TAIL - 0.012, w: 0.3, h: 0.1 },
   plate: null,
   // Position lamps in the black band of the nose.
@@ -35,7 +36,7 @@ export const coupeShape: CarShape = {
   body(add, cfg) {
     const { frontZ, rearZ } = cfg.wheels
     const [upper, lower] = hull(cfg, {
-      wheelY: WHEEL_Y, arch: 0.35, sill: -0.31, nose: NOSE, tail: TAIL, half: 0.81, taper: [0.07, 0.05], lip: [-0.2, -0.16], tuck: 0.08,
+      wheelY: WHEEL_Y, arch: 0.35, sill: -0.31, nose: NOSE, tail: TAIL, half: 0.81, taper: [0.07, 0.05], lip: [-0.2, -0.16], tuck: 0.08, square: true,
       top: [[NOSE, 0.1], [1.9, 0.125], [0.84, 0.25], [0.6, 0.265], [-1.8, 0.3], [TAIL, 0.29]],
     })
     add(WHITE, upper)

@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.10.1 — the cars, properly
+
+- gloss paint that catches the sunset, brake discs and calipers behind the spokes, tread on the shoulders, mudflaps on the rally cars, and lamp glow that flares when you brake
+- the body rides its suspension now: it leans, squats and dives on its springs while the wheels stay planted, in every camera including the cinematic ones
+- same roads, same times, same boards. nothing new to download
+
 ## v4.10.0 — lights, camera
 
 - export clip has cameras now. **roadside**: somebody stands at the edge of the road, you come at them, go past and are gone, and the engine rises and falls like it does in real life. **low**: beside the wheel. **drone**: from above, and round the car at the start, over jumps and at the finish. from behind and the driver's seat are still there
