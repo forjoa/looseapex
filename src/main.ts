@@ -10,14 +10,15 @@ import { byNight, isCruise } from './config/cruises.ts'
 import { applyMood } from './config/moods.ts'
 import { changeable } from './config/stages.ts'
 import { surfaces } from './config/surfaces.ts'
+import type { ClipPanel } from './clip/panel.ts'
 import { Cruise } from './cruise.ts'
 import { Feats } from './feats.ts'
+import { Feel } from './feel.ts'
 import type { Controls } from './input/controls.ts'
 import { GamepadInput } from './input/gamepad.ts'
 import { looksLikeWheel, nameOf } from './input/wheel.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
-import { POLE_SPACING } from './render/roadside.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
 import { newPaints, paintOf } from './paints.ts'
@@ -27,7 +28,6 @@ import { loadSettings, saveSettings } from './settings.ts'
 import { prettyDay, today } from './sim/daily.ts'
 import { FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
-import { ROAD_STEP } from './sim/road.ts'
 import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
 import { decodeTrace, encodeTrace } from './sim/trace.ts'
@@ -159,7 +159,10 @@ async function start() {
     try {
       const now = await board.submit(name, await encodeTrace(run.trace))
       const place = now.rows.find((r) => r.player === board.me)?.place
-      if (place && board === here.board) hud.placed(`Board: ${place} of ${now.total}`)
+      if (place && board === here.board) {
+        hud.placed(`Board: ${place} of ${now.total}`)
+        rank = `${place} of ${now.total} on the board`
+      }
       hud.canLeave(true)
       if (board !== at.board) return
       if (since) await loadBoard()
@@ -284,11 +287,50 @@ async function start() {
     location.href = stageUrl(c.place, null, '', sky)
   }
 
+  /** Where the run just driven stands, if it is the one on the board. */
+  let rank: string | null = null
+  let clip: ClipPanel | null = null
+  let clipping = false
+  /** Everything about it is loaded here and not before: most runs are never filmed. */
+  const exportClip = async () => {
+    const trace = race.soFar()
+    if (!trace || clipping) return
+    clipping = true
+    const [held, over] = [paused, race.phase === 'finished']
+    if (held) hud.toggleSettings(false)
+    else setPaused(true, false)
+    const done = () => {
+      clip = null
+      clipping = false
+      if (held) hud.toggleSettings(true)
+      else setPaused(false)
+    }
+    const points = race.terrain ? race.drift?.points : race.points
+    const result = !over || stage.cruise ? null : formatRun({ ticks: race.clock, ...(points !== undefined && { score: Math.floor(points) }) })
+    const mode = `${stage.name}${day ? `, ${prettyDay(day)}` : weather && weather !== 'dry' ? `, ${weather}` : ''}`
+    const name = ['looseapex', place, day ?? (weather === 'dry' ? '' : weather), result ?? (stage.cruise ? 'drive' : 'so far')].filter(Boolean).join('-').replace(/:/g, '.').replace(/,/g, '').replace(/ /g, '-')
+    try {
+      const { ClipPanel } = await import('./clip/panel.ts')
+      clip = new ClipPanel(hud.root, {
+        stage, car, paint: paint.color, trace, like: race, pick: 'best', inside: false,
+        raining: !!stage.cruise && settings.cruise.rain, lamps: view.lamps,
+        labels: { mode, car: car.name, result, dare: stage.cruise ? 'no clock, just road' : result ? 'can you beat it?' : 'come and drive it',
+          // Asked for as the card is drawn: the server may still be driving the run when the filming starts.
+          get rank() { return over && race.best?.trace && race.best.trace === race.last ? rank : null } },
+      }, name, done)
+    } catch (e) {
+      console.warn(e)
+      done()
+      hud.message('the clip needs a connection the first time', 'bad', 4)
+    }
+  }
+
   let chosen = settings.quality
   const hud = new Hud(race, settings, info(), {
     home: goHome,
     camera: toggleCamera,
     share: () => void share(),
+    clip: () => void exportClip(),
     toggleBoard: () => void toggleBoard(),
     since(today) {
       since = today
@@ -362,6 +404,7 @@ async function start() {
     audio.unlock()
     // Out of the wheel setup, back to the settings it came from.
     if (wheelPanel.isOpen) return code === 'Escape' ? wheelPanel.close() : undefined
+    if (clipping) return code === 'Escape' ? clip?.close() : undefined
     useDevice('keyboard')
     if (home && hud.boardOpen) {
       if (code === 'Escape' || code === 'KeyL') hud.openBoard(false)
@@ -397,6 +440,7 @@ async function start() {
   const pad = new GamepadInput((action) => {
     // Trying out the buttons of a wheel in its setup.
     if (wheelPanel.isOpen) return
+    if (clipping) return action === 'respawn' || action === 'settings' ? clip?.close() : undefined
     useDevice(pad.map ? 'wheel' : 'gamepad')
     if (home && hud.boardOpen) {
       if (action === 'settings' || action === 'respawn') hud.openBoard(false)
@@ -469,68 +513,55 @@ async function start() {
   gears()
   let hintsTimer = 0
   let onReplay: (r: Replay) => void = () => {}
+  const feel = new Feel(race, view, audio, {
+    rumble: (strength, ms) => pad.rumble(strength, ms),
+    buzz: (ms) => { if (device === 'touch') navigator.vibrate?.(ms) },
+    say: (text, tone, seconds) => hud.message(text, tone, seconds),
+  })
   race.onEvent = (e) => {
-    if (race.terrain) view.country!.props.setNextGate(race.next)
     hud.setPhase(race.phase)
+    feel.on(e)
     arcade?.on(e)
     switch (e.type) {
       case 'reset':
+        rank = null
         if (cruise) {
           cruise.wake()
           clearTimeout(hintsTimer)
           hintsTimer = window.setTimeout(() => document.body.classList.add('hints-off'), 12_000)
         }
-        view.snap()
-        view.particles.clear()
-        view.country?.sleep()
-        woken = false
-        slide = 0
         hud.message('', '', 0)
         break
       case 'beat':
         hud.count(String(e.left))
-        audio.beep(440, 0.14)
         break
       case 'go':
         hud.count('go')
-        audio.beep(880, 0.4)
         clearTimeout(hintsTimer)
         // Controls stay up for the first stretch of road, then get out of the way.
         hintsTimer = window.setTimeout(() => document.body.classList.add('hints-off'), 6000)
         break
       case 'gate':
         hud.gate(e.delta, e.ticks, e.index)
-        if (race.terrain?.circuit && !race.terrain.road.sectors.includes(e.index)) break
-        audio.beep(e.delta !== null && e.delta > 0 ? 520 : 784, 0.16)
-        audio.beep(e.delta !== null && e.delta > 0 ? 415 : 1046, 0.22, 0.09)
-        if (device === 'touch') navigator.vibrate?.(15)
         break
       case 'lap':
         hud.message('go', 'good', 0.8)
-        audio.beep(1046, 0.25)
         break
       case 'void':
         hud.message(device === 'keyboard' ? 'lap not valid, a corner was cut. R for a new one' : 'lap not valid, a corner was cut', 'bad', 4)
-        audio.beep(220, 0.4)
         break
       case 'missed':
         if (race.terrain?.circuit) hud.message(device === 'keyboard' ? 'lap not valid, C to go back' : 'lap not valid, go back to the last corner', 'bad', 4)
         else hud.message(device === 'keyboard' ? 'missed the gate, C to go back' : 'missed the gate, go back', 'bad', 4)
-        audio.beep(220, 0.3)
         break
       case 'respawn':
-        view.snap()
         hud.message(`${race.drift ? '−' : '+'}${game.respawnPenalty} seconds`, 'bad')
-        audio.beep(330, 0.2)
         break
       case 'zone':
         hud.message(`zone cleared +${e.bonus.toLocaleString('en-GB')}`, 'good', 1.6)
-        for (const [i, f] of [659, 880, 1319].entries()) audio.beep(f, 0.18, i * 0.07)
-        if (device === 'touch') navigator.vibrate?.(20)
         break
       case 'dropped':
         hud.message(`x${e.multiplier} lost`, 'bad', 0.9)
-        audio.beep(262, 0.16)
         break
       case 'finish':
         pulse.finish()
@@ -538,18 +569,18 @@ async function start() {
         if (arcade) {
           arcade.after((summary) => {
             hud.finish(e, day ? rushNotes(day) : news(), summary)
-            if (e.best) for (const [i, f] of [523, 659, 784, 1046].entries()) audio.beep(f, 0.3, i * 0.11)
+            if (e.best) feel.fanfare(true)
           })
           if (e.best) postBest()
           break
         }
         hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...(day ? dayNotes(day, e.ticks) : news())])
         if (e.best) postBest()
-        for (const [i, f] of (e.best ? [523, 659, 784, 1046] : [523, 659, 523]).entries()) audio.beep(f, 0.3, i * 0.11)
+        feel.fanfare(e.best)
         break
     }
   }
-  const arcade = race.terrain ? null : new Arcade(race, view, audio, hud, pad)
+  const arcade = race.terrain ? null : new Arcade(race, audio, hud)
   if (arcade) arcade.music = settings.music
   hud.setPhase('waiting')
   hud.canLeave(!!here.board.name)
@@ -614,77 +645,10 @@ async function start() {
   })
 
   let wrongWay = 0
-  let poles = 0
-  let knock = 0
-  let multiplier = 1
-  let wet = false
-  /** Seconds in one slide, or in several without a pause between them, and since the last one. */
-  let [slide, rest] = [0, 0]
-  /** Nobody is told about this. It comes up once a run. */
-  const EGG = { seconds: 4.5, pause: 0.5 }
-  let woken = false
-  /** A little tune of its own, one note to a beat. */
-  const tune = [262, 330, 392, 330, 294, 349, 440, 349, 262, 330, 392, 523, 494, 392, 523, 659]
-  const egg = () => {
-    const v = race.vehicle
-    if (v.drifting && Math.hypot(v.forwardSpeed, v.sideSpeed) > 5) [slide, rest] = [slide + STEP, 0]
-    else if ((rest += STEP) > EGG.pause) slide = 0
-    if (woken || slide < EGG.seconds || race.phase !== 'racing') return
-    woken = true
-    view.country!.wake(Math.atan2(v.velocity.x, v.velocity.z), (beat) => {
-      audio.beep(tune[beat % tune.length], 0.2, 0, 0.07)
-      if (beat % 4 === 0) audio.beep(tune[beat % tune.length] / 4, 0.3, 0, 0.12)
-    })
-    hud.message('you woke something up', 'good', 3)
-  }
   const afterStep = () => {
     const v = race.vehicle
-    if (!race.terrain) {
-      view.car.capture(v)
-      return arcade!.step()
-    }
-    const level = race.terrain.sea?.level ?? -Infinity
-    if (v.position.y < level + 0.4 && !wet) {
-      view.effects.splash(v, level)
-      audio.land(1, 'deepSnow')
-    }
-    wet = v.position.y < level + 0.4
-    view.car.capture(v)
-    if (!wet) view.effects.step(v, STEP)
-    if (!wet) view.marks.step(v)
-    else view.marks.break()
-    if (v.impact > 1.5) {
-      view.chase.land(v.impact / 8)
-      view.effects.landing(v, v.impact / 5)
-      audio.land(v.impact / 8, v.wheels[2].surface)
-      pad.rumble(v.impact / 8, 140)
-      if (device === 'touch') navigator.vibrate?.(30)
-    }
-    // Sudden loss of speed that no brake can explain: we hit something.
-    const lost = knock - Math.hypot(v.forwardSpeed, v.sideSpeed)
-    knock += -lost
-    if (lost > 1.2) {
-      view.chase.bump(lost / 6)
-      audio.thump(lost / 5, true)
-      pad.rumble(lost / 5, 180)
-      if (device === 'touch') navigator.vibrate?.(45)
-    }
-    // Poles stand in pairs beside the road: each pair passes with a rush of air.
-    const passed = Math.floor((race.roadIndex * ROAD_STEP) / POLE_SPACING)
-    if (passed !== poles) {
-      poles = passed
-      const p = v.body.translation()
-      const hit = race.terrain.locate(p.x, p.z)
-      if (hit) {
-        const half = race.terrain.at(race.terrain.road.half, hit.index) + 0.9
-        for (const side of [1, -1]) audio.whoosh(v.forwardSpeed, side, Math.max(0, 1 - Math.abs(side * half - hit.lateral) / 9))
-      }
-    }
-    if (race.drift && race.phase === 'racing') {
-      if (race.drift.multiplier > multiplier) audio.beep(440 + race.drift.multiplier * 110, 0.09)
-      multiplier = race.drift.multiplier
-    }
-    egg()
+    feel.step()
+    if (!race.terrain) return arcade!.step()
     const slip = Math.max(...v.wheels.map((w) => w.slip))
     if (slip > 0.35) pad.rumble(slip * 0.22, 60)
     // A wheel is in both hands: they feel what the tyres roll over.
@@ -727,10 +691,11 @@ async function start() {
     if (paused) return
     if (!home) quality.frame(elapsed)
     if (race.phase === 'racing') pulse.frame(elapsed)
+    feel.frame(elapsed / 1000)
     arcade?.frame(elapsed / 1000)
     cruise?.frame(elapsed / 1000)
     // Below 12 fps the game slows down rather than changing how the car behaves.
-    acc += Math.min(elapsed / 1000, 5 * STEP) * (arcade?.pace ?? 1)
+    acc += Math.min(elapsed / 1000, 5 * STEP) * feel.pace
     while (acc >= STEP) {
       if (settings.manual) race.byHands()
       const controls = readControls(padState)
@@ -740,7 +705,7 @@ async function start() {
     }
     const w = race.vehicle.wheels
     const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
-    view.render(Math.min(elapsed / 1000, 0.1) * (arcade?.pace ?? 1), acc / STEP, race.vehicle.grounded ? rough : 0)
+    view.render(Math.min(elapsed / 1000, 0.1) * feel.pace, acc / STEP, race.vehicle.grounded ? rough : 0)
     if (audio.engine) audio.engine.inside = view.inside
     audio.update(race.vehicle, true)
     hud.update(ghostIndex())

@@ -51,3 +51,20 @@ video. this unblocks daily reels for us and shareable clips for
 every player at once. competitor @rally.vendetta posts only their
 own gameplay; player-exported clips are the faster, more creative
 loop they do not have.
+
+## as built (v4.9)
+
+- one tap on the result ("export clip"), one more to share or save. in the middle of a run: settings, export, share. the filming starts by itself with sensible choices; changing the part or the camera films again
+- the run is driven twice more, from its inputs: once without a picture, to know its length, its best half minute and that it ends on the very same tick, and once in front of a camera of its own. the run on screen is not touched
+- 60 fps where a picture, encoding included, takes less than 1.6 times its own length on this device; 30 elsewhere. measured on 18 trial pictures, never by dropping any
+- mp4 with h.264 and aac. firefox, and chrome on linux, cannot write aac: an encoder (279 kB) is fetched there and only there. webm with vp9 or vp8 and opus is what is left where there is no h.264
+- 12 Mbit/s at 30 fps and 18 at 60: a full minute is 90 to 135 MB. the platforms squeeze it again, so it leaves here with something to spare
+
+what differs from the spec, and why:
+
+- **the card gets time of its own.** "in the last second" and "must not cover gameplay" cannot both hold inside the run, so the clip ends 1.8 s after it. a road with an end shows its last 57.5 s when it is longer than that: sixty with the card
+- **the first person view is a button**, not the default, wherever the player was sitting: from behind the car is in the picture
+- **dust and sparks** fall where chance puts them, as they do in the game. car, road, traffic, clock and points are the run, to the last bit. the ghost and the challenger are not in the clip
+- **after the line** the car rolls out with nobody steering: what the hands did once the clock had stopped is not kept
+- **the share sheet gets the file alone.** with a text or a link beside it, some phones stop offering to save the video
+- **a browser without webcodecs is told so.** the other way, recording the canvas as it plays, drops pictures on exactly the machines that need this most

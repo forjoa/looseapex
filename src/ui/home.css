@@ -100,8 +100,8 @@ body.home-open .settings [data-act='home'] { display: none; }
 @media (orientation: portrait) and (max-height: 700px) { .cards { height: 176px; } .home nav p, .cards:is([data-group='roads'], [data-group='circuits'], [data-group='cruise']) button:nth-child(n) span { display: none; } }
 @media (orientation: portrait) and (min-width: 700px) { .cards { height: 420px; } .cards[data-group] button span { display: block; } }
 
-.result .row [data-act='home'] { grid-column: 1 / -1; margin-top: 0; }
-@media (max-height: 460px) { .result .row { grid-template-columns: 5fr 4fr 2fr; } .result .row [data-act='home'] { grid-column: auto; margin-top: 8px; } }
+.result .row { row-gap: 0; }
+@media (max-height: 460px) { .result .row { grid-template-columns: 4fr 6fr 5fr 3fr; gap: 8px; } .result .row .second { font-size: 14px; padding: 0 4px; white-space: nowrap; } }
 /* In a run: a way back to the menu, and one row of buttons that fits a phone. */
 .menu { margin-top: 18px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 14px; color: var(--paper); background: rgb(35 31 43 / 0.62); font: 700 17px system-ui, sans-serif; pointer-events: auto; cursor: pointer; }
 .menu:hover { background: rgb(35 31 43 / 0.85); }

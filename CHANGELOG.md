@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.9.0 — you had to be there
+
+- **export clip.** a button on every result, and in the settings in the middle of a run: a vertical video of what you just drove, 1080x1920, with the engine in it, your time or points and where to play. it works on the highway, the roads, the daily, the bowl, the circuits, on a cruise and on the bike
+- it is not a recording of your screen. the game drives your run again and films it picture by picture, at its best quality whatever yours is set to, 60 a second where that does not take long and 30 where it would. a slow machine waits longer and gets the same video
+- roads with an end are shown whole, or their last minute. the highway shows the 30 seconds that scored the most, or the last 30, as you like. from behind or from the driver's seat
+- share it from a phone, save it on a computer. no account, and nothing is uploaded: the video never leaves your device
+- nothing of this is downloaded until you ask for it. same roads, same times, same boards
+
 ## v4.8.0 — álvaro asked
 
 - **the serpent**: a new road for whoever finds the others too straight. asphalt, one bend into the next, nearly four times the corners of the coast, and one short straight to breathe. about 75 seconds

@@ -135,19 +135,24 @@ export class Race {
   /** Back to the last gate passed, for a price. */
   respawn() {
     if (this.phase !== 'racing') return
-    if (!this.cruise) this.trace.event(RESPAWN)
+    this.trace.event(RESPAWN)
     this.putBack()
   }
 
   /** From now until the finish the driver changes gear. */
   byHands() {
     if (this.phase !== 'racing' || this.vehicle.manual) return
-    if (!this.cruise) this.trace.event(BY_HAND)
+    this.trace.event(BY_HAND)
     this.vehicle.byHands()
   }
   shift(by: 1 | -1) {
-    if (this.phase !== 'racing' || !this.vehicle.shift(by) || this.cruise) return
+    if (this.phase !== 'racing' || !this.vehicle.shift(by)) return
     this.trace.event(by > 0 ? SHIFT_UP : SHIFT_DOWN)
+  }
+
+  /** The run up to now, or all of it once it is over. null before there is one. */
+  soFar(): Trace | null {
+    return this.trace.empty ? null : this.trace.finish(game.physics, this.car, this.clock)
   }
 
   /** Where the clock has not started there is nothing to pay. */
@@ -197,7 +202,10 @@ export class Race {
     }
 
     if (this.cruise) {
-      this.sim.step(controls)
+      // Kept as inputs only, for whoever wants a clip of it.
+      const code = pack(controls)
+      this.trace.push(code)
+      this.sim.step(unpack(code))
       this.track()
       this.checkStuck()
       return

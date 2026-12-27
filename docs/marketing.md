@@ -56,7 +56,7 @@ accounts are created by the owner (phone/email verification). never share passwo
 ```mermaid
 flowchart LR
     A[muse: research<br/>monid free api tiktok/youtube/reddit<br/>+ instagram connector] --> B[muse: today's reel brief<br/>hook, clip needed, caption, question]
-    B --> C[owner or claude: gameplay clip<br/>screen recording or replay export]
+    B --> C[owner or claude: gameplay clip<br/>export clip, in the game]
     C --> D[muse: caption + hashtags<br/>per platform]
     D --> E[owner publishes natively<br/>instagram, tiktok, shorts, x]
     E --> F[muse: read comments + metrics<br/>next day]
@@ -66,7 +66,7 @@ flowchart LR
 
 daily, about 20 minutes of owner time:
 1. muse brings one reel brief backed by what is working (competitor hooks, trending formats, yesterday's comments).
-2. clip is recorded playing the game (phone or desktop screen recording is enough) or exported from a replay feature if claude builds one.
+2. drive it, then press export clip on the result or in the settings: a vertical 1080x1920 video with engine sound, ready to upload (v4.9, docs/export-clip.md). never a screen recording, a screenshot or a card.
 3. muse writes hook text, caption and hashtags per platform.
 4. owner uploads natively to instagram, tiktok and shorts (same file), x if it fits the format.
 5. next day muse reads comments/metrics; the best question, complaint or request becomes the next reel ("you said x, so i did y") and, when it is a real feature, a note for claude.
