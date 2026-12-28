@@ -24,7 +24,7 @@ const read = async (id: string) => {
   return { parts, size: statSync(file).size, json: bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString() }
 }
 /** Length and width of each, metres: a car that comes out as another car is noticed. */
-const sizes: Record<string, [number, number]> = { boxer: [4.35, 1.95], coupe: [4.23, 1.95], crossover: [4.42, 2.18], hatch: [3.99, 2.12] }
+const sizes: Record<string, [number, number]> = { boxer: [4.35, 1.95], coupe: [4.23, 1.95], crossover: [4.42, 2.18], hatch: [3.99, 2.12], truck: [4.47, 2.13] }
 
 for (const id of modelled) {
   const { parts, size, json } = await read(id)
@@ -47,7 +47,9 @@ for (const id of modelled) {
     const [length, width] = [all.max.z - all.min.z, all.max.x - all.min.x]
     assert.ok(Math.abs(length - sizes[id][0]) < 0.12 && Math.abs(width - sizes[id][1]) < 0.12, `${length.toFixed(2)} x ${width.toFixed(2)}`)
     assert.ok(Math.abs(all.max.x + all.min.x) < 0.02)
-    assert.ok((parts.get('body_lamp') ?? parts.get('pop_lamp')!).box.min.z > 1 && parts.get('body_brake')!.box.max.z < -1)
+    // The truck has four more on its roof: ahead of the driver, all the same.
+    const lamps = (parts.get('body_lamp') ?? parts.get('pop_lamp')!).box
+    assert.ok(lamps.max.z > 1 && lamps.min.z > 0 && parts.get('body_brake')!.box.max.z < -1)
     const tyre = parts.get('wheel_tyre')!.box
     assert.ok(Math.abs(tyre.max.y - cfg.wheels.radius) < 0.025 && Math.abs(tyre.min.y + cfg.wheels.radius) < 0.025, `${tyre.max.y}`)
   })
