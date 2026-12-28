@@ -1,0 +1,21 @@
+# the cars, in Blender
+
+Every file in `src/render/models/` is made by these scripts and nothing else. No downloaded mesh, no texture, no traced file.
+
+- `kit.py`: what the cars share. The skin of a car is one smooth function of a few curves (profile, plan, section, roof, glasshouse), measured off photographs with the wheelbase as the ruler. A grid is laid over it, the wheel arches are cut out with Blender's boolean, and glass, lamps, lines and trim are drawings laid onto the skin. Solid shapes, wheels, and the dark corners that are baked into the vertices are in there too
+- one file per car: its curves, its drawings, its parts, its wheel
+- `boxer/`: the first one, from before there was a kit, with a readme of its own
+- `preview.py`: a picture without the game
+
+```sh
+OUT=/tmp blender -b -P tools/models-src/coupe.py       # coupe-raw.glb, coupe.blend and four previews. SKIP=1 leaves the previews out
+npx gltfpack -i /tmp/coupe-raw.glb -o src/render/models/coupe.glb -cc -kn -km -vp 14 -vn 10 -vc 8
+```
+
+Made with Blender 5.3.1 and gltfpack 1.3.0. Neither is a dependency of the game.
+
+## photographs looked at
+
+None of them shipped, all on Wikimedia Commons.
+
+- coupe: "Toyota Corolla Trueno AE86 Initial D at Montlhéry front.jpg", "Toyota Corolla Trueno AE86 Initial D at Montlhéry rear.jpg", "Toyota E-AE86 Sprinter Trueno 3door GT APEX (No.67)", "Toyota E-AE86 Sprinter Trueno GT APEX (22010314080 to 22010314085)"
