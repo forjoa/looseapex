@@ -2,7 +2,7 @@
 
 | model | file | made by | licence |
 | --- | --- | --- | --- |
-| boxer (prototype) | `src/render/models/boxer.glb` | modelled for this repository in Blender, by script: `tools/models-src/boxer/` | this repository's own work, nothing third-party in it |
+| boxer | `src/render/models/boxer.glb` | modelled for this repository in Blender, by script: `tools/models-src/boxer/` | this repository's own work, nothing third-party in it |
 
 Every other car is modelled in code in this repository (`src/render/*-model.ts`).
 No external 3D models are shipped, so there are no third-party model licences to record.

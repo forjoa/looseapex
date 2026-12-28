@@ -1,6 +1,6 @@
 # boxer prototype: a modelled car
 
-One car, to decide whether the other five are done the same way. Spec: `docs/car-visuals-v2.md` (PR #26). **Not to be merged before the owner has judged it blind.**
+One car, to decide whether the other five are done the same way. Spec: `docs/car-visuals-v2.md` (PR #26). The owner judged it blind on 28 dec 2026: "están geniales". The other five follow the same route.
 
 ## what it is
 
