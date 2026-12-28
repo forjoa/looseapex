@@ -16,8 +16,11 @@ interface Source {
   /** From the seat: what lies further forward than this is still in sight, and what lies further out. */
   bonnet: number
   flank: number
+  /** Lamps that rise are modelled risen: how far they sink into the bonnet. */
+  drop?: number
 }
 const sources: Record<string, Source> = {
+  coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.055, nose: [0.532, 0.16, 1.93], tail: [0.42, 0.15, -2.09], bonnet: 0.78, flank: 0.8, drop: 0.135 },
   boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
 }
 /** One of the two kinds of picture a car is in. */
@@ -38,14 +41,15 @@ async function parts(id: string): Promise<Parts> {
     if (!(o instanceof THREE.Mesh)) return
     // Packed as small whole numbers: spelled out once, here, so that everything after it is metres.
     // The packer hangs every mesh under a node of its own, and that one has the name.
-    const name = [o.name, o.parent!.name].find((n) => /^(body|wheel)_/.test(n))
+    const name = [o.name, o.parent!.name].find((n) => /^(body|wheel|pop)_/.test(n))
     if (name) out[name] = plain(o.geometry, o.matrixWorld)
   })
   for (const need of ['body_paint', 'body_trim', 'body_gloss', 'wheel_rim', 'wheel_tyre']) if (!out[need]) throw new Error(`no ${need} in ${id}`)
   // One mesh and one material for all that is not paint: a wheel is one call, as it was before.
   out.body_parts = together([out.body_trim, out.body_gloss, ...(out.body_rim ? [out.body_rim] : [])], ['trim', 'gloss', 'rim'])
   out.wheel_parts = together([out.wheel_tyre, out.wheel_rim], ['trim', 'rim'])
-  for (const done of ['body_trim', 'body_gloss', 'body_rim', 'wheel_tyre', 'wheel_rim']) delete out[done]
+  if (out.pop_trim) out.pop_parts = together([out.pop_trim, out.pop_gloss], ['trim', 'gloss'])
+  for (const done of ['body_trim', 'body_gloss', 'body_rim', 'wheel_tyre', 'wheel_rim', 'pop_trim', 'pop_gloss']) delete out[done]
   return out
 }
 
@@ -89,9 +93,9 @@ function plain(g: THREE.BufferGeometry, m: THREE.Matrix4) {
   const out = new THREE.BufferGeometry()
   for (const name of ['position', 'normal', 'color']) {
     const a = g.getAttribute(name)
-    if (!a) continue
-    const flat = new Float32Array(a.count * 3)
-    for (let i = 0; i < a.count; i++) flat.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3)
+    // The packer leaves out what is white all over.
+    const flat = new Float32Array(g.getAttribute('position').count * 3).fill(1)
+    if (a) for (let i = 0; i < a.count; i++) flat.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3)
     out.setAttribute(name, new THREE.BufferAttribute(flat, 3))
   }
   out.setIndex(g.index)
@@ -150,6 +154,14 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   const skin: Skin = { outside: [], inside: [] }
   // The coach keeps what is not its shell: the glow of the lamps, and the cockpit once there is one.
   for (const old of [...coach.children]) if (old instanceof THREE.Mesh) old.removeFromParent()
+  if (car.pops) {
+    // They go on from where the others were.
+    const { group } = car.pops
+    group.clear()
+    for (const [name, g] of Object.entries(p)) if (name.startsWith('pop_')) group.add(mesh(g, name.slice(4)))
+    group.position.y *= source.drop! / car.pops.drop
+    car.pops.drop = source.drop!
+  }
   for (const [name, g] of Object.entries(p)) {
     const [where, look] = name.split('_')
     if (where !== 'body') continue

@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.13.1 — the panda
+
+- the coupe is modelled now: white over black, black line along the door, eight-spoke wheels, one black panel for the tail lamps. and at dusk the lamps come up out of the bonnet, lids and all
+- fetched after the first picture and only by whoever drives it, 78 kB. until then, and wherever it does not arrive, the car from before stands in
+- same roads, same times, same boards
+
 ## v4.13.0 — the boxer, for real
 
 - the boxer is modelled now, not put together from shapes: a rally saloon you know from across the road, with its scoop, its plate-sized fogs, its arched wing and its gold wheels. the other five follow, one by one
