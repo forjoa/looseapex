@@ -176,6 +176,20 @@ For the new voice: take the picture from `todo.mp4` and the sound from `todo-eng
 - The first corner appears twice on purpose: same corner, same camera, broken and fixed.
 - Voice: synthetic (Kokoro, local). It credits the community, as the changelog does ("somebody said the cars had to improve"), and ends with a vote.
 
+### Voiceover script, bug
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.85 s | Nos dijisteis que los coches tenían que mejorar. | Nos dijisteis: los coches tienen que mejorar |
+| 3.25 s | 5.54 s | Así que rehicimos el azul, y salió así. | Rehicimos el azul… y salió así |
+| 5.95 s | 7.37 s | Los laterales, negros. | Los laterales, negros |
+| 7.77 s | 11.48 s | No era la pintura. La carrocería estaba del revés. Literalmente. | No era la pintura. Estaba del revés |
+| 11.88 s | 13.90 s | Iba de lado, y por dentro a la vez. | Iba de lado y del revés a la vez |
+| 14.30 s | 16.72 s | Le dimos la vuelta, y volvió a ser azul. | Le dimos la vuelta… y volvió a ser azul |
+| 17.12 s | 20.85 s | ¿Lo dejamos así, o queréis la versión del revés? Decidís vosotros. | ¿Así, o del revés? Decidís vosotros |
+
+For the new voice: take the picture from `bug.mp4` and the sound from `bug-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `bug.mp4` is a guide.
+
 ## 7. debate.mp4
 
 | | |
