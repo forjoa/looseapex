@@ -2,7 +2,7 @@
 
 How these were made, once for all of them:
 
-- Filmed on the build at `230b6cb` (v4.12.0, six-car roster). The branch is based on latest main at the time of the first push.
+- Filmed on the build at `230b6cb` (v4.12.0, six-car roster). The only later change on main, the roadster fix `52fbcf5`, is in the roadster shots of `todo.mp4`; no other reel has the roadster. The branch is based on latest main at the time of the first push.
 - The driving is the game's real physics, driven tick by tick through the game's normal controls (steering, throttle, brake, handbrake). The driver is a script, not a person: hundreds of runs per reel, and the cleanest one is filmed. No car, track or grip was changed for it.
 - Picture: the game's own clip renderer, one physics step per frame, so 60 real frames a second. Nothing stretched, slowed down or duplicated. Rendered at 2160x3840 and scaled down to 1080x1920 for clean edges.
 - Sound: the game's own engine audio from the same run. No music in any file.
@@ -89,13 +89,14 @@ How these were made, once for all of them:
 | duration | 23.15 s, 1389 frames |
 | fps | 60, widest gap between frames 16.7 ms |
 | resolution | 1080x1920, H.264 + AAC |
-| size | 41.3 MB |
-| audio | -14.5 LUFS, peak -1.8 dBFS; engines and tyres alone: hiss -26.4 dB; whole mix with voice -21.3 dB |
+| size | 41.4 MB |
+| audio | -14.6 LUFS, peak -1.8 dBFS; engines and tyres alone: hiss -26.8 dB; whole mix with voice -21.3 dB |
 | black or frozen frames | none found |
 
-- **Driving verdict: pass.** Nine cuts, five vehicles, six places: coupe on the coast (twice, two corners), red roadster in the forest (twice, two corners), crossover in the desert and in the snow, bike over the big jump of the mesa (up to 3.7 m, 1.45 s in the air, lands straight), boxer on the night highway, coupe on the serpent. The seven car cuts off the highway are all slides, 28 to 42 degrees on average.
+- **Driving verdict: pass.** Nine cuts, five vehicles, six places: coupe on the coast (twice, two corners), red roadster in the forest (twice, two corners), crossover in the desert and in the snow, bike over the big jump of the mesa (up to 3.7 m, 1.45 s in the air, lands straight), boxer on the night highway, coupe on the serpent. The seven car cuts off the highway are all slides, 28 to 43 degrees on average.
 - The truck and its wandering in the arena are gone. No arena in this reel.
 - Voice: synthetic (Kokoro, local).
+- **Second version, replaces the first one pushed (`ab5e490`).** Main got a roadster fix (`52fbcf5`, a slide no longer gains speed) while the queue was filming, so both roadster shots were driven and filmed again with it. Nothing else in the reel changed.
 - **Rejected takes:** a forest shot that ended inside its own dust cloud, and a slow aerial shot of the desert, replaced by the highway.
 
 ## 6. bug.mp4
