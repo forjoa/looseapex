@@ -2,6 +2,11 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.11.2 — a lighter wheel
+
+- steering wheel settings now carry steering sensitivity and pedal sensitivity beside turn-for-full-steering, dead zone and calm-around-the-middle, plus a steering-backwards switch; the setup shows your hands against what the car gets, live, so a heavy-feeling wheel can be lightened in seconds
+- defaults are exactly the old feel, settings are remembered per wheel, and no steering assist sneaks back in: sensitivity only maps your hands
+
 ## v4.11.1 — clean picture
 
 - exported clips carry no watermark while you drive any more; the name and the play address wait on the end card, where they belong

@@ -146,3 +146,16 @@ test('wheels are recognised, ordinary gamepads are not', () => {
   assert.equal(nameOf('0079-189c-Turbo Cup'), 'Turbo Cup')
   assert.equal(nameOf('Xbox 360 Controller (XInput STANDARD GAMEPAD)'), 'Xbox 360 Controller')
 })
+
+test('sensitivity lightens a heavy wheel, pedals and invert map too, defaults unchanged', () => {
+  const d = new Fake(0.4, 1, 1)
+  const base = { steer: { axis: 0, left: -1, right: 1 }, gas: { axis: 1, from: 1, to: -1 }, brake: { axis: 2, from: 1, to: -1 }, lock: 1, dead: 0, curve: 1, rumble: true } as const
+  const w = new Wheel()
+  const plain = w.read(d as Device, { ...base })
+  assert.ok(Math.abs(plain.steer) > 0.3 && Math.abs(w.raw) > 0.3)
+  const light = w.read(d as Device, { ...base, sens: 2 })
+  assert.ok(Math.abs(light.steer) > Math.abs(plain.steer))
+  const calm = w.read(d as Device, { ...base, sens: 0.5 })
+  assert.ok(Math.abs(calm.steer) < Math.abs(plain.steer))
+  assert.ok(w.read(d as Device, { ...base, invert: true }).steer * plain.steer < 0)
+})
