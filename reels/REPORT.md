@@ -45,6 +45,21 @@ How these were made, once for all of them:
 - Voice: synthetic (Kokoro, runs locally, Apache 2.0). Checked with speech recognition, every line understood.
 - **Rejected takes:** (1) no smoke in the first second, a hard edge above the captions, voice peaks over 0 dBFS. (2) the side of the car was cut off by the edge of the picture. (3) the first mix had sharp "s" sounds, now softened.
 
+### Voiceover script, 3am
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 3.24 s | Son las tres de la mañana y sigo drifteando en círculos. | Son las 3am y sigo drifteando en círculos |
+| 3.74 s | 6.26 s | Iba a arreglar una cosa rápida y a dormir. | Iba a arreglar una cosa rápida y a dormir |
+| 6.76 s | 9.80 s | Pero quería ver cuánto aguantaba de lado, sin soltarlo. | ¿Cuánto aguanto de lado? |
+| 10.30 s | 11.42 s | Una vuelta más. | Una vuelta más. |
+| 11.92 s | 12.73 s | Otra más. | Otra más. |
+| 13.23 s | 14.59 s | La última, de verdad. | La última. De verdad. |
+| 15.09 s | 19.14 s | Estamos haciendo este juego desde cero, en público, y por esto no avanzo. | Haciendo un juego desde cero… y por esto no avanzo |
+| 19.64 s | 21.49 s | ¿Tú cuántas vueltas aguantas? | ¿Tú cuántas vueltas aguantas? |
+
+For the new voice: take the picture from `3am.mp4` and the sound from `3am-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `3am.mp4` is a guide.
+
 ## 3. confesion.mp4
 
 | | |
