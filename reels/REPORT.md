@@ -458,3 +458,37 @@ Lay the voice over `todo-bed.mp4` and duck the engine by about 10 dB under it.
 | 18.60 s | 22.53 s | ¿Lo dejamos así, o sacamos la versión insecto? Decidís vosotros. | ¿Así, o versión insecto? Decidís vosotros |
 
 Lay the voice over `bug-bed.mp4` and duck the engine by about 10 dB under it. The legs go at 14.3 s: "y así quedó" belongs just after that.
+
+## R5. debate-bed.mp4
+
+| | |
+| --- | --- |
+| file | `debate-bed.mp4`, no voice in it |
+| cover | `debate-cover.jpg` |
+| filmed on | v4.13.5, all cars modelled |
+| duration | 22.00 s, 1320 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 34.0 MB |
+| audio | engine and tyres only, -17.0 LUFS, peak -6.7 dBFS, hiss -26.1 dB |
+| slide angle per shot, mean/peak | 33/45, 37/48, 27/43, 35/49, 18/37 degrees |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** The new light-grey hatch, three shots on the coast in the snow and two in the dry, a slide in each. No knocks, no tree: it ends on the road, 3 m from the edge or more, coming out of the last slide, on the question.
+- Same moments of the same runs as the first round, filmed again with the new car and closer to its nose.
+
+### Voiceover script, debate
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.15 s | Debate serio. | Debate serio |
+| 1.70 s | 4.25 s | Coche pequeño, nieve, y curvas junto al mar. | Coche pequeño. Nieve. Curvas |
+| 4.79 s | 7.81 s | Unos dicen que la línea limpia siempre es más rápida. | Unos: línea limpia, siempre más rápida |
+| 8.36 s | 10.95 s | Otros, que si no vas de lado, eso no es rally. | Otros: si no vas de lado, no es rally |
+| 11.50 s | 14.97 s | Yo solo digo que el más humilde del garaje también sabe bailar. | El más humilde del garaje también baila |
+| 15.52 s | 17.38 s | Y que recto, se aburre cualquiera. | Y recto… se aburre cualquiera |
+| 17.93 s | 19.05 s | Así que mojaos. | Así que mojaos |
+| 19.59 s | 21.13 s | ¿Línea limpia, o de lado? | ¿Línea limpia o de lado? |
+
+Lay the voice over `debate-bed.mp4` and duck the engine by about 10 dB under it.
+
+ALL DONE
