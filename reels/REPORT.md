@@ -80,3 +80,20 @@ How these were made, once for all of them:
 - The green giant (easter egg) is visible for about a second around 0:16. Same question for the owner as in 3am.
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** two highway shots where a van and a bus covered the car, one low shot inside the tunnel without overtakes. The first voice asked which engine to "record" next: we did not record them ourselves, so now it asks which one to add.
+
+## 5. todo.mp4
+
+| | |
+| --- | --- |
+| cover | `todo-cover.jpg`, the bike in the air |
+| duration | 23.15 s, 1389 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 41.3 MB |
+| audio | -14.5 LUFS, peak -1.8 dBFS; engines and tyres alone: hiss -26.4 dB; whole mix with voice -21.3 dB |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Nine cuts, five vehicles, six places: coupe on the coast (twice, two corners), red roadster in the forest (twice, two corners), crossover in the desert and in the snow, bike over the big jump of the mesa (up to 3.7 m, 1.45 s in the air, lands straight), boxer on the night highway, coupe on the serpent. The seven car cuts off the highway are all slides, 24 to 40 degrees on average.
+- The truck and its wandering in the arena are gone. No arena in this reel.
+- Voice: synthetic (Kokoro, local).
+- **Rejected takes:** a forest shot that ended inside its own dust cloud, and a slow aerial shot of the desert, replaced by the highway.
