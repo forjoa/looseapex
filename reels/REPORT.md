@@ -143,6 +143,22 @@ For the new voice: take the picture from `sonido.mp4` and the sound from `sonido
 - **Second version, replaces the first one pushed (`ab5e490`).** Main got a roadster fix (`52fbcf5`, a slide no longer gains speed) while the queue was filming, so both roadster shots were driven and filmed again with it. Nothing else in the reel changed.
 - **Rejected takes:** a forest shot that ended inside its own dust cloud, and a slow aerial shot of the desert, replaced by the highway.
 
+### Voiceover script, todo
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.00 s | Un solo juego, en el navegador. | Un solo juego, en el navegador |
+| 2.40 s | 3.92 s | Rally, entre los árboles. | Rally entre los árboles |
+| 5.02 s | 6.22 s | Drift, en asfalto. | Drift en asfalto |
+| 7.32 s | 8.07 s | Desierto. | Desierto |
+| 9.17 s | 9.72 s | Nieve. | Nieve |
+| 10.82 s | 11.97 s | Y la moto, claro. | Y la moto, claro |
+| 12.97 s | 16.05 s | Sin descargar nada, y todo lo que resbala, se conduce. | Si resbala, se conduce |
+| 16.45 s | 20.65 s | Lo estamos haciendo desde cero, y los comentarios deciden qué viene después. | Los comentarios deciden qué viene después |
+| 21.05 s | 22.25 s | ¿Por dónde empiezas? | ¿Por dónde empiezas? |
+
+For the new voice: take the picture from `todo.mp4` and the sound from `todo-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `todo.mp4` is a guide.
+
 ## 6. bug.mp4
 
 | | |
