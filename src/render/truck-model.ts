@@ -10,8 +10,8 @@ import { beam, blob, box, loft, ring, roundedBar, tint } from './geo.ts'
 
 const WHEEL_Y = -0.486
 const [NOSE, TAIL] = [2.08, -2.14]
-const ORANGE = '#d9531e'
-const DEEP = '#8e2f10'
+const ORANGE = '#eef0f2'
+const DEEP = '#9aa0a8'
 const GLASS = '#1b222c'
 const cabin = new Cabin([0.42, 0.79], [0.98, 0.64])
 
@@ -36,6 +36,7 @@ export const truckShape: CarShape = {
   lamps: () => [
     // One long bar of light over the windscreen, and eyes set deep in the corners.
     tint(box(1.12, 0.055, 0.02, 0, 1.115, 0.375), '#fff6dc'),
+    ...[-0.42, -0.14, 0.14, 0.42].map((lx) => tint(new THREE.CylinderGeometry(0.068, 0.068, 0.02, 12).rotateX(Math.PI / 2).translate(lx, 1.16, 0.39), '#fff6dc')),
     ...pair(NOSE, [[0.47, 0.235], [0.68, 0.235], [0.68, 0.13], [0.5, 0.115]], 0.026).map((g) => tint(g, '#fff3cf')),
     ...sides.map((s) => tint(box(0.16, 0.06, 0.02, s * 0.4, -0.13, NOSE + 0.17), '#ffdf9a')),
   ],
@@ -84,9 +85,15 @@ export const truckShape: CarShape = {
     add(ORANGE, roundedBar(1.44, 0.28, 0.08, 0, 0.2, -2.12))
     add(DEEP, box(0.9, 0.09, 0.02, 0, 0.23, -2.155))
     add('#6a7078', box(0.92, 0.05, 0.62, 0, -0.27, 1.95, -0.42))
-    // The spare, tied down in the bed.
-    add(P.tyre, new THREE.CylinderGeometry(0.44, 0.44, 0.26, 14).rotateX(0.5).translate(0, 0.38, -1.62))
-    add('#4a4a52', new THREE.CylinderGeometry(0.25, 0.25, 0.28, 10).rotateX(0.5).translate(0, 0.38, -1.62))
+    // Two spares, tied down in the bed, Dakar style.
+    for (const sx of [-0.34, 0.34]) {
+      add(P.tyre, new THREE.CylinderGeometry(0.42, 0.42, 0.24, 14).rotateX(0.5).translate(sx, 0.4, -1.62))
+      add('#4a4a52', new THREE.CylinderGeometry(0.24, 0.24, 0.26, 10).rotateX(0.5).translate(sx, 0.4, -1.62))
+    }
+    // Four round lamps on the roof bar, over the windscreen.
+    for (const lx of [-0.42, -0.14, 0.14, 0.42]) {
+      add(GAP, new THREE.CylinderGeometry(0.085, 0.095, 0.09, 12).rotateX(Math.PI / 2).translate(lx, 1.16, 0.34))
+    }
     // Bonnet with a bulge.
     add(ORANGE, blob(0.66, 0.09, 0.96, 0, 0.44, 1.42))
     add(GAP, box(0.36, 0.03, 0.05, 0, 0.462, 1.9, 0.05))

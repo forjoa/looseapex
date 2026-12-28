@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.12.0 — the cars, recognisable
+
+- somebody said the cars had to improve. here they are: a white-and-black panda coupe, a blue rally saloon on gold wheels with a scoop and a wing, the white crossover on gloss-black wheels, a humble light-grey hatch, a white Dakar truck with two spares and four round roof lamps, and a new little red roadster with its lamps asleep in the nose
+- the blue one's flanks were inside out: the loft wound the wrong way, so its sides read black. wound right, it is blue again
+- clearcoat paint over a generated sky, so the cars answer the sunset; nothing extra to download, same roads, same times, same boards
+
 ## v4.11.3 — see through the windscreen
 
 - the driver's seat had a black panel where the road should be: the shell's opaque glasshouse stayed in front of your eyes. the windscreen opening now comes out of the shell, framed by the cockpit pillars, in game and in exported clips alike

@@ -3,14 +3,14 @@ import { arches, bar, Cabin, GAP, hull, pair, patch, sides, solid, wrap } from '
 import type { CarShape } from './car-model.ts'
 import { beam, blob, box, roundedBar, tint } from './geo.ts'
 
-// The sensible one: a tall, plain five-door that costs what it costs. Bare black bumpers, handles
+// The sensible one: a tall, plain light-grey five-door that costs what it costs. Bare black bumpers, handles
 // and mirrors, wheel covers, blanks where dearer ones have fog lamps. No wing, no stripes.
 // The ground is about 0.61 m below the body origin.
 
 const WHEEL_Y = -0.281
 const [NOSE, TAIL] = [2.0, -1.92]
-const RED = '#9c2630'
-const DARK = '#6d1a24'
+const RED = '#aeb3ba'
+const DARK = '#8f939c'
 const GLASS = '#1a212b'
 const LENS = '#a8141c'
 const cabin = new Cabin([0.4, 0.765], [0.94, 0.6])
