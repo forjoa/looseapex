@@ -57,7 +57,7 @@ How these were made, once for all of them:
 | audio | -14.4 LUFS, peak -1.9 dBFS; engine and tyres alone: hiss -25.8 dB; whole mix with voice -20.4 dB |
 | black or frozen frames | none found |
 
-- **Driving verdict: pass.** White truck, the pass in the snow. Five corners, a slide in every shot, held at 32 to 38 degrees on average with peaks of 43 to 51. Never closer than 2.7 m to the edge of the road in the slides. No knocks, no straights: the edit cuts from slide to slide.
+- **Driving verdict: pass.** White truck, the pass in the snow. Five corners, a slide in every shot, held at 32 to 36 degrees on average with peaks of 43 to 51. Never closer than 2.7 m to the edge of the road in the slides. No knocks, no straights: the edit cuts from slide to slide.
 - The three faults of the old version are gone: the angle is visible from the first frame, no boring straight, and it ends on a clean aerial shot. There is no cockpit shot in it.
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** (1) first sound mix: the noise of the snow was only 15 dB under the engine and read as hiss. Recorded again from the same runs with the game's effects volume at 25%, and now the diesel leads. (2) an opening shot from straight behind, which hid the angle.
@@ -93,7 +93,24 @@ How these were made, once for all of them:
 | audio | -14.5 LUFS, peak -1.8 dBFS; engines and tyres alone: hiss -26.4 dB; whole mix with voice -21.3 dB |
 | black or frozen frames | none found |
 
-- **Driving verdict: pass.** Nine cuts, five vehicles, six places: coupe on the coast (twice, two corners), red roadster in the forest (twice, two corners), crossover in the desert and in the snow, bike over the big jump of the mesa (up to 3.7 m, 1.45 s in the air, lands straight), boxer on the night highway, coupe on the serpent. The seven car cuts off the highway are all slides, 24 to 40 degrees on average.
+- **Driving verdict: pass.** Nine cuts, five vehicles, six places: coupe on the coast (twice, two corners), red roadster in the forest (twice, two corners), crossover in the desert and in the snow, bike over the big jump of the mesa (up to 3.7 m, 1.45 s in the air, lands straight), boxer on the night highway, coupe on the serpent. The seven car cuts off the highway are all slides, 28 to 42 degrees on average.
 - The truck and its wandering in the arena are gone. No arena in this reel.
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** a forest shot that ended inside its own dust cloud, and a slow aerial shot of the desert, replaced by the highway.
+
+## 6. bug.mp4
+
+| | |
+| --- | --- |
+| cover | `bug-cover.jpg` |
+| duration | 22.10 s, 1326 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 39.0 MB |
+| audio | -14.5 LUFS, peak -1.9 dBFS; engine and tyres alone: hiss -30.3 dB; whole mix with voice -20.6 dB |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Boxer on the pass, a slide in every shot: 25 to 37 degrees on average, peaks of 38 to 50. Ends on the tail coming round on dirt, no cockpit, clean and readable.
+- **The bug is real, not staged.** It is the one from the v4.12.0 changelog: the flanks of the boxer were inside out and read black. The first three shots are filmed with the real code from just before the fix (`956ee3c`), the last two with the fix. Same recorded run in both builds.
+- The first corner appears twice on purpose: same corner, same camera, broken and fixed.
+- Voice: synthetic (Kokoro, local). It credits the community, as the changelog does ("somebody said the cars had to improve"), and ends with a vote.
