@@ -81,6 +81,7 @@ export class Quality {
     view.particles.density = t.particles
     groundDetail.value = this.tier === 'minimal' ? 0.35 : this.tier === 'low' ? 0.6 : 1
     view.setShadows(t.shadow)
+    view.car.lacquer = t.shadow > 0
     view.resize(innerWidth, innerHeight, Math.min(devicePixelRatio, t.pixelRatio) * this.scale)
     this.governor.reset()
   }

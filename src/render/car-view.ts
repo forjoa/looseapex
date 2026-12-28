@@ -72,6 +72,8 @@ export class CarView {
   private pose: Pose = { lean: 0, shift: 0, stand: 0, air: 0, yaw: 0, dab: 0 }
   /** Lamps on: some have to wake up first. */
   lit = false
+  /** A coat of lacquer over the paint. A weak machine does without: the paint itself is glossier then. */
+  lacquer = true
   private cockpit: Cockpit | null = null
   private hands = 0
   private seated = false
@@ -122,7 +124,11 @@ export class CarView {
       for (const m of outside) m.visible = !this.seated
       for (const m of inside) m.visible = this.seated
     }
-    const { lamp } = this.model
+    const { lamp, coat } = this.model
+    if (coat && coat.clearcoat > 0 !== this.lacquer) {
+      coat.clearcoat = this.lacquer ? 1 : 0
+      coat.roughness = this.lacquer ? 0.34 : 0.2
+    }
     if (lamp) lamp.emissiveIntensity += ((this.lit ? 1.4 : 0.12) - lamp.emissiveIntensity) * 0.15
   }
 

@@ -8,6 +8,7 @@ The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v
 | --- | --- | --- | --- |
 | boxer | 19.8k | 97 kB | v4.13.0 |
 | coupe | 16.5k | 78 kB | v4.13.1 |
+| crossover | 21.8k | 102 kB | v4.13.2 |
 
 Made by the scripts in `tools/models-src/`, see the readme there. A CC0 model was looked for once, for the boxer, and none was found; after the owner's verdict the others were modelled here from the start.
 
@@ -26,11 +27,14 @@ Pictures only: no config, no physics, no collider changed.
 
 ## what it costs
 
-1366x768, low tier, AMD Lucienne laptop graphics, `CAR=... node tools/perf.mjs`, mean of three runs each way, against the build before it, in which the same car was built in code. Runs of the same build differ by up to 0.14 ms on the GPU and more on the CPU.
+1366x768, low tier, AMD Lucienne laptop graphics, `CAR=... node tools/perf.mjs`, mean of three runs each way, against the build before it, in which the same car was built in code. Runs of the same build differ by up to 0.14 ms on the GPU and more on the CPU. From the crossover on it is four runs, each build first as often as the other.
+
+With the crossover all modelled cars got lighter: points are packed into small numbers again after loading (28 bytes each, 44 before), and the low tiers do without lacquer, with a glossier paint in its place. The first two rows are from before that.
 
 | car | pass, GPU | highway, GPU | pass, CPU | highway, CPU | draw calls | no graphics card, whole frame |
 | --- | --- | --- | --- | --- | --- | --- |
 | boxer | 1.27 → 1.30 ms | 0.91 → 0.97 | 0.57 → 0.73 | 0.49 → 0.50 | +1 | 164 → 140 ms |
 | coupe | 1.23 → 1.31 ms | 0.98 → 1.04 | 0.85 → 1.00 | 0.51 → 0.72 | +1 | 142 → 140 ms |
+| crossover | 1.27 → 1.29 ms | 0.98 → 0.98 | 0.72 → 1.08 | 0.45 → 0.58 | +0 | 152 → 143 ms |
 
 A file is only fetched by whoever drives that car. Loader and decoder are 20 kB, once.

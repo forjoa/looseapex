@@ -2,6 +2,13 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.13.2 — the forko
+
+- the crossover is modelled now, the way its owner has it: white, with arches, sills, rails and wheels in gloss black, and dark glass all round
+- fetched after the first picture and only by whoever drives it, 102 kB. until then, and wherever it does not arrive, the car from before stands in
+- all modelled cars are lighter on the graphics card: their points are packed, and a weak machine leaves out the lacquer over the paint
+- same roads, same times, same boards
+
 ## v4.13.1 — the panda
 
 - the coupe is modelled now: white over black, black line along the door, eight-spoke wheels, one black panel for the tail lamps. and at dusk the lamps come up out of the bonnet, lids and all
