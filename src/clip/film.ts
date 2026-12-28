@@ -29,6 +29,8 @@ export interface Order {
   camera: Camera
   /** Half speed for the best moment. */
   slow: boolean
+  /** No clock, no speed, no numbers over the driving. The end card still signs it. */
+  clean: boolean
   raining: boolean
   lamps: boolean
 }
@@ -167,7 +169,7 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
       const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
       shown.render(dt, alpha, race.vehicle.grounded && dt ? rough : 0)
       pen.drawImage(picture, 0, 0)
-      if (card < 0) drawHud(pen, race, labels, outside)
+      if (card < 0 && !order.clean) drawHud(pen, race, labels, outside)
       else drawCard(pen, labels, card)
     }
 
