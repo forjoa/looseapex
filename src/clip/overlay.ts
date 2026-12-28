@@ -54,7 +54,7 @@ function fit(pen: Pen, text: string, font: (px: number) => string, px: number, w
   if (w > width) pen.font = font(Math.floor((px * width) / w))
 }
 
-/** What the driver needs and a viewer understands: where, how fast, and how it is going. `bare`: only whose picture it is, for a camera that is not the driver's. */
+/** What the driver needs and a viewer understands: where, how fast, and how it is going. `bare`: nothing at all, for a camera that is not the driver's. No watermark: the end card carries the name. */
 export function drawHud(pen: Pen, run: Run, labels: Labels, bare = false) {
   pen.save()
   pen.shadowColor = 'rgb(35 31 43 / 0.6)'
@@ -63,10 +63,6 @@ export function drawHud(pen: Pen, run: Run, labels: Labels, bare = false) {
   pen.fillStyle = PAPER
   pen.textBaseline = 'alphabetic'
   if (!bare) numbers(pen, run, labels)
-  pen.font = big(40)
-  pen.globalAlpha = 0.85
-  pen.textAlign = 'left'
-  pen.fillText('looseapex', LEFT, HEIGHT - 360)
   pen.restore()
 }
 

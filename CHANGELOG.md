@@ -2,6 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.11.1 — clean picture
+
+- exported clips carry no watermark while you drive any more; the name and the play address wait on the end card, where they belong
+
 ## v4.11.0 — twelve words for the world
 
 - the environment got the film treatment, the car untouched: cloud bands lit by the sun, snow that sparkles, wet ground that mirrors the sky at a grazing angle, deeper pressed tyre tracks, softer forest shadows, contact shade under the car, headlight beams you can see at dusk, a sea that throws the sun back at you, and a colour grade per mood
