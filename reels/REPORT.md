@@ -268,4 +268,14 @@ Runs of the same build differ by up to 0.14 ms on the GPU and more on the CPU: l
 - **Checked in the game:** paint shop colour, steering, wheel spin, brake lights, body roll and pitch, the seat on a stage and on the highway, the menu, and what happens when the file does not arrive (today's car stays on). 280 of 280 tests pass.
 - **State:** pull request open as a draft, not merged. The other five cars are untouched and wait for the verdict.
 
+## Modelled car: coupe
+
+Pictures in `reels/prototype-coupe/`, straight out of the game: `front34.png`, `rear34.png`, `side.png`, `speed-side.png`, `speed.png`.
+
+- **What it is:** a white-over-black hatchback coupe of the eighties with lamps that rise out of the bonnet at dusk, eight-spoke wheels and one black panel for the tail lamps. `speed.png` has it sliding at dusk with the lamps up.
+- **Made:** in Blender 5.3.1 from photographs, this repository's own work. No logos or badges, blank plates.
+- **Triangles:** 16.5k on screen with four wheels. **File:** 78 kB, meshopt, no textures, fetched only by whoever drives this car.
+- **Frame cost, low tier, the build before → this one:** GPU 1.23 -> 1.31 ms, CPU 0.85 -> 1.00 ms, calls 137 -> 138, ktris 90 -> 100 on the pass; GPU 0.98 -> 1.04 ms, CPU 0.51 -> 0.72 ms, calls 48 -> 49, ktris 70 -> 80 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
+- **State:** merged (#31), deployed and checked live. Full suite green.
+
 ALL DONE
