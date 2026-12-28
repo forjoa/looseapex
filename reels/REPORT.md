@@ -220,7 +220,7 @@ For the new voice: take the picture from `confesion.mp4` and the sound from `con
 | 17.93 s | 19.05 s | Así que mojaos. | Así que mojaos |
 | 19.59 s | 21.13 s | ¿Línea limpia, o de lado? | ¿Línea limpia o de lado? |
 
-For the new voice: take the picture from `debate.mp4` and the sound from `debate-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `debate.mp4` is a guide.
+**Voice this one from `debate-bed.mp4`.** Same picture, lettering and length as `debate.mp4`, bit for bit, and the engine and tyres are the only sound in it: no voice, no ducking, -17 LUFS. Lay the voice at the times above and duck the engine by about 10 dB under it. Do not use `debate.mp4`, it has the old guide voice baked in.
 
 ## Notes for Muse and the owner
 
