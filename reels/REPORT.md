@@ -111,6 +111,20 @@ For the new voice: take the picture from `confesion.mp4` and the sound from `con
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** two highway shots where a van and a bus covered the car, one low shot inside the tunnel without overtakes. The first voice asked which engine to "record" next: we did not record them ourselves, so now it asks which one to add.
 
+### Voiceover script, sonido
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.17 s | Sube el volumen. | Sube el volumen |
+| 2.17 s | 3.94 s | Esto es un juego de navegador. | Esto es un juego de navegador |
+| 4.94 s | 7.74 s | Y lo que oyes son grabaciones de un motor de verdad. | Lo que oyes: un motor de verdad |
+| 8.74 s | 11.35 s | Si aceleras, empuja. Si sueltas, respira. | Si aceleras, empuja. Si sueltas, respira |
+| 12.35 s | 14.78 s | Y si lo cruzas, lo notas antes de verlo. | Si lo cruzas, lo oyes antes de verlo |
+| 15.78 s | 18.41 s | No queríamos otro coche que suena a aspiradora. | No queríamos otra aspiradora |
+| 19.41 s | 20.98 s | ¿Qué motor metemos ahora? | ¿Qué motor metemos ahora? |
+
+For the new voice: take the picture from `sonido.mp4` and the sound from `sonido-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `sonido.mp4` is a guide.
+
 ## 5. todo.mp4
 
 | | |
