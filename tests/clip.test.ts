@@ -75,7 +75,7 @@ test('the highway: the half minute that earned the most, or the last one', () =>
   assert.equal(partOf(s(20), 'highway', 'best').choice, false)
   // All the same everywhere: the end of the run.
   assert.equal(richest(Array.from({ length: 1000 }, (_, i) => i), 1800), (1000 - 301) * 6)
-  assert.equal(partOf(s(600, { finished: false }), 'cruise', 'best').what, 'the last 30 seconds')
+  assert.equal(partOf(s(600, { finished: false }), 'cruise', 'best').what, 'the last 45 seconds')
 })
 
 const cameras: Camera[] = ['trackside', 'static', 'low', 'drone', 'auto']
