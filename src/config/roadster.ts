@@ -38,14 +38,14 @@ export const roadster: CarConfig = {
   drivetrain: {
     ...crossover.drivetrain,
     maxForce: 9000,
-    power: 165_000,
+    power: 140_000,
     reverseForce: 3800,
     frontShare: 0.15,
     brakeForce: 12800,
     brakeFront: 0.6,
     engineBraking: 1.3,
     drag: 1.62,
-    gears: [11.5, 17.5, 24, 31.5, 39, 49],
+    gears: [12.5, 19, 26.5, 34.5, 43, 54],
     shift: [0.14, 0.16],
     idleRpm: 1000,
     maxRpm: 7200,
@@ -60,5 +60,5 @@ export const roadster: CarConfig = {
     keyCurve: 1.8,
   },
 
-  help: { ...crossover.help, traction: 1.25, calm: 0.65 },
+  help: { ...crossover.help, traction: 1.25, calm: 0.65, carry: 0.15, carryFrom: 18 },
 }
