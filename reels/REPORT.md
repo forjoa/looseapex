@@ -123,7 +123,7 @@ For the new voice: take the picture from `confesion.mp4` and the sound from `con
 | 15.78 s | 18.41 s | No queríamos otro coche que suena a aspiradora. | No queríamos otra aspiradora |
 | 19.41 s | 20.98 s | ¿Qué motor metemos ahora? | ¿Qué motor metemos ahora? |
 
-For the new voice: take the picture from `sonido.mp4` and the sound from `sonido-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `sonido.mp4` is a guide.
+**Voice this one from `sonido-bed.mp4`.** Same picture, lettering and length as `sonido.mp4`, bit for bit, and the engine and tyres are the only sound in it: no voice, no ducking, -17 LUFS. Lay the voice at the times above and duck the engine by about 6 dB under it. Do not use `sonido.mp4`, it has the old guide voice baked in.
 
 ## 5. todo.mp4
 
@@ -224,7 +224,7 @@ For the new voice: take the picture from `debate.mp4` and the sound from `debate
 
 ## Notes for Muse and the owner
 
-- **New voice:** Muse does all voiceovers from now on. The voice inside the six spoken reels here is only a guide and gets replaced before publishing. Later reels come without any voice: on-screen text, clean engine, and the script with times in this file. Scripts, times and an engine-only track are in each section. In `*-engine.mp4` duck the engine by about 10 dB under the voice, 6 dB in `sonido`.
+- **New voice:** Muse does all voiceovers. For every spoken reel start from `<name>-bed.mp4`. The first `<name>.mp4` files have a guide voice baked in, which is what caused the double voice. Checked in all six beds: the sound matches the engine recording sample for sample, and speech recognition finds no words. Later reels come as text and a clean bed only.
 - The easter egg (green giant) shows in `3am.mp4` and for about a second in `sonido.mp4`. Decide before publishing.
 - `todo.mp4` and `sonido.mp4` share the same night-highway run, from different moments. No shot is repeated between reels.
 - Captions sit between 15% and 35% of the height, clear of the Instagram buttons, and the clips have no game watermark to collide with.
