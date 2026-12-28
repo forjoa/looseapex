@@ -58,7 +58,7 @@ How these were made, once for all of them:
 | 15.09 s | 19.14 s | Estamos haciendo este juego desde cero, en público, y por esto no avanzo. | Haciendo un juego desde cero… y por esto no avanzo |
 | 19.64 s | 21.49 s | ¿Tú cuántas vueltas aguantas? | ¿Tú cuántas vueltas aguantas? |
 
-For the new voice: take the picture from `3am.mp4` and the sound from `3am-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `3am.mp4` is a guide.
+**Voice this one from `3am-bed.mp4`.** Same picture, lettering and length as `3am.mp4`, bit for bit, and the engine and tyres are the only sound in it: no voice, no ducking, -17 LUFS. Lay the voice at the times above and duck the engine by about 10 dB under it. Do not use `3am.mp4`, it has the old guide voice baked in.
 
 ## 3. confesion.mp4
 
