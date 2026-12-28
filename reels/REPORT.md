@@ -394,3 +394,36 @@ The owner puts music on this one, so a voice is optional. If Muse adds one, thes
 | 19.41 s | 20.98 s | ¿Qué motor metemos ahora? | ¿Qué motor metemos ahora? |
 
 Lay the voice over `sonido-bed.mp4` and duck the engine by about 6 dB under it: the engine is the point here.
+
+## R3. todo-bed.mp4
+
+| | |
+| --- | --- |
+| file | `todo-bed.mp4`, no voice in it |
+| cover | `todo-cover.jpg` |
+| filmed on | v4.13.5, all cars modelled |
+| duration | 23.15 s, 1389 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 39.7 MB |
+| audio | engine and tyres only, -17.0 LUFS, peak -3.9 dBFS, hiss -27.9 dB |
+| slide angle per shot, mean/peak | 41/48, 36/54, 35/52, 28/31, 42/45, 40/52, 42/53 degrees |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Nine cuts, all six new cars and the bike: coupe on the coast twice, roadster in the forest twice, crossover on the mesa, truck in the snow, the bike over the big jump, boxer on the night highway, hatch on the coast. Every car shot off the highway is a slide.
+- **Rejected:** a highway stretch that ended in a tunnel, a coast shot with grass across the car.
+
+### Voiceover script, todo
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.00 s | Un solo juego, en el navegador. | Un solo juego, en el navegador |
+| 2.40 s | 3.92 s | Rally, entre los árboles. | Rally entre los árboles |
+| 5.02 s | 6.22 s | Drift, en asfalto. | Drift en asfalto |
+| 7.32 s | 8.07 s | Desierto. | Desierto |
+| 9.17 s | 9.72 s | Nieve. | Nieve |
+| 10.82 s | 11.97 s | Y la moto, claro. | Y la moto, claro |
+| 12.97 s | 16.05 s | Sin descargar nada, y todo lo que resbala, se conduce. | Si resbala, se conduce |
+| 16.45 s | 20.65 s | Lo estamos haciendo desde cero, y los comentarios deciden qué viene después. | Los comentarios deciden qué viene después |
+| 21.05 s | 22.25 s | ¿Por dónde empiezas? | ¿Por dónde empiezas? |
+
+Lay the voice over `todo-bed.mp4` and duck the engine by about 10 dB under it.
