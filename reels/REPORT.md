@@ -57,7 +57,26 @@ How these were made, once for all of them:
 | audio | -14.4 LUFS, peak -1.9 dBFS; engine and tyres alone: hiss -25.8 dB; whole mix with voice -20.4 dB |
 | black or frozen frames | none found |
 
-- **Driving verdict: pass.** White truck, the pass in the snow. Five corners, a slide in every shot, held at 33 to 38 degrees on average with peaks of 44 to 51. Never closer than 2.7 m to the edge of the road in the slides. No knocks, no straights: the edit cuts from slide to slide.
+- **Driving verdict: pass.** White truck, the pass in the snow. Five corners, a slide in every shot, held at 32 to 38 degrees on average with peaks of 43 to 51. Never closer than 2.7 m to the edge of the road in the slides. No knocks, no straights: the edit cuts from slide to slide.
 - The three faults of the old version are gone: the angle is visible from the first frame, no boring straight, and it ends on a clean aerial shot. There is no cockpit shot in it.
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** (1) first sound mix: the noise of the snow was only 15 dB under the engine and read as hiss. Recorded again from the same runs with the game's effects volume at 25%, and now the diesel leads. (2) an opening shot from straight behind, which hid the angle.
+
+## 4. sonido.mp4
+
+| | |
+| --- | --- |
+| cover | `sonido-cover.jpg` |
+| duration | 22.00 s, 1320 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 31 MB |
+| audio | -14 LUFS, peak -1.9 dBFS; engine alone: hiss -34.8 dB, so no vacuum-cleaner whine; whole mix with voice about -21 dB |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Blue boxer. Night highway through the city at 208 km/h or more with overtakes and lane changes, no contact, cut against two long slides on the serpent (30 degrees on average in that run, up to 51).
+- Why two roads: on the highway the game gives cars much more grip and the handbrake key is the boost, so nothing really slides there. The overtakes are the highway and the slides are the serpent, same car.
+- Sound: the real engine of the game, which is made from public-domain recordings of a real flat four. The middle of its range is lifted in the mix, because a phone speaker plays almost nothing below 300 Hz. The roadside shot has the true pass-by, with the pitch falling as it goes. The voice leaves a second of engine alone between lines.
+- The green giant (easter egg) is visible for about a second around 0:16. Same question for the owner as in 3am.
+- Voice: synthetic (Kokoro, local).
+- **Rejected takes:** two highway shots where a van and a bus covered the car, one low shot inside the tunnel without overtakes. The first voice asked which engine to "record" next: we did not record them ourselves, so now it asks which one to add.
