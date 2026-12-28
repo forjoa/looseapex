@@ -114,3 +114,30 @@ How these were made, once for all of them:
 - **The bug is real, not staged.** It is the one from the v4.12.0 changelog: the flanks of the boxer were inside out and read black. The first three shots are filmed with the real code from just before the fix (`956ee3c`), the last two with the fix. Same recorded run in both builds.
 - The first corner appears twice on purpose: same corner, same camera, broken and fixed.
 - Voice: synthetic (Kokoro, local). It credits the community, as the changelog does ("somebody said the cars had to improve"), and ends with a vote.
+
+## 7. debate.mp4
+
+| | |
+| --- | --- |
+| cover | `debate-cover.jpg` |
+| duration | 22.00 s, 1320 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 33.4 MB |
+| audio | -14.2 LUFS, peak -1.8 dBFS; engine and tyres alone: hiss -25.2 dB; whole mix with voice -21.0 dB |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Light-grey hatch on the coast, three shots in the snow and two in the dry, a slide in each: 27 to 37 degrees on average in the first four, 18 in the last one, which gathers the car up. Peaks of 37 to 49. No knocks. The closest it gets to the edge of the road is 0.8 m, in the first shot.
+- No tree this time: the last shot ends with the car straight, on the road, 3.2 m or more from the edge, on the question "¿Línea limpia o de lado?".
+- Voice: synthetic (Kokoro, local).
+- **Rejected takes:** three full runs of this car in the snow that put a wheel over the edge of the road or came within half a metre of it.
+
+## Notes for Muse and the owner
+
+- The easter egg (green giant) shows in `3am.mp4` and for about a second in `sonido.mp4`. Decide before publishing.
+- `todo.mp4` and `sonido.mp4` share the same night-highway run, from different moments. No shot is repeated between reels.
+- Captions sit between 15% and 35% of the height, clear of the Instagram buttons, and the clips have no game watermark to collide with.
+- White noise check: the noisiest thing left in the voiced reels is the "s" of the voice, not the game.
+- Checks were made by measurement, by frames taken across each video and by speech recognition. Nobody has listened to them with human ears yet: please do that once before publishing.
+
+ALL DONE
