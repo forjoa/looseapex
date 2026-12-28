@@ -298,4 +298,14 @@ Pictures in `reels/prototype-hatch/`, straight out of the game: `front34.png`, `
 - **Frame cost, low tier, the build before → this one:** GPU 1.25 -> 1.21 ms, CPU 0.87 -> 0.73 ms, calls 135 -> 136, ktris 90 -> 102 on the pass; GPU 0.95 -> 0.94 ms, CPU 0.51 -> 0.51 ms, calls 45 -> 46, ktris 69 -> 80 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
 - **State:** merged (#33), deployed and checked live. Full suite green.
 
+## Modelled car: truck
+
+Pictures in `reels/prototype-truck/`, straight out of the game: `front34.png`, `rear34.png`, `side.png`, `speed-front.png`, `speed.png`.
+
+- **What it is:** a white rally-raid pick-up, lifted, on huge lugged tyres: wide wings, metal under the nose, two spares in the bed, a frame around them, four round lamps on the roof. It keeps the start number 58 the truck always had in the game. `speed.png` has it sideways on the mesa.
+- **Made:** in Blender 5.3.1 from photographs, this repository's own work. No logos or badges, blank plates.
+- **Triangles:** 20.0k on screen with four wheels. **File:** 106 kB, meshopt, no textures, fetched only by whoever drives this car.
+- **Frame cost, low tier, the build before → this one:** GPU 1.27 -> 1.28 ms, CPU 0.72 -> 0.83 ms, calls 138 -> 136, ktris 91 -> 104 on the pass; GPU 0.94 -> 0.93 ms, CPU 0.52 -> 0.43 ms, calls 49 -> 47, ktris 69 -> 81 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
+- **State:** merged (#34), deployed and checked live. Full suite green.
+
 ALL DONE
