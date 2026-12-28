@@ -77,6 +77,21 @@ For the new voice: take the picture from `3am.mp4` and the sound from `3am-engin
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** (1) first sound mix: the noise of the snow was only 15 dB under the engine and read as hiss. Recorded again from the same runs with the game's effects volume at 25%, and now the diesel leads. (2) an opening shot from straight behind, which hid the angle.
 
+### Voiceover script, confesion
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.99 s | Tengo que confesar una cosa. | Tengo que confesar una cosa |
+| 2.39 s | 5.53 s | En nuestro juego hay coches rápidos, bonitos, elegantes. | Hay coches rápidos, bonitos, elegantes |
+| 5.93 s | 7.77 s | Y yo siempre cojo el camión. | Y yo siempre cojo el camión |
+| 8.17 s | 10.49 s | Casi dos toneladas, de lado, en la nieve. | Casi 2 toneladas, de lado, en la nieve |
+| 10.89 s | 13.37 s | No es el más listo. No es el más ligero. | No es el más listo. Ni el más ligero. |
+| 13.77 s | 16.02 s | Pero cuando se cruza, no hay nada igual. | Pero cuando se cruza… no hay nada igual |
+| 16.42 s | 19.92 s | Debería estar arreglando errores, y aquí estoy. Una curva más. | Debería estar arreglando errores. Una curva más. |
+| 20.32 s | 22.20 s | ¿Cuál es tu coche inconfesable? | ¿Cuál es tu coche inconfesable? |
+
+For the new voice: take the picture from `confesion.mp4` and the sound from `confesion-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `confesion.mp4` is a guide.
+
 ## 4. sonido.mp4
 
 | | |
