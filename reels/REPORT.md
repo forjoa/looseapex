@@ -278,4 +278,14 @@ Pictures in `reels/prototype-coupe/`, straight out of the game: `front34.png`, `
 - **Frame cost, low tier, the build before → this one:** GPU 1.23 -> 1.31 ms, CPU 0.85 -> 1.00 ms, calls 137 -> 138, ktris 90 -> 100 on the pass; GPU 0.98 -> 1.04 ms, CPU 0.51 -> 0.72 ms, calls 48 -> 49, ktris 70 -> 80 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
 - **State:** merged (#31), deployed and checked live. Full suite green.
 
+## Modelled car: crossover
+
+Pictures in `reels/prototype-crossover/`, straight out of the game: `front34.png`, `rear34.png`, `side.png`, `speed-snow.png`, `speed.png`.
+
+- **What it is:** a white five-door crossover with gloss-black arches, sills, lips, roof rails and wheels, tinted glass. `speed.png` is a slide on the mesa, `speed-snow.png` one in the snow.
+- **Made:** in Blender 5.3.1 from photographs, this repository's own work. No logos or badges, blank plates.
+- **Triangles:** 21.8k on screen with four wheels. **File:** 102 kB, meshopt, no textures, fetched only by whoever drives this car.
+- **Frame cost, low tier, the build before → this one:** GPU 1.27 -> 1.29 ms, CPU 0.72 -> 1.08 ms, calls 136 -> 136, ktris 91 -> 105 on the pass; GPU 0.98 -> 0.98 ms, CPU 0.45 -> 0.58 ms, calls 47 -> 47, ktris 68 -> 82 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
+- **State:** merged (#32), deployed and checked live. Full suite green.
+
 ALL DONE
