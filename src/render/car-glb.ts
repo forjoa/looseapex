@@ -20,6 +20,7 @@ interface Source {
   drop?: number
 }
 const sources: Record<string, Source> = {
+  crossover: { url: new URL('./models/crossover.glb', import.meta.url).href, factory: '#f3f3f1', tuck: 0.028, nose: [0.56, 0.05, 2.12], tail: [0.62, 0.2, -2.0], bonnet: 1.0, flank: 0.86 },
   coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.055, nose: [0.532, 0.16, 1.93], tail: [0.42, 0.15, -2.09], bonnet: 0.78, flank: 0.8, drop: 0.135 },
   boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
 }
@@ -50,6 +51,7 @@ async function parts(id: string): Promise<Parts> {
   out.wheel_parts = together([out.wheel_tyre, out.wheel_rim], ['trim', 'rim'])
   if (out.pop_trim) out.pop_parts = together([out.pop_trim, out.pop_gloss], ['trim', 'gloss'])
   for (const done of ['body_trim', 'body_gloss', 'body_rim', 'wheel_tyre', 'wheel_rim', 'pop_trim', 'pop_gloss']) delete out[done]
+  for (const g of Object.values(out)) pack(g)
   return out
 }
 
@@ -115,9 +117,25 @@ function ahead(g: THREE.BufferGeometry, { bonnet, flank }: Source) {
     }
     if (z > bonnet || (z > 0.4 && Math.abs(x) > flank)) keep.push(from[i], from[i + 1], from[i + 2])
   }
-  const out = g.clone()
+  // The same points, other triangles: nothing goes to the graphics card twice.
+  const out = new THREE.BufferGeometry()
+  for (const [name, a] of Object.entries(g.attributes)) out.setAttribute(name, a)
   out.setIndex(keep)
   return out
+}
+/** Back to small numbers for the graphics card, once everything is where it belongs: less to read for every point. */
+function pack(g: THREE.BufferGeometry) {
+  const { normal, color, finish } = g.attributes
+  const n = normal.count
+  // In fours, because that is how they are read.
+  const small = (a: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, to: Int16Array | Uint8Array, most: number) => {
+    for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) to[i * 4 + k] = k < a.itemSize ? Math.round(a.getComponent(i, k) * most) : most
+    return new THREE.BufferAttribute(to, 4, true)
+  }
+  g.setAttribute('normal', small(normal, new Int16Array(n * 4), 32767))
+  g.setAttribute('color', small(color, new Uint8Array(n * 4), 255))
+  if (finish) g.setAttribute('finish', small(finish, new Uint8Array(n * 4), 255))
+  g.computeBoundingSphere()
 }
 
 export const hasModel = (id: string) => id in sources
@@ -186,6 +204,7 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
     s.position.set((i < 2 ? 1 : -1) * x, y, z)
   }
   car.lamp = looks.lamp as THREE.MeshStandardMaterial
+  car.coat = looks.paint as THREE.MeshPhysicalMaterial
   car.skin = skin
   if (glow) glow.front.needsUpdate = true
   return true
