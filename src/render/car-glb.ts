@@ -21,6 +21,7 @@ interface Source {
 }
 const sources: Record<string, Source> = {
   crossover: { url: new URL('./models/crossover.glb', import.meta.url).href, factory: '#f3f3f1', tuck: 0.028, nose: [0.56, 0.05, 2.12], tail: [0.62, 0.2, -2.0], bonnet: 1.0, flank: 0.86 },
+  hatch: { url: new URL('./models/hatch.glb', import.meta.url).href, factory: '#8d939a', tuck: 0.042, nose: [0.54, 0.166, 2.03], tail: [0.66, 0.39, -1.68], bonnet: 1.13, flank: 0.85 },
   coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.055, nose: [0.532, 0.16, 1.93], tail: [0.42, 0.15, -2.09], bonnet: 0.78, flank: 0.8, drop: 0.135 },
   boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
 }

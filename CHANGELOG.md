@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.13.3 — the humble one
+
+- the hatch is modelled now, and as plain as it should be: light grey, plastic wheel covers, black strips along the doors, an aerial. it keeps up with the others all the same
+- fetched after the first picture and only by whoever drives it, 87 kB. until then, and wherever it does not arrive, the car from before stands in
+- same roads, same times, same boards
+
 ## v4.13.2 — the forko
 
 - the crossover is modelled now, the way its owner has it: white, with arches, sills, rails and wheels in gloss black, and dark glass all round

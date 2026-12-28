@@ -20,3 +20,4 @@ None of them shipped, all on Wikimedia Commons.
 
 - coupe: "Toyota Corolla Trueno AE86 Initial D at Montlhéry front.jpg", "Toyota Corolla Trueno AE86 Initial D at Montlhéry rear.jpg", "Toyota E-AE86 Sprinter Trueno 3door GT APEX (No.67)", "Toyota E-AE86 Sprinter Trueno GT APEX (22010314080 to 22010314085)"
 - crossover: "Subaru XV side.jpg (the one that was measured)", "2013 Subaru XV (GP7 MY13) 2.0i-L hatchback (2016-01-04) 01.jpg", "2013 Subaru XV (GP7 MY13) 2.0i-L hatchback (2016-01-04) 02.jpg", "2013 Subaru XV Crosstrek, rear view.jpg"
+- hatch: "Sandero 2013.JPG (the one that was measured)", "Dacia Sandero II Arctica (cropped).JPG", "Sandero modèle 2013 trois quart.JPG", "2013 Dacia Sandero II rear.JPG"
