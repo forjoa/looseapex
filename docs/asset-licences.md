@@ -7,8 +7,9 @@
 | crossover | `src/render/models/crossover.glb` | modelled for this repository in Blender, by script: `tools/models-src/crossover.py` | this repository's own work, nothing third-party in it |
 | hatch | `src/render/models/hatch.glb` | modelled for this repository in Blender, by script: `tools/models-src/hatch.py` | this repository's own work, nothing third-party in it |
 | truck | `src/render/models/truck.glb` | modelled for this repository in Blender, by script: `tools/models-src/truck.py` | this repository's own work, nothing third-party in it |
+| roadster | `src/render/models/roadster.glb` | modelled for this repository in Blender, by script: `tools/models-src/roadster.py` | this repository's own work, nothing third-party in it |
 
-Every other car is modelled in code in this repository (`src/render/*-model.ts`).
+The bike, and the stand-ins for these six, are modelled in code in this repository (`src/render/*-model.ts`).
 No external 3D models are shipped, so there are no third-party model licences to record.
 
 For the boxer a CC0 model was looked for first (28 Dec 2026). None was found

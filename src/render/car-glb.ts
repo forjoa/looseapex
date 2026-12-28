@@ -24,6 +24,7 @@ const sources: Record<string, Source> = {
   hatch: { url: new URL('./models/hatch.glb', import.meta.url).href, factory: '#8d939a', tuck: 0.042, nose: [0.54, 0.166, 2.03], tail: [0.66, 0.39, -1.68], bonnet: 1.13, flank: 0.85 },
   coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.055, nose: [0.532, 0.16, 1.93], tail: [0.42, 0.15, -2.09], bonnet: 0.78, flank: 0.8, drop: 0.135 },
   truck: { url: new URL('./models/truck.glb', import.meta.url).href, factory: '#f1f1ee', tuck: 0.06, nose: [0.63, 0.085, 2.12], tail: [0.73, 0.16, -2.2], bonnet: 0.97, flank: 0.86 },
+  roadster: { url: new URL('./models/roadster.glb', import.meta.url).href, factory: '#b30f16', tuck: 0.045, nose: [0.475, 0.1, 1.65], tail: [0.5, 0.11, -1.8], bonnet: 0.74, flank: 0.79, drop: 0.13 },
   boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
 }
 /** One of the two kinds of picture a car is in. */

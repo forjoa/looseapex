@@ -5,7 +5,7 @@ import bpy,bmesh,sys,os,math,numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.read_factory_settings(use_empty=True)
-C=dict(f=None,FP=1.5,RP=-1.5,axles=(1.2,-1.2),hub=.3,arch=.35,deep=.5,floor=.2,rings=[],stations=22,steps=(.3,.62,.85,1),shoulder=None,top=1.7,across=14,hide=lambda q,n:np.zeros(len(q),bool),tone=lambda c:np.zeros(len(c),int),tones=[('paint','#ffffff')],well='#060607')
+C=dict(f=None,FP=1.5,RP=-1.5,axles=(1.2,-1.2),hub=.3,arch=.35,deep=.5,floor=.2,rings=[],stations=22,steps=(.3,.62,.85,1),shoulder=None,top=1.7,across=14,hide=lambda q,n:np.zeros(len(q),bool),tone=lambda c:np.zeros(len(c),int),tones=[('paint','#ffffff')],well='#060607',cuts=[])
 clip=np.clip
 # ---- curves and soft edges
 def spline(pts):
@@ -200,7 +200,10 @@ def shell():
     for f in F:
         try: bm.faces.new([vs[i] for i in f])
         except ValueError: pass
-    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-4);bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=1e-5);bmesh.ops.holes_fill(bm,edges=bm.edges[:],sides=8);bmesh.ops.triangulate(bm,faces=bm.faces[:]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=2e-4);bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=1e-5);bmesh.ops.holes_fill(bm,edges=bm.edges[:],sides=8)
+    # Where one material ends and another begins the triangles are cut, so that the line is a line.
+    for (x,h,z),(a,b,c) in C['cuts']: bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(x,-z,h),plane_no=(a,-c,b))
+    bmesh.ops.triangulate(bm,faces=bm.faces[:]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     me=bpy.data.meshes.new('shell');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('shell',me);bpy.context.scene.collection.objects.link(o);me.materials.append(bpy.data.materials.new('skin'));well=bpy.data.materials.new('well')
     for z in C['axles']:
         for s in(1,-1):
