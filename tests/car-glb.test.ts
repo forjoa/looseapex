@@ -21,7 +21,7 @@ const read = async (id: string) => {
     const name = [o.name, o.parent!.name].find((n) => /^(body|wheel|pop)_/.test(n))!
     parts.set(name, { box: new THREE.Box3().setFromObject(o), triangles: o.geometry.index!.count / 3 })
   })
-  return { parts, size: statSync(file).size, json: bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString() }
+  return { scene, parts, size: statSync(file).size, json: bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString() }
 }
 /** Length and width of each, metres: a car that comes out as another car is noticed. */
 const sizes: Record<string, [number, number]> = { boxer: [4.35, 1.95], coupe: [4.23, 1.95], crossover: [4.42, 2.18], hatch: [3.99, 2.12], truck: [4.47, 2.13], roadster: [3.82, 1.95] }
@@ -61,4 +61,30 @@ test('the bike keeps its shape, and without a page every car is the one built in
   assert.equal(await model.ready, false)
   assert.equal(model.skin, null)
   assert.equal(model.wheels.length, 4)
+})
+
+test('the truck stands so high that its wheels are seen from behind: nothing shows through them, and no tread is inside out', async () => {
+  const { scene } = await read('truck')
+  const wheel: THREE.Mesh[] = []
+  scene.traverse((o) => o instanceof THREE.Mesh && [o.name, o.parent!.name].some((n) => n.startsWith('wheel_')) && wheel.push(o))
+  // As the game draws it: only the side of a surface that faces the camera.
+  for (const m of wheel) m.material = new THREE.MeshBasicMaterial({ side: THREE.FrontSide })
+  const look = (from: THREE.Vector3, to: THREE.Vector3) => new THREE.Raycaster(from, to.clone().sub(from).normalize()).intersectObjects(wheel)[0]
+  for (let i = 0; i < 24; i++) for (const r of [0.03, 0.09, 0.16, 0.21, 0.25, 0.3, 0.4]) {
+    const a = ((i + 0.3) / 24) * Math.PI * 2
+    const at = new THREE.Vector3(0, Math.cos(a) * r, Math.sin(a) * r)
+    const hit = look(at.clone().setX(-1), at)
+    assert.ok(hit && hit.point.x < 0, `through the wheel at ${r} m from its middle`)
+  }
+  // Both halves of the tread have blocks that stand out of the tyre, all the way round.
+  for (const side of [1, -1]) {
+    let blocks = 0
+    for (let i = 0; i < 180; i++) {
+      const a = (i / 180) * Math.PI * 2
+      const out = new THREE.Vector3(side * 0.1, Math.cos(a), Math.sin(a))
+      const { point } = look(out, new THREE.Vector3(side * 0.1, 0, 0))
+      if (Math.hypot(point.y, point.z) > 0.452) blocks++
+    }
+    assert.ok(blocks > 60 && blocks < 150, `${blocks} of 180 on side ${side}`)
+  }
 })

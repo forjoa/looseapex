@@ -60,6 +60,6 @@ ribbon(RR([(-.62,1.30),(-.62,.93),(0,.925),(.62,.93),(.62,1.30)]),'rear',.008,mi
 pipe(.48,.640,-1.7,-2.06,.045);flaps(1.55,.90,.26,.20,.56);flaps(-1.50,.90,.26,.20,.56)
 def wheel():
     """A steel ring holds the tyre on. Lugs all round."""
-    tyre(.46,.150,.262,18,.022,26);rim_();brake(.175,'#6d7178','#b01c1c')
+    tyre(.46,.150,.262,18,.022,26);rim_();behind(.246);brake(.175,'#6d7178','#b01c1c')
     for k in range(12): a=k/12*2*math.pi;y,z=.252*math.cos(a),.252*math.sin(a);put('tyre',[(.1525,y+.010*math.cos(t),z+.010*math.sin(t)) for t in np.linspace(0,2*math.pi,7)[:-1]],np.tile([1.,0,0],(6,1)),[(0,i,i+1) for i in range(1,5)],'#1c1d21')
 finish('truck',wheel,.90,-.486,'#f3f3f0')
