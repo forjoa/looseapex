@@ -266,7 +266,7 @@ Pictures in `reels/prototype-boxer/`, straight out of the game: `front34.png`, `
 Runs of the same build differ by up to 0.14 ms on the GPU and more on the CPU: level, or a hair above.
 
 - **Checked in the game:** paint shop colour, steering, wheel spin, brake lights, body roll and pitch, the seat on a stage and on the highway, the menu, and what happens when the file does not arrive (today's car stays on). 280 of 280 tests pass.
-- **State:** pull request open as a draft, not merged. The other five cars are untouched and wait for the verdict.
+- **State:** the owner judged it blind, "ESTÁN GENIALES". Merged (#30), deployed and checked live.
 
 ## Modelled car: coupe
 
@@ -307,5 +307,21 @@ Pictures in `reels/prototype-truck/`, straight out of the game: `front34.png`, `
 - **Triangles:** 20.0k on screen with four wheels. **File:** 106 kB, meshopt, no textures, fetched only by whoever drives this car.
 - **Frame cost, low tier, the build before → this one:** GPU 1.27 -> 1.28 ms, CPU 0.72 -> 0.83 ms, calls 138 -> 136, ktris 91 -> 104 on the pass; GPU 0.94 -> 0.93 ms, CPU 0.52 -> 0.43 ms, calls 49 -> 47, ktris 69 -> 81 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
 - **State:** merged (#34), deployed and checked live. Full suite green.
+
+## Modelled car: roadster
+
+Pictures in `reels/prototype-roadster/`, straight out of the game: `front34.png`, `rear34.png`, `side.png`, `speed-front.png`, `speed.png`.
+
+- **What it is:** a small, round red roadster with a black cloth roof, a smile of a mouth, seven-spoke wheels and lamps that rise at dusk. `speed.png` has it sideways in the forest. The edge of the roof no longer hangs into the view from its seat.
+- **Made:** in Blender 5.3.1 from photographs, this repository's own work. No logos or badges, blank plates.
+- **Triangles:** 15.5k on screen with four wheels. **File:** 74 kB, meshopt, no textures, fetched only by whoever drives this car.
+- **Frame cost, low tier, the build before → this one:** GPU 1.20 -> 1.18 ms, CPU 0.66 -> 0.76 ms, calls 137 -> 138, ktris 91 -> 99 on the pass; GPU 0.91 -> 0.91 ms, CPU 0.48 -> 0.53 ms, calls 48 -> 49, ktris 69 -> 77 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
+- **State:** merged (#35), deployed and checked live. Full suite green.
+
+## The full roster
+
+`reels/roster-contact-sheet.png`: all six cars from the final build (v4.13.5), front and back, same place and same camera, so the sizes compare. Order: boxer, coupe, crossover; hatch, truck, roadster. No names on it, so it can be shown blind.
+
+All six load on the live site. The motorbike is as it was.
 
 ALL DONE
