@@ -362,3 +362,35 @@ Same rig as before: a script drives through the game's normal controls, real phy
 | 21.05 s | 22.47 s | ¿Cuál pruebas primero? | ¿Cuál pruebas primero? |
 
 The owner puts music on this one, so a voice is optional. If Muse adds one, these are the times.
+
+## R2. sonido-bed.mp4
+
+| | |
+| --- | --- |
+| file | `sonido-bed.mp4`, no voice in it |
+| cover | `sonido-cover.jpg` |
+| filmed on | v4.13.5, all cars modelled |
+| duration | 22.00 s, 1320 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 29.0 MB |
+| audio | engine and tyres only, -17.0 LUFS, peak -1.7 dBFS, hiss -35.0 dB |
+| slide angle per shot, mean/peak | 32/48, 32/51 degrees |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** The new boxer: night highway through the city with overtakes and lane changes, 208 km/h or more, no contact, cut against two long slides on the serpent. Slide angles in the table are those two shots.
+- The middle of the engine is lifted in the mix, because a phone speaker plays almost nothing below 300 Hz. The engine recordings are the same as before.
+- Same moments of the same runs as the first round, filmed again with the new car. New since then: the motorway picture stands still.
+
+### Voiceover script, sonido
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.17 s | Sube el volumen. | Sube el volumen |
+| 2.17 s | 3.94 s | Esto es un juego de navegador. | Esto es un juego de navegador |
+| 4.94 s | 7.74 s | Y lo que oyes son grabaciones de un motor de verdad. | Lo que oyes: un motor de verdad |
+| 8.74 s | 11.35 s | Si aceleras, empuja. Si sueltas, respira. | Si aceleras, empuja. Si sueltas, respira |
+| 12.35 s | 14.78 s | Y si lo cruzas, lo notas antes de verlo. | Si lo cruzas, lo oyes antes de verlo |
+| 15.78 s | 18.41 s | No queríamos otro coche que suena a aspiradora. | No queríamos otra aspiradora |
+| 19.41 s | 20.98 s | ¿Qué motor metemos ahora? | ¿Qué motor metemos ahora? |
+
+Lay the voice over `sonido-bed.mp4` and duck the engine by about 6 dB under it: the engine is the point here.
