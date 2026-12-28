@@ -20,6 +20,8 @@ for (const stage of stages) {
   await page.addScriptTag({ content: bot })
   const rows = await page.evaluate(async ({ tiers, parts, software, inside }) => {
     const { view, race, quality } = looseapex
+    // A car that is fetched is on before anything is measured.
+    await view.car.model.ready
     const r = view.renderer
     view.inside = inside
     r.setAnimationLoop(null)

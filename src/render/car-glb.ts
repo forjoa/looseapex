@@ -1,0 +1,180 @@
+import * as THREE from 'three'
+import type { CarConfig } from '../config/car.ts'
+import type { CarModel } from './car-model.ts'
+
+// Cars modelled in Blender. The car built in code is there from the first picture; this one is
+// fetched afterwards, only for the car in use, and takes its place. If it does not come, nothing is missing.
+
+interface Source {
+  url: string
+  /** What the paint shop paints over. */
+  factory: string
+  /** Metres the wheels sit further in than the tracks of the physics. */
+  tuck: number
+  nose: THREE.Vector3Tuple
+  tail: THREE.Vector3Tuple
+  /** From the seat: what lies further forward than this is still in sight, and what lies further out. */
+  bonnet: number
+  flank: number
+}
+const sources: Record<string, Source> = {
+  boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
+}
+/** One of the two kinds of picture a car is in. */
+export interface Skin {
+  outside: THREE.Object3D[]
+  inside: THREE.Object3D[]
+}
+type Parts = Record<string, THREE.BufferGeometry>
+
+const fetched = new Map<string, Promise<Parts>>()
+/** The loader and its decoder are a download of their own, and only for whoever needs them. */
+async function parts(id: string): Promise<Parts> {
+  const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([import('three/examples/jsm/loaders/GLTFLoader.js'), import('three/examples/jsm/libs/meshopt_decoder.module.js')])
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(sources[id].url)
+  scene.updateMatrixWorld(true)
+  const out: Parts = {}
+  scene.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return
+    // Packed as small whole numbers: spelled out once, here, so that everything after it is metres.
+    // The packer hangs every mesh under a node of its own, and that one has the name.
+    const name = [o.name, o.parent!.name].find((n) => /^(body|wheel)_/.test(n))
+    if (name) out[name] = plain(o.geometry, o.matrixWorld)
+  })
+  for (const need of ['body_paint', 'body_trim', 'body_gloss', 'wheel_rim', 'wheel_tyre']) if (!out[need]) throw new Error(`no ${need} in ${id}`)
+  // One mesh and one material for all that is not paint: a wheel is one call, as it was before.
+  out.body_parts = together([out.body_trim, out.body_gloss, ...(out.body_rim ? [out.body_rim] : [])], ['trim', 'gloss', 'rim'])
+  out.wheel_parts = together([out.wheel_tyre, out.wheel_rim], ['trim', 'rim'])
+  for (const done of ['body_trim', 'body_gloss', 'body_rim', 'wheel_tyre', 'wheel_rim']) delete out[done]
+  return out
+}
+
+/** How rough, and how much of a metal. */
+const finishes = { trim: [0.85, 0], gloss: [0.07, 0.1], rim: [0.3, 0.75] } as const
+function together(list: THREE.BufferGeometry[], looks: (keyof typeof finishes)[]) {
+  const count = list.reduce((n, g) => n + g.getAttribute('position').count, 0)
+  const out = new THREE.BufferGeometry()
+  for (const name of ['position', 'normal', 'color']) {
+    const flat = new Float32Array(count * 3)
+    let at = 0
+    for (const g of list) {
+      flat.set(g.getAttribute(name).array, at)
+      at += g.getAttribute(name).count * 3
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(flat, 3))
+  }
+  const finish = new Float32Array(count * 2)
+  const index: number[] = []
+  let from = 0
+  for (const [i, g] of list.entries()) {
+    const n = g.getAttribute('position').count
+    for (let k = from; k < from + n; k++) finish.set(finishes[looks[i]], k * 2)
+    for (const k of g.index!.array) index.push(k + from)
+    from += n
+  }
+  out.setAttribute('finish', new THREE.BufferAttribute(finish, 2))
+  out.setIndex(index)
+  return out
+}
+/** Glass, chrome, gold, rubber and plastic at once: what each spot is made of comes with its vertices. */
+function mixed() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 2.2 })
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 finish;\nvarying vec2 vFinish;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFinish;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
+  }
+  return m
+}
+function plain(g: THREE.BufferGeometry, m: THREE.Matrix4) {
+  const out = new THREE.BufferGeometry()
+  for (const name of ['position', 'normal', 'color']) {
+    const a = g.getAttribute(name)
+    if (!a) continue
+    const flat = new Float32Array(a.count * 3)
+    for (let i = 0; i < a.count; i++) flat.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3)
+    out.setAttribute(name, new THREE.BufferAttribute(flat, 3))
+  }
+  out.setIndex(g.index)
+  return out.applyMatrix4(m)
+}
+
+/** The triangles somebody in the seat can see: bonnet, wings, mirrors, and nothing of the cabin. */
+function ahead(g: THREE.BufferGeometry, { bonnet, flank }: Source) {
+  const p = g.getAttribute('position')
+  const from = g.index!.array
+  const keep: number[] = []
+  for (let i = 0; i < from.length; i += 3) {
+    let [x, z] = [0, 0]
+    for (let k = 0; k < 3; k++) {
+      x += p.getX(from[i + k]) / 3
+      z += p.getZ(from[i + k]) / 3
+    }
+    if (z > bonnet || (z > 0.4 && Math.abs(x) > flank)) keep.push(from[i], from[i + 1], from[i + 2])
+  }
+  const out = g.clone()
+  out.setIndex(keep)
+  return out
+}
+
+export const hasModel = (id: string) => id in sources
+
+/** Puts the modelled car on in place of the one built in code. Resolves when it is on, or when it is not going to be. */
+export async function dress(car: CarModel, cfg: CarConfig, paint: string | null): Promise<boolean> {
+  // Tests build cars too, and have nowhere to show them.
+  if (!hasModel(cfg.id) || typeof document === 'undefined') return false
+  const source = sources[cfg.id]
+  let p: Parts
+  try {
+    if (!fetched.has(cfg.id)) fetched.set(cfg.id, parts(cfg.id))
+    p = await fetched.get(cfg.id)!
+  } catch (e) {
+    fetched.delete(cfg.id)
+    console.info('the modelled car did not come, the one built in code stays', e)
+    return false
+  }
+  const { coach, wheels, glow, brakeLights } = car
+  // Dark corners are in the colours of the vertices: no textures, nothing more to fetch.
+  const looks: Record<string, THREE.Material> = {
+    paint: new THREE.MeshPhysicalMaterial({ color: paint ?? source.factory, vertexColors: true, metalness: 0.35, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.5 }),
+    parts: mixed(),
+    lamp: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, emissive: '#fff0c8', emissiveIntensity: 0.12, envMapIntensity: 1.5 }),
+    brake: brakeLights!,
+  }
+  const mesh = (g: THREE.BufferGeometry, look: string, shadow = look === 'paint') => {
+    const m = new THREE.Mesh(g, looks[look])
+    // Near things first, as View does with the car it is given.
+    m.renderOrder = -4
+    m.castShadow = shadow
+    return m
+  }
+  const skin: Skin = { outside: [], inside: [] }
+  // The coach keeps what is not its shell: the glow of the lamps, and the cockpit once there is one.
+  for (const old of [...coach.children]) if (old instanceof THREE.Mesh) old.removeFromParent()
+  for (const [name, g] of Object.entries(p)) {
+    const [where, look] = name.split('_')
+    if (where !== 'body') continue
+    const [out, seat] = [mesh(g, look), mesh(ahead(g, source), look)]
+    seat.visible = false
+    skin.outside.push(out)
+    if (seat.geometry.index!.count) skin.inside.push(seat)
+  }
+  coach.add(...skin.outside, ...skin.inside)
+  for (const [i, pivot] of wheels.entries()) {
+    const spinner = pivot.children[0]
+    spinner.clear()
+    const side = i % 2 ? -1 : 1
+    const m = mesh(p.wheel_parts, 'parts', true)
+    if (side < 0) m.rotation.y = Math.PI
+    m.position.x = -side * source.tuck
+    spinner.add(m)
+  }
+  const lamps = coach.children.filter((c) => c instanceof THREE.Sprite)
+  for (const [i, s] of lamps.entries()) {
+    const [x, y, z] = i % 2 ? source.tail : source.nose
+    s.position.set((i < 2 ? 1 : -1) * x, y, z)
+  }
+  car.lamp = looks.lamp as THREE.MeshStandardMaterial
+  car.skin = skin
+  if (glow) glow.front.needsUpdate = true
+  return true
+}

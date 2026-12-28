@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { rideHeight, type CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
 import { BikeParts, bikeShape, bikeWheel } from './bike-model.ts'
+import { dress, type Skin } from './car-glb.ts'
 import { boxerShape } from './boxer-model.ts'
 import { coupeShape } from './coupe-model.ts'
 import { crossoverShape } from './crossover-model.ts'
@@ -32,6 +33,12 @@ export interface CarModel {
   coach: THREE.Group
   /** Lamp glow, front pair and brake pair. Lit from CarView. */
   glow: { front: THREE.SpriteMaterial; brake: THREE.SpriteMaterial } | null
+  /** Modelled outside and inside, once they have come. Until then, and without them, there is the shell. */
+  skin: Skin | null
+  /** The glass of modelled headlamps: brighter when they are lit. */
+  lamp: THREE.MeshStandardMaterial | null
+  /** Settled either way: nothing about this car changes any more. */
+  ready: Promise<boolean>
 }
 
 function numberPlate(text: string): THREE.CanvasTexture {
@@ -174,7 +181,9 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     wheels.push(pivot)
   }
   const bike = lean && new BikeParts(cfg, body, wheels, bodyMat, paint, ghost)
-  return { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow }
+  const car: CarModel = { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow, skin: null, lamp: null, ready: Promise.resolve(false) }
+  if (!ghost) car.ready = dress(car, cfg, paint)
+  return car
 }
 
 let haloTex: THREE.CanvasTexture | null = null

@@ -4,3 +4,7 @@ dist
 .playwright-cli
 tools/out
 .vercel
+
+tools/models-src/**/*.blend
+tools/models-src/**/*-raw.glb
+tools/models-src/**/*.png

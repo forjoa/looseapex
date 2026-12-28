@@ -119,6 +119,9 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
 
     view = new View(picture, race, car, stage, true, order.paint)
     view.showGhost = false
+    // The same car from the first picture to the last.
+    await view.car.model.ready
+    signal.throwIfAborted()
     view.lamps = order.lamps
     if (view.country) view.country.raining = order.raining
     // On the highway the road is made around the car: as far back as forward, for a camera that may look either way.
