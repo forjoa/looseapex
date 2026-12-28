@@ -81,6 +81,33 @@ export class View {
 
     const { scene } = this
     scene.fog = new THREE.Fog(P.fog, 60, this.drawDistance)
+    // A tiny generated sky for the paint to reflect: warm horizon, cool top, dark ground, one
+    // bright sun blob. Baked once with PMREM, so clearcoat and glass have something to answer
+    // at sunset, night and snow without downloading an environment or costing a frame.
+    {
+      const env = new THREE.Scene()
+      const sky = new THREE.Mesh(
+        new THREE.SphereGeometry(10, 16, 12),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `varying vec3 v; void main(){
+            float h = normalize(v).y;
+            vec3 c = h > 0.12 ? mix(vec3(0.98, 0.76, 0.55), vec3(0.36, 0.5, 0.72), smoothstep(0.12, 0.75, h))
+                               : mix(vec3(0.98, 0.76, 0.55), vec3(0.48, 0.42, 0.38), smoothstep(0.12, -0.5, h));
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+        }),
+      )
+      const sunBall = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.6, 3) }))
+      sunBall.position.copy(this.sunDir).multiplyScalar(8)
+      env.add(sky, sunBall)
+      const pmrem = new THREE.PMREMGenerator(this.renderer)
+      scene.environment = pmrem.fromScene(env, 0.04).texture
+      scene.environmentIntensity = 0.38
+      pmrem.dispose()
+    }
     scene.add(this.ambient, this.sun, this.sun.target)
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(1024, 1024)

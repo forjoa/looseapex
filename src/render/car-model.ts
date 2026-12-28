@@ -6,6 +6,7 @@ import { boxerShape } from './boxer-model.ts'
 import { coupeShape } from './coupe-model.ts'
 import { crossoverShape } from './crossover-model.ts'
 import { hatchShape } from './hatch-model.ts'
+import { roadsterShape } from './roadster-model.ts'
 import { truckShape } from './truck-model.ts'
 import { box, merge, tint } from './geo.ts'
 
@@ -51,7 +52,7 @@ function numberPlate(text: string): THREE.CanvasTexture {
 
 export type Add = (color: string, ...g: THREE.BufferGeometry[]) => void
 
-export type WheelStyle = 'twotone' | 'gold' | 'cover' | 'eight' | 'bead'
+export type WheelStyle = 'twotone' | 'gold' | 'cover' | 'eight' | 'bead' | 'black' | 'silver'
 
 /** What differs from car to car. Wheels, lights and materials are shared. */
 export interface CarShape {
@@ -73,7 +74,7 @@ export interface CarShape {
   wheelY: number
 }
 
-const shapes: Record<string, CarShape> = { crossover: crossoverShape, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, truck: truckShape, bike: bikeShape }
+const shapes: Record<string, CarShape> = { crossover: crossoverShape, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, roadster: roadsterShape, truck: truckShape, bike: bikeShape }
 
 export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = null): CarModel {
   const shape = shapes[cfg.id]
@@ -99,7 +100,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   const wheels: THREE.Group[] = []
   const bodyMat = ghost
     ? new THREE.MeshBasicMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.28, depthWrite: false })
-    : new THREE.MeshPhongMaterial({ vertexColors: true, color: new THREE.Color('#e8eef4'), shininess: 90, specular: new THREE.Color('#3d4754') })
+    : new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.35, envMapIntensity: 0.3 })
   const coach = new THREE.Group()
   body.add(coach)
   const shell = new THREE.Mesh(merge(parts), bodyMat)
@@ -249,6 +250,13 @@ function buildWheel(r: number, style?: WheelStyle) {
     add('#8d8f96', lip(0.024))
     add('#4a4a52', ...spokes(8, 0.075, 0.09, 0.04), plate(0.085, 0.12, 0.06, 8))
     add('#d9d4c8', ...Array.from({ length: 12 }, (_, i) => box(0.02, 0.022, 0.022, w * 0.72 + 0.022, r * (rim - 0.01), 0).rotateX((i / 12) * Math.PI * 2)))
+  } else if (style === 'black') {
+    // Five gloss-black spokes, the crossover as its owner wants it left.
+    add('#101014', lip(0.014), ...spokes(5, 0.11, 0.075, 0.05), plate(0.06, 0.09, 0.05, 10))
+    add('#3a3d44', plate(0.028, 0.1, 0.03, 8))
+  } else if (style === 'silver') {
+    // Five plain silver spokes, small car, no drama.
+    add('#d9dde3', lip(0.014), ...spokes(5, 0.07, 0.08, 0.045), plate(0.055, 0.09, 0.05, 10))
   } else add(P.rim, ...spokes(5, 0.085, 0.085, 0.05), plate(0.065, 0.09, 0.08, 8))
   return merge(parts)
 }

@@ -55,6 +55,7 @@ const about: Record<string, string> = {
   boxer: 'Gold wheels, big wing, stays calm',
   hatch: 'Costs little, turns quickly',
   coupe: 'Light, square, loves a slide',
+  roadster: 'Small, red, roof is cloth',
   truck: 'Half a metre of legs, goes anywhere',
   bike: 'Leans, wheelies, whips. Good luck.',
 }

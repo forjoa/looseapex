@@ -35,6 +35,7 @@ const voices: Record<string, Voice> = {
   boxer: { idle: 750, redline: 6400, level: [0.34, 0.42, 0.34], open: [700, 1900, 1900], turbo: { level: 0.05, flutter: true }, pops: 0.3, clunk: 0.14 },
   coupe: { idle: 1050, redline: 7500, level: [0.17, 0.4, 0.42], open: [600, 2900, 2300], pops: 0.16, clunk: 0.09 },
   hatch: { idle: 900, redline: 6700, level: [0.15, 0.32, 0.34], open: [560, 2000, 1700], pops: 0, clunk: 0.08 },
+  roadster: { idle: 1000, redline: 7200, level: [0.14, 0.36, 0.4], open: [580, 2600, 2100], pops: 0.08, clunk: 0.07 },
   truck: { idle: 750, redline: 4200, level: [0.32, 0.4, 0.3], open: [800, 1500, 1500], turbo: { level: 0.07, flutter: false }, pops: 0, clunk: 0.18 },
   bike: { idle: 1500, redline: 8600, level: [0.25, 0.4, 0.4], open: [700, 2500, 2200], pops: 0.3, clunk: 0.05 },
 }
@@ -88,7 +89,7 @@ export class Engine {
     if (this.voice.turbo) this.whistle = this.buildTurbo()
   }
 
-  static url = (car: string) => files[`./voices/${car}.mp3`] ?? files['./voices/crossover.mp3']
+  static url = (car: string) => files[`./voices/${car === 'roadster' ? 'coupe' : car}.mp3`] ?? files['./voices/crossover.mp3']
 
   /** Starts every loop on the same instant: from then on they stay in step. */
   start(buffer: AudioBuffer, car: string) {

@@ -198,11 +198,12 @@ export const boxerShape: CarShape = {
     for (let z = NOSE; z >= TAIL; z -= 0.12) zs.add(Math.round(z * 100) / 100)
     zs.add(TAIL)
     for (const cz of centres) for (const k of [1, 0.8, 0.55, 0.28, 0, -0.28, -0.55, -0.8, -1]) zs.add(Math.round((cz + k * 0.375) * 1000) / 1000)
-    add(BLUE, loft([...zs].sort((a, b) => b - a).map((z) => hullRing(z, centres))))
+    // Tail to nose: that way round the loft faces look outwards.
+    add(BLUE, loft([...zs].sort((a, b) => a - b).map((z) => hullRing(z, centres))))
     const czs: number[] = []
     for (let z = 1.04; z >= -1.44; z -= 0.11) czs.push(Math.round(z * 100) / 100)
     czs.push(-1.44)
-    add(GLASS, loft(czs.map(cabinRing)))
+    add(GLASS, loft(czs.slice().reverse().map(cabinRing)))
     add(BLUE, roofSkin())
     add(BLUE, scoop(), wingBlade())
     add('#05060a', box(0.5, 0.1, 0.01, 0, 0.255, 1.626))
