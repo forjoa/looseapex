@@ -288,4 +288,14 @@ Pictures in `reels/prototype-crossover/`, straight out of the game: `front34.png
 - **Frame cost, low tier, the build before → this one:** GPU 1.27 -> 1.29 ms, CPU 0.72 -> 1.08 ms, calls 136 -> 136, ktris 91 -> 105 on the pass; GPU 0.98 -> 0.98 ms, CPU 0.45 -> 0.58 ms, calls 47 -> 47, ktris 68 -> 82 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
 - **State:** merged (#32), deployed and checked live. Full suite green.
 
+## Modelled car: hatch
+
+Pictures in `reels/prototype-hatch/`, straight out of the game: `front34.png`, `rear34.png`, `side.png`, `speed-side.png`, `speed.png`.
+
+- **What it is:** a plain light-grey five-door: plastic wheel covers, black strips along the doors, a whip aerial and nothing sporty. `speed.png` has it sideways on the coast.
+- **Made:** in Blender 5.3.1 from photographs, this repository's own work. No logos or badges, blank plates.
+- **Triangles:** 18.3k on screen with four wheels. **File:** 87 kB, meshopt, no textures, fetched only by whoever drives this car.
+- **Frame cost, low tier, the build before → this one:** GPU 1.25 -> 1.21 ms, CPU 0.87 -> 0.73 ms, calls 135 -> 136, ktris 90 -> 102 on the pass; GPU 0.95 -> 0.94 ms, CPU 0.51 -> 0.51 ms, calls 45 -> 46, ktris 69 -> 80 on the highway. Runs of one build differ by up to 0.14 ms on the GPU.
+- **State:** merged (#33), deployed and checked live. Full suite green.
+
 ALL DONE
