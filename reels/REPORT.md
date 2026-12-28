@@ -157,7 +157,7 @@ For the new voice: take the picture from `confesion.mp4` and the sound from `con
 | 16.45 s | 20.65 s | Lo estamos haciendo desde cero, y los comentarios deciden qué viene después. | Los comentarios deciden qué viene después |
 | 21.05 s | 22.25 s | ¿Por dónde empiezas? | ¿Por dónde empiezas? |
 
-For the new voice: take the picture from `todo.mp4` and the sound from `todo-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `todo.mp4` is a guide.
+**Voice this one from `todo-bed.mp4`.** Same picture, lettering and length as `todo.mp4`, bit for bit, and the engine and tyres are the only sound in it: no voice, no ducking, -17 LUFS. Lay the voice at the times above and duck the engine by about 10 dB under it. Do not use `todo.mp4`, it has the old guide voice baked in.
 
 ## 6. bug.mp4
 
