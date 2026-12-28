@@ -246,4 +246,26 @@ Up-and-down shake of the picture, measured from the pixels of these clips at 108
 
 To judge: is the motorway still enough, and is the mesa rough enough? Both are one number each in `src/render/shake.ts`.
 
+## Prototype car, for the owner to judge
+
+Pictures in `reels/prototype-boxer/`, straight out of the game: `front34.png`, `side.png`, `rear34.png`, `speed.png` (sliding on a stage), `speed-front.png` as an extra. **Show him those five without a word about what they are.** `before/` has today's car from the same three places; keep it for after he has answered.
+
+- **Route:** (b), modelled for this project in Blender 5.3.1 from measurements off photographs. A CC0 model was looked for first and none reads as this car: the closest free one is CC BY with 155k triangles. This is not a downloaded model.
+- **Licence:** this repository's own work, nothing third-party in the file. Recorded in `docs/asset-licences.md`. No badges, names or logos; blank plates.
+- **Triangles:** 19.8k on screen with four wheels.
+- **File:** 97 kB, meshopt-compressed, no textures. With the loader, 81 kB compressed on top, fetched only by whoever drives this car and after the first picture.
+- **Frame cost**, 1366x768, low tier, mean of three runs, AMD Lucienne laptop graphics:
+
+| | main | prototype |
+| --- | --- | --- |
+| the pass, GPU | 1.27 ms | 1.30 ms |
+| the highway, GPU | 0.91 ms | 0.97 ms |
+| the pass, CPU | 0.57 ms | 0.73 ms |
+| the highway, CPU | 0.49 ms | 0.50 ms |
+
+Runs of the same build differ by up to 0.14 ms on the GPU and more on the CPU: level, or a hair above.
+
+- **Checked in the game:** paint shop colour, steering, wheel spin, brake lights, body roll and pitch, the seat on a stage and on the highway, the menu, and what happens when the file does not arrive (today's car stays on). 280 of 280 tests pass.
+- **State:** pull request open as a draft, not merged. The other five cars are untouched and wait for the verdict.
+
 ALL DONE
