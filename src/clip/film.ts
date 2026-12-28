@@ -54,8 +54,8 @@ export interface Clip {
   path: string
 }
 
-/** Sixty pictures a second if that takes no longer than this many times the clip itself, else thirty. */
-const PATIENCE = 1.6
+/** Sixty pictures a second, always: a slow machine takes longer and gets the same video. */
+const PATIENCE = Infinity
 
 /** Lets the page breathe. A timer would be held back to one a second in a tab behind another. */
 const breathe = () => new Promise<void>((done) => {

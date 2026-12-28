@@ -2,15 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
-## v4.11.4 — static shots
-
-- export gains a Static shots camera: fixed roadside frames, no pan, no zoom, the car crosses the picture like rally photography; contemplative long shots beside the existing cameras, default unchanged
-- drone shots now reveal: the camera pulls back and climbs as the shot goes, orbit and follow from high
-- full clean stays a toggle in the clip panel: no hud, no numbers, no text over the driving
-
 ## v4.11.3 — see through the windscreen
 
 - the driver's seat had a black panel where the road should be: the shell's opaque glasshouse stayed in front of your eyes. the windscreen opening now comes out of the shell, framed by the cockpit pillars, in game and in exported clips alike
+- exported clips are sixty pictures a second, always, and an endless run films forty-five seconds of it
 - exported clips are a clean picture by default now: no clock, no speed, no numbers over the driving, just the road; the end card still signs it, and the numbers can come back with one tap in the clip panel
 
 ## v4.11.2 — a lighter wheel
