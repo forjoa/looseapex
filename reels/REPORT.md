@@ -18,10 +18,29 @@ How these were made, once for all of them:
 | fps | 60, widest gap between frames 16.7 ms |
 | resolution | 1080x1920, H.264 + AAC |
 | size | 39.9 MB |
-| audio | -24.0 LUFS (low on purpose, to sit under music), peak -15.4 dBFS, hiss -41.0 dB |
+| audio | -24.0 LUFS (low on purpose, to sit under music), peak -18.4 dBFS, hiss -41.0 dB |
 | black or frozen frames | none found |
 
 - **Driving verdict: pass.** Blue boxer, driver's seat, 192 to 202 km/h all the way, 35 cars overtaken in the whole run, smooth lane changes, no wall, no contact, never closer than 1.58 m to another car. Sunset turns to night, then a tunnel, and it comes out into the city.
 - Clean picture: no HUD, numbers, text or voice. Pass chimes, horns and whooshes are off and the wind is turned down, so it is engine with a little air.
 - **Rejected take:** the first framing used the standard cockpit lens. In portrait the roof lining filled a third of the picture and sky showed above it. Refilmed with a longer lens so the road fills the windscreen.
 - Seed search: 387 of 3000 runs were clean, this is the best of them.
+
+## 2. 3am.mp4
+
+| | |
+| --- | --- |
+| cover | `3am-cover.jpg` |
+| duration | 22.60 s, 1356 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 38.4 MB |
+| audio | -14.3 LUFS, peak -1.9 dBFS; engine alone: hiss -33.4 dB; whole mix -21.1 dB, the difference is the "s" of the voice |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Panda coupe in the bowl, one uncut slide of 22.6 s at a steady 40 to 41 degrees and about 35 km/h, round the barrels without touching them, smoke all the way.
+- Muse's original run was not in the repo, so this is a new run of the same driving: same place, same sustained circle.
+- The bowl is filmed in its real golden light. The game has no night bowl, so the 3am is in the story and not in the sky.
+- The green giant that wakes up behind the hills after a long slide is the game's own easter egg. It is in the background of several shots. **If the owner wants to keep it secret, do not publish this one before asking.**
+- Voice: synthetic (Kokoro, runs locally, Apache 2.0). Checked with speech recognition, every line understood.
+- **Rejected takes:** (1) no smoke in the first second, a hard edge above the captions, voice peaks over 0 dBFS. (2) the side of the car was cut off by the edge of the picture. (3) the first mix had sharp "s" sounds, now softened.
