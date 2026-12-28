@@ -1,5 +1,7 @@
 # Reels report
 
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed` and `debate-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+
 How these were made, once for all of them:
 
 - Filmed on the build at `230b6cb` (v4.12.0, six-car roster). The only later change on main, the roadster fix `52fbcf5`, is in the roadster shots of `todo.mp4`; no other reel has the roadster. The branch is based on latest main at the time of the first push.
@@ -324,4 +326,39 @@ Pictures in `reels/prototype-roadster/`, straight out of the game: `front34.png`
 
 All six load on the live site. The motorbike is as it was.
 
-ALL DONE
+# Second round: the new cars
+
+Same rig as before: a script drives through the game's normal controls, real physics, one physics step per frame, nothing stretched or slowed, rendered at twice the size. There is no voice in any file, not even a guide. The green giant is kept out of the picture in all of them, so the easter egg stays a secret.
+
+## R1. mejora-bed.mp4, the six new cars
+
+| | |
+| --- | --- |
+| file | `mejora-bed.mp4`, no voice in it |
+| cover | `mejora-cover.jpg` |
+| filmed on | v4.13.5, all cars modelled |
+| duration | 26.77 s, 1606 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 47.9 MB |
+| audio | engine and tyres only, -24.0 LUFS, peak -9.9 dBFS, hiss -21.6 dB |
+| slide angle per shot, mean/peak | 42/46, 20/33, 37/45, 33/43, 40/43, 35/46, 28/50, 38/51, 34/41, 38/44 degrees |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Ten cuts, every one a slide, no knocks, no straights: boxer, coupe, crossover, hatch, truck, roadster, and then boxer, coupe, crossover and truck again from other corners.
+- Engine kept low, for Can't Stop, which the owner adds in Instagram. No music in the file.
+- Cuts come every 2.617 s, about one bar of a song at 92 beats a minute. Start the song on the first beat of a bar and check by ear: the tempo is from memory and was not measured.
+- "Ni uno descargado, todos nuestros" is true: the six models were made for this repository, see `docs/asset-licences.md`.
+- **Rejected:** a first opening shot with grass across the car.
+
+### Voiceover script, mejora
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.14 s | Nos dijeron que mejoremos esto. | Nos dijeron que mejoremos esto |
+| 2.74 s | 3.96 s | Pues aquí está. | Pues aquí está |
+| 5.35 s | 7.45 s | Seis coches. Rehechos desde cero. | Seis coches rehechos desde cero |
+| 10.59 s | 13.35 s | Ni uno descargado. Todos hechos por nosotros. | Ni uno descargado. Todos nuestros |
+| 15.82 s | 18.15 s | Ya se pueden conducir. En el navegador. | Ya se conducen, en el navegador |
+| 21.05 s | 22.47 s | ¿Cuál pruebas primero? | ¿Cuál pruebas primero? |
+
+The owner puts music on this one, so a voice is optional. If Muse adds one, these are the times.
