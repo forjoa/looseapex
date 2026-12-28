@@ -1,0 +1,58 @@
+{
+  "hash": "77fe424d",
+  "configHash": "ab336e6a",
+  "lockfileHash": "58ed2eef",
+  "browserHash": "e2d0853b",
+  "optimized": {
+    "@mediabunny/aac-encoder": {
+      "src": "../../../film/node_modules/@mediabunny/aac-encoder/dist/bundles/mediabunny-aac-encoder.mjs",
+      "file": "@mediabunny_aac-encoder.js",
+      "fileHash": "069497a1",
+      "needsInterop": false
+    },
+    "mediabunny": {
+      "src": "../../../film/node_modules/mediabunny/dist/modules/src/index.js",
+      "file": "mediabunny.js",
+      "fileHash": "8c9f53a6",
+      "needsInterop": false
+    },
+    "three": {
+      "src": "../../../film/node_modules/three/build/three.module.js",
+      "file": "three.js",
+      "fileHash": "f8e8411c",
+      "needsInterop": false
+    },
+    "three/addons/utils/BufferGeometryUtils.js": {
+      "src": "../../../film/node_modules/three/examples/jsm/utils/BufferGeometryUtils.js",
+      "file": "three_addons_utils_BufferGeometryUtils__js.js",
+      "fileHash": "eca4786d",
+      "needsInterop": false
+    },
+    "three/examples/jsm/libs/meshopt_decoder.module.js": {
+      "src": "../../../film/node_modules/three/examples/jsm/libs/meshopt_decoder.module.js",
+      "file": "three_examples_jsm_libs_meshopt___decoder__module__js.js",
+      "fileHash": "d9657e1f",
+      "needsInterop": false
+    },
+    "three/examples/jsm/loaders/GLTFLoader.js": {
+      "src": "../../../film/node_modules/three/examples/jsm/loaders/GLTFLoader.js",
+      "file": "three_examples_jsm_loaders_GLTFLoader__js.js",
+      "fileHash": "4d74b932",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "__vite-browser-external-Cu6iaqRF": {
+      "file": "__vite-browser-external-Cu6iaqRF.js",
+      "isDynamicEntry": true
+    },
+    "src-CKkli2IJ": {
+      "file": "src-CKkli2IJ.js",
+      "isDynamicEntry": false
+    },
+    "three.module-Ct_6pw3n": {
+      "file": "three.module-Ct_6pw3n.js",
+      "isDynamicEntry": false
+    }
+  }
+}

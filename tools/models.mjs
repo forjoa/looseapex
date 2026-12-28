@@ -9,6 +9,7 @@ mkdirSync(out, { recursive: true })
 await Promise.all(cars.map(async (car) => {
   const { browser, page, problems } = await launch({ url: `${url}?stage=coast&car=${car}`, width: 1200, height: 800 })
   await page.waitForFunction(() => window.looseapex)
+  await page.evaluate(() => looseapex.view.car.model.ready)
   await page.waitForTimeout(400)
   await page.evaluate(() => {
     const { view } = looseapex

@@ -74,6 +74,7 @@ export class CarView {
   lit = false
   private cockpit: Cockpit | null = null
   private hands = 0
+  private seated = false
   /** The body from outside, and opened up for the view from inside. */
   private shells: [THREE.BufferGeometry, THREE.BufferGeometry] | null = null
 
@@ -89,6 +90,7 @@ export class CarView {
       this.model.coach.add((this.cockpit = buildCockpit(this.cfg)).root)
       this.shells = [shell.geometry, openUp(shell.geometry, this.cfg)]
     }
+    this.seated = on
     if (this.shells) shell.geometry = this.shells[on ? 1 : 0]
     if (this.cockpit) this.cockpit.root.visible = on
     const { bike } = this.model
@@ -112,6 +114,16 @@ export class CarView {
     const want = THREE.MathUtils.clamp(v.wheels[0].steer * 4.5 + v.yawRate * 0.9, -2.4, 2.4)
     this.hands += (want - this.hands) * (1 - Math.exp(-14 * dt))
     this.cockpit.update(this.hands, v.rpm / v.cfg.drivetrain.maxRpm, boost)
+  }
+
+  /** The modelled car comes when it comes: whoever is looking then sees the right side of it. */
+  private wear({ outside, inside }: NonNullable<CarModel['skin']>) {
+    if (outside[0].visible === this.seated) {
+      for (const m of outside) m.visible = !this.seated
+      for (const m of inside) m.visible = this.seated
+    }
+    const { lamp } = this.model
+    if (lamp) lamp.emissiveIntensity += ((this.lit ? 1.4 : 0.12) - lamp.emissiveIntensity) * 0.15
   }
 
   /** Call after every physics step. */
@@ -145,6 +157,7 @@ export class CarView {
       bike.pose(pose, lerp(prev.bars, next.bars, alpha))
     }
     if (pops) pops.group.position.y += ((this.lit ? 0 : -pops.drop) - pops.group.position.y) * 0.12
+    if (this.model.skin) this.wear(this.model.skin)
     brakeLights?.color.set(braking ? '#ff3a20' : '#7a1010')
     // The coachwork rides its suspension: roll, pitch and bob read off the four corners,
     // smoothed so it settles like a body on springs rather than snapping with the physics.
