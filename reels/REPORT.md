@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed` and `debate-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed` and `debate-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -336,7 +336,7 @@ Same rig as before: a script drives through the game's normal controls, real phy
 | --- | --- |
 | file | `mejora-bed.mp4`, no voice in it |
 | cover | `mejora-cover.jpg` |
-| filmed on | v4.13.5, all cars modelled |
+| filmed on | v4.13.5, truck shots on v4.13.6 with the closed wheels |
 | duration | 26.77 s, 1606 frames, 60 fps, widest gap 16.7 ms |
 | resolution | 1080x1920, H.264 + AAC |
 | size | 47.9 MB |
@@ -349,6 +349,7 @@ Same rig as before: a script drives through the game's normal controls, real phy
 - Cuts come every 2.617 s, about one bar of a song at 92 beats a minute. Start the song on the first beat of a bar and check by ear: the tempo is from memory and was not measured.
 - "Ni uno descargado, todos nuestros" is true: the six models were made for this repository, see `docs/asset-licences.md`.
 - **Rejected:** a first opening shot with grass across the car.
+- **Second take, replaces the one in `b752197`, which is banned.** Filmed again: both truck shots, at 10.5 and 23.6 s, same run, same camera, same length. All other shots, the lettering, the sound and the script are as they were. The cover does not show the truck and stays.
 
 ### Voiceover script, mejora
 
@@ -401,7 +402,7 @@ Lay the voice over `sonido-bed.mp4` and duck the engine by about 6 dB under it: 
 | --- | --- |
 | file | `todo-bed.mp4`, no voice in it |
 | cover | `todo-cover.jpg` |
-| filmed on | v4.13.5, all cars modelled |
+| filmed on | v4.13.5, truck shots on v4.13.6 with the closed wheels |
 | duration | 23.15 s, 1389 frames, 60 fps, widest gap 16.7 ms |
 | resolution | 1080x1920, H.264 + AAC |
 | size | 39.7 MB |
@@ -411,6 +412,7 @@ Lay the voice over `sonido-bed.mp4` and duck the engine by about 6 dB under it: 
 
 - **Driving verdict: pass.** Nine cuts, all six new cars and the bike: coupe on the coast twice, roadster in the forest twice, crossover on the mesa, truck in the snow, the bike over the big jump, boxer on the night highway, hatch on the coast. Every car shot off the highway is a slide.
 - **Rejected:** a highway stretch that ended in a tunnel, a coast shot with grass across the car.
+- **Second take, replaces the one in `85bd643`, which is banned.** Filmed again: the truck in the snow, at 9.0 s, same run, same camera, same length. All other shots, the lettering, the sound and the script are as they were. The cover does not show the truck and stays.
 
 ### Voiceover script, todo
 
@@ -490,5 +492,11 @@ Lay the voice over `bug-bed.mp4` and duck the engine by about 10 dB under it. Th
 | 19.59 s | 21.13 s | ¿Línea limpia, o de lado? | ¿Línea limpia o de lado? |
 
 Lay the voice over `debate-bed.mp4` and duck the engine by about 10 dB under it.
+
+## The truck's wheels, fixed
+
+Seen from behind, the truck's wheels were see-through and half of their tread was missing. Fixed in v4.13.6 (#36), merged, deployed and checked live: a plate and a drum behind the spokes, and tread blocks on both halves, on the spares too. 20.6k triangles, 108 kB, frame cost as before. Only the truck's model changed.
+
+Pictures in `reels/prototype-truck/`: `wheels-before-front.png` and `wheels-after-front.png`, `wheels-before-rear.png` and `wheels-after-rear.png`, same cameras. The other pictures of the truck and its two on `roster-contact-sheet.png` were taken again with the new wheels.
 
 ALL DONE
