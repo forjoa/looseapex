@@ -703,9 +703,7 @@ async function start() {
       afterStep()
       acc -= STEP
     }
-    const w = race.vehicle.wheels
-    const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
-    view.render(Math.min(elapsed / 1000, 0.1) * feel.pace, acc / STEP, race.vehicle.grounded ? rough : 0)
+    view.render(Math.min(elapsed / 1000, 0.1) * feel.pace, acc / STEP)
     if (audio.engine) audio.engine.inside = view.inside
     audio.update(race.vehicle, true)
     hud.update(ghostIndex())

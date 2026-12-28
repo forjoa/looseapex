@@ -1,6 +1,10 @@
 import * as THREE from 'three'
 import { clamp, lerp } from '../sim/util.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
+import { SEAT, Shake } from './shake.ts'
+
+/** Seconds in which everything that comes down belongs to one landing. */
+const ONE_LANDING = 0.35
 
 const damp = (a: number, b: number, rate: number, dt: number) => lerp(a, b, 1 - Math.exp(-rate * dt))
 
@@ -25,6 +29,16 @@ export class ChaseCamera {
   orbit = false
   /** On a cruise: lower, later, and in no hurry. */
   easy = false
+  /** A motorway or a cruise: asphalt without a single stone in it. */
+  smooth = false
+  /** Which spots are kerb, where there are kerbs. */
+  kerb: ((x: number, z: number) => boolean) | null = null
+  /** What the ground does, and nothing else does. */
+  readonly ground = new Shake()
+  private kerbed = 0
+  /** Seconds since the last landing, and how hard that was. */
+  private sinceHit = 9
+  private hit = 0
   private soft = new THREE.Quaternion()
   private sway = new THREE.Vector3()
   private look = 0
@@ -56,21 +70,29 @@ export class ChaseCamera {
     this.distance = 5.6
     this.lastSpeed = 0
     this.accel = 0
+    this.ground.reset()
+    this.kerbed = this.hit = 0
+    this.sinceHit = 9
     this.shake = this.dip = this.dipSpeed = this.slide = this.roll = this.head = 0
   }
 
-  /** The car came down: the camera drops with it and springs back. */
+  /** The car came down: the camera drops with it and springs back, once. Wheels that skip after it are the same landing. */
   land(amount: number) {
-    this.dipSpeed -= clamp(amount, 0, 1) * 5
-    this.bump(amount * 0.6)
+    const hard = clamp(amount, 0, 1)
+    const more = this.sinceHit < ONE_LANDING ? Math.max(0, hard - this.hit) : hard
+    if (!more) return
+    this.hit = hard
+    this.sinceHit = 0
+    this.dipSpeed -= more * 6.5
   }
 
   bump(amount: number) {
     this.shake = Math.min(1, this.shake + amount)
   }
 
-  update(dt: number, carPos: THREE.Vector3, carRot: THREE.Quaternion, v: Vehicle, roughness: number) {
+  update(dt: number, carPos: THREE.Vector3, carRot: THREE.Quaternion, v: Vehicle) {
     this.time += dt
+    this.sinceHit += dt
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)
     if (dt > 0) this.accel = damp(this.accel, clamp((v.forwardSpeed - this.lastSpeed) / dt, -14, 10), 5, dt)
     this.lastSpeed = v.forwardSpeed
@@ -104,9 +126,14 @@ export class ChaseCamera {
       this.dipSpeed += (-190 * this.dip - 17 * this.dipSpeed) * h
       this.dip += this.dipSpeed * h
     }
-    const buzz = this.easy ? 0 : clamp((speed - 14) / 28, 0, 1)
+    let kerbs = 0
+    if (this.kerb) for (let i = 0; i < v.wheels.length; i++) if (v.wheels[i].contact && this.kerb(v.wheels[i].point.x, v.wheels[i].point.z)) kerbs++
+    // Up onto it is a knock of its own.
+    if (kerbs > this.kerbed && speed > 5) this.bump(0.12 * (kerbs - this.kerbed))
+    this.kerbed = kerbs
+    this.ground.update(dt, v, speed, this.smooth, kerbs)
     if (this.orbit) return this.circle(carPos, dt)
-    if (this.eye) return this.sit(this.eye, dt, carPos, carRot, v, offset, rush, this.calm ? 0 : this.shake * 0.05 + (roughness * clamp(speed / 25, 0, 1) * 0.35 + buzz * buzz * 0.0022 + this.kick * 0.003))
+    if (this.eye) return this.sit(this.eye, dt, carPos, carRot, v, offset, rush)
     this.lens(0.3)
     // Narrow (portrait) screens need more distance to keep the road visible.
     const narrow = clamp(1.25 / cam.aspect, 1, 1.7)
@@ -116,9 +143,10 @@ export class ChaseCamera {
     const floor = this.heightAt(cam.position.x, cam.position.z) + 0.9
     if (cam.position.y < floor) cam.position.y = floor
 
-    const jitter = this.calm ? 0 : this.shake * 0.16 + roughness * clamp(speed / 25, 0, 1) * 1.3 + buzz * buzz * 0.014
-    cam.position.y += this.dip + Math.sin(this.time * 61) * jitter
-    cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
+    const jolt = this.calm ? 0 : this.shake * 0.16
+    const ground = this.calm ? 0 : 1
+    cam.position.y += this.dip + Math.sin(this.time * 61) * jolt + this.ground.up * ground
+    cam.position.x += Math.sin(this.time * 47 + 1) * jolt * 0.6 + this.ground.side * ground
 
     this.target.set(carPos.x + Math.sin(this.yaw) * 5, this.y + 0.8, carPos.z + Math.cos(this.yaw) * 5)
     cam.lookAt(this.target)
@@ -143,7 +171,7 @@ export class ChaseCamera {
   }
 
   /** In the driver's seat: the head follows the car a moment late, and looks where it is going. */
-  private sit(eye: THREE.Vector3, dt: number, carPos: THREE.Vector3, carRot: THREE.Quaternion, v: Vehicle, offset: number, rush: number, jitter: number) {
+  private sit(eye: THREE.Vector3, dt: number, carPos: THREE.Vector3, carRot: THREE.Quaternion, v: Vehicle, offset: number, rush: number) {
     const cam = this.camera
     this.lens(0.1)
     this.soft.slerp(carRot, this.cut ? 1 : 1 - Math.exp(-(this.calm ? 40 : 22) * dt))
@@ -154,8 +182,10 @@ export class ChaseCamera {
     this.sway.z += ((this.calm ? 0 : clamp(-this.accel, -9, 12) * 0.0055 - this.kick * 0.035) - this.sway.z) * k
     this.look = damp(this.look, clamp(offset * 0.75 + v.yawRate * 0.1, -0.7, 0.7), 5, dt)
     cam.position.copy(eye).add(this.sway)
-    cam.position.y += clamp(this.dip, -0.3, 0.3) * 0.16 + Math.sin(this.time * 61) * jitter
-    cam.position.x += Math.sin(this.time * 47 + 1) * jitter * 0.6
+    const jolt = this.calm ? 0 : this.shake * 0.05
+    const ground = this.calm ? 0 : SEAT
+    cam.position.y += clamp(this.dip, -0.3, 0.3) * 0.2 + Math.sin(this.time * 61) * jolt + this.ground.up * ground
+    cam.position.x += Math.sin(this.time * 47 + 1) * jolt * 0.6 + this.ground.side * ground
     this.head = damp(this.head, this.leaning * (this.calm ? 0.6 : 0.85), 7, dt)
     if (v.cfg.leans) cam.position.applyAxisAngle(AXIS_Z, this.head)
     cam.position.applyQuaternion(carRot).add(carPos)

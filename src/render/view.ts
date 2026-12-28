@@ -12,6 +12,7 @@ import { ChaseCamera } from './chase-camera.ts'
 import { Country } from './country.ts'
 import { Particles } from './particles.ts'
 import { seated } from './rider-model.ts'
+import { onKerb } from './shake.ts'
 import { SpeedLines } from './speed-lines.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { WheelEffects } from './wheel-effects.ts'
@@ -134,7 +135,9 @@ export class View {
     if (race.terrain) {
       const country = (this.country = new Country(race, cfg, stage.title ?? stage.name, this.sunDir, this.calm, stage.night))
       scene.add(country.group)
-      this.chase.easy = race.cruise
+      this.chase.easy = this.chase.smooth = race.cruise
+      // A cruise borrows the drawn line of a circuit and none of its kerbs.
+      if (race.terrain.circuit && !race.cruise) this.chase.kerb = (x, z) => onKerb(race.terrain.road, race.roadIndex, x, z)
       if (stage.night) this.lightUp()
       this.chase.heightAt = (x, z) => country.surfaceAt(x, z)
     } else {
@@ -143,6 +146,7 @@ export class View {
       world.exhaust.position.set(cfg.leans ? -0.18 : 0.45, cfg.leans ? 0.14 : -0.24, -cfg.body.halfExtents[2] - 0.1)
       this.car.model.body.add(world.exhaust)
       this.chase.heightAt = () => lift(race.spot.s - 6)
+      this.chase.smooth = true
     }
   }
 
@@ -257,7 +261,7 @@ export class View {
     camera.updateProjectionMatrix()
   }
 
-  render(dt: number, alpha: number, roughness: number) {
+  render(dt: number, alpha: number) {
     const { race, chase, sun } = this
     const cam = this.other ?? chase.camera
     this.car.lit = this.highway ? this.highway.dark > 0.3 : this.dim && this.lamps
@@ -280,7 +284,7 @@ export class View {
     }
     chase.leaning = this.car.leaning
     this.car.hold(dt, race.vehicle, race.terrain ? 0 : race.boost)
-    chase.update(dt, position, quaternion, race.vehicle, roughness)
+    chase.update(dt, position, quaternion, race.vehicle)
 
     if (this.blob.visible) {
       this.blob.position.set(position.x, ground + 0.06, position.z)

@@ -40,7 +40,7 @@ rule: feel like a sim, and give the player time. the catch is theirs.
 
 identical physics feels dead without feedback:
 
-- chase camera with lag: falls back under acceleration, closes in with speed, slight shake on dirt, wider fov at speed
+- chase camera with lag: falls back under acceleration, closes in with speed, shakes as the ground says (docs/surface-shake.md), wider fov at speed
 - engine sound that climbs with revs and load, tyre noise that changes per surface, wind at speed
 - particles: dust on dirt, spray on snow, gravel kick-up; skid marks that persist
 - controller rumble / touch haptics where available, subtle

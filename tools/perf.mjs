@@ -42,11 +42,11 @@ for (const stage of stages) {
         if (drive) drive(p)
         else race.sim.place(p)
         view.snap()
-        for (let i = 0; i < 3; i++) view.render(0.016, 1, 0)
+        for (let i = 0; i < 3; i++) view.render(0.016, 1)
         const local = []
         for (let i = 0; software && i < 3; i++) {
           const t = performance.now()
-          view.render(0.016, 1, 0)
+          view.render(0.016, 1)
           cpu.push(performance.now() - t)
           gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
           local.push(performance.now() - t)
@@ -56,7 +56,7 @@ for (const stage of stages) {
           gl.beginQuery(ext.TIME_ELAPSED_EXT, q)
           const t = performance.now()
           // Many in a row: a GPU with little to do slows its clock down, and then everything costs the same.
-          for (let k = 0; k < 20; k++) view.render(0.016, 1, 0)
+          for (let k = 0; k < 20; k++) view.render(0.016, 1)
           cpu.push((performance.now() - t) / 20)
           gl.endQuery(ext.TIME_ELAPSED_EXT)
           gl.flush()
