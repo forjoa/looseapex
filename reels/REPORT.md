@@ -207,8 +207,24 @@ For the new voice: take the picture from `bug.mp4` and the sound from `bug-engin
 - Voice: synthetic (Kokoro, local).
 - **Rejected takes:** three full runs of this car in the snow that put a wheel over the edge of the road or came within half a metre of it.
 
+### Voiceover script, debate
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.15 s | Debate serio. | Debate serio |
+| 1.70 s | 4.25 s | Coche pequeño, nieve, y curvas junto al mar. | Coche pequeño. Nieve. Curvas |
+| 4.79 s | 7.81 s | Unos dicen que la línea limpia siempre es más rápida. | Unos: línea limpia, siempre más rápida |
+| 8.36 s | 10.95 s | Otros, que si no vas de lado, eso no es rally. | Otros: si no vas de lado, no es rally |
+| 11.50 s | 14.97 s | Yo solo digo que el más humilde del garaje también sabe bailar. | El más humilde del garaje también baila |
+| 15.52 s | 17.38 s | Y que recto, se aburre cualquiera. | Y recto… se aburre cualquiera |
+| 17.93 s | 19.05 s | Así que mojaos. | Así que mojaos |
+| 19.59 s | 21.13 s | ¿Línea limpia, o de lado? | ¿Línea limpia o de lado? |
+
+For the new voice: take the picture from `debate.mp4` and the sound from `debate-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `debate.mp4` is a guide.
+
 ## Notes for Muse and the owner
 
+- **New voice:** Muse voices every spoken reel again before publishing. Scripts, times and an engine-only track are in each section. In `*-engine.mp4` duck the engine by about 10 dB under the voice, 6 dB in `sonido`.
 - The easter egg (green giant) shows in `3am.mp4` and for about a second in `sonido.mp4`. Decide before publishing.
 - `todo.mp4` and `sonido.mp4` share the same night-highway run, from different moments. No shot is repeated between reels.
 - Captions sit between 15% and 35% of the height, clear of the Instagram buttons, and the clips have no game watermark to collide with.
