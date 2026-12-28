@@ -39,8 +39,8 @@ export class WheelPanel {
       const t = e.target as HTMLInputElement
       const m = pad.map
       if (!m || !t.dataset.tune) return
-      if (t.dataset.tune === 'rumble') m.rumble = t.checked
-      else m[t.dataset.tune as 'lock' | 'dead' | 'curve'] = Number(t.value)
+      if (t.dataset.tune === 'rumble' || t.dataset.tune === 'invert') m[t.dataset.tune] = t.checked
+      else m[t.dataset.tune as 'lock' | 'dead' | 'curve' | 'sens' | 'pedal'] = Number(t.value)
       pad.keep()
     })
   }
@@ -83,6 +83,7 @@ export class WheelPanel {
     const c = this.pad.now
     if (!c || !this.bars.steer) return
     this.bars.steer.style.transform = `translateX(${(-c.steer * 50).toFixed(1)}%)`
+    if (this.bars.raw) this.bars.raw.style.transform = `translateX(${(-this.pad.raw * 50).toFixed(1)}%)`
     this.bars.gas.style.transform = `scaleX(${c.throttle.toFixed(3)})`
     this.bars.brake.style.transform = `scaleX(${c.brake.toFixed(3)})`
   }
@@ -99,16 +100,20 @@ export class WheelPanel {
   }
 
   private tune(m: WheelMap) {
-    const slide = (label: string, key: 'lock' | 'dead' | 'curve', min: number, max: number, step: number) =>
-      `<label>${label} <input type="range" min="${min}" max="${max}" step="${step}" data-tune="${key}" value="${m[key]}" /></label>`
+    const slide = (label: string, key: 'lock' | 'dead' | 'curve' | 'sens' | 'pedal', min: number, max: number, step: number) =>
+      `<label>${label} <input type="range" min="${min}" max="${max}" step="${step}" data-tune="${key}" value="${m[key] ?? 1}" /></label>`
     return `
       <h2>Steering wheel</h2>
-      <div class="meter turn"><i data-bar="steer"></i></div>
+      <div class="meter turn raw"><i data-bar="raw"></i><span>your hands</span></div>
+      <div class="meter turn"><i data-bar="steer"></i><span>the car</span></div>
       <div class="meter"><i data-bar="gas"></i><span>gas</span></div>
       <div class="meter stop"><i data-bar="brake"></i><span>brake</span></div>
+      ${slide('Steering sensitivity', 'sens', 0.5, 2, 0.05)}
       ${slide('Turn for full steering', 'lock', 0.3, 1, 0.05)}
       ${slide('Dead zone', 'dead', 0, 0.15, 0.01)}
       ${slide('Calm around the middle', 'curve', 1, 2.2, 0.1)}
+      ${slide('Pedal sensitivity', 'pedal', 0.5, 2, 0.05)}
+      <label>Steering backwards <input type="checkbox" data-tune="invert" ${m.invert ? 'checked' : ''} /></label>
       <label>Vibration <input type="checkbox" data-tune="rumble" ${m.rumble ? 'checked' : ''} /></label>
       <div class="row">
         <button class="second" data-wheel="again">Set up again</button>

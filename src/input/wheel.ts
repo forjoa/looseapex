@@ -26,6 +26,12 @@ export interface WheelMap {
   dead: number
   /** 1 is a straight line; higher is calmer around the middle. */
   curve: number
+  /** Steering gain on top of lock/curve. 1 keeps the old feel; higher turns more for the same hands. */
+  sens?: number
+  /** Pedal gain: higher reaches full gas/brake sooner. 1 keeps the old feel. */
+  pedal?: number
+  /** Some wheels report steering backwards. */
+  invert?: boolean
   rumble: boolean
 }
 export type WheelAction = 'any' | 'respawn' | 'place' | 'car'
@@ -47,6 +53,8 @@ export const nameOf = (id: string) =>
 
 /** Reads a wheel through its map. */
 export class Wheel {
+  /** Raw turn before mapping, -1..1, for the setup preview. */
+  raw = 0
   private awake = new Set<number>()
   private held = new Set<WheelAction>()
 
@@ -73,7 +81,8 @@ export class Wheel {
   read(d: Device, m: WheelMap, onAction: (a: WheelAction) => void = () => {}): Controls {
     const { left, right, axis } = m.steer
     const turn = ((d.axes[axis] ?? 0) - (left + right) / 2) / ((left - right) / 2)
-    const past = clamp((Math.abs(turn) / m.lock - m.dead) / (1 - m.dead), 0, 1)
+    this.raw = clamp(turn, -1, 1)
+    const past = clamp(((Math.abs(turn) / m.lock - m.dead) / (1 - m.dead)) * (m.sens ?? 1), 0, 1)
     const handbrake = this.level(d, m.handbrake) > 0.5
     for (const [a, down] of [
       ['any', handbrake],
@@ -85,7 +94,8 @@ export class Wheel {
       if (down) this.held.add(a)
       else this.held.delete(a)
     }
-    return { steer: Math.sign(turn) * past ** m.curve, throttle: this.level(d, m.gas), brake: this.level(d, m.brake), handbrake, digital: false }
+    const pedal = (v: number) => clamp(v ** (1 / (m.pedal ?? 1)), 0, 1)
+    return { steer: (m.invert ? -1 : 1) * Math.sign(turn) * past ** m.curve, throttle: pedal(this.level(d, m.gas)), brake: pedal(this.level(d, m.brake)), handbrake, digital: false }
   }
 }
 

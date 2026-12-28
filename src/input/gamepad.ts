@@ -20,6 +20,8 @@ export class GamepadInput {
   calibration: Calibration | null = null
   /** What it says right now, for the meters in the setup. */
   now: Controls | null = null
+  /** Raw wheel turn before mapping, for the setup preview. */
+  get raw() { return this.wheel.raw }
   private maps = loadWheels()
   private wheel = new Wheel()
   private last = 0
