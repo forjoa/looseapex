@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed` and `debate-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -498,5 +498,26 @@ Lay the voice over `debate-bed.mp4` and duck the engine by about 10 dB under it.
 Seen from behind, the truck's wheels were see-through and half of their tread was missing. Fixed in v4.13.6 (#36), merged, deployed and checked live: a plate and a drum behind the spokes, and tread blocks on both halves, on the spares too. 20.6k triangles, 108 kB, frame cost as before. Only the truck's model changed.
 
 Pictures in `reels/prototype-truck/`: `wheels-before-front.png` and `wheels-after-front.png`, `wheels-before-rear.png` and `wheels-after-rear.png`, same cameras. The other pictures of the truck and its two on `roster-contact-sheet.png` were taken again with the new wheels.
+
+## R6. delinquent-bed.mp4, from the driver's seat
+
+| | |
+| --- | --- |
+| file | `delinquent-bed.mp4`, no voice, no text |
+| cover | `delinquent-cover.jpg`, the biggest slide of the sunset |
+| filmed on | v4.13.6, the modelled coupe |
+| duration | 46.20 s, 2772 frames, 60 fps, widest gap 16.7 ms, one take without a cut |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 56.0 MB |
+| audio | engine, tyres and a little wind, -24.1 LUFS (low, to sit under a song), peak -15.3 dBFS, hiss -43.2 dB |
+| black or frozen frames | none found |
+
+- **What happens:** 220 km/h on average, 271 at most, 136 at least. 24 passes that the game counts as close: 8 with less than half a metre between the flanks, 5 threaded between two cars in under a second. Closest gap 28 cm. Six slides, at 4.2 s (31 degrees at 225 km/h), 14.7 s (35 degrees), 23.6, 29.2, 39.7 and 44.6 s. Seven stabs on the brakes, always late. The steering changes direction 41 times. It never touches a car or a wall.
+- **Why it does not look like a robot:** the script behind it was written to drive badly in the ways people do. It sees the road a tenth of a second late, looks again only a few times a second, ignores cars until they are nearly there, brakes too late, throws the car sideways by braking while it steers, turns the wheel too far, and has to catch it. Its hands tremble and have a limited speed.
+- **How the take was made:** the run was built in pieces of five seconds. From the best runs so far, hundreds of ways to go on were tried, and the wildest that survived were kept. The result is one continuous run through the game's normal controls, with the game's own physics and traffic. Nothing is sped up.
+- **Clean:** no HUD, no text, no voice, no music. Chimes and horns are off. What can be read belongs to the world: the kilometre signs over the road, and the dial and the boost bar on the dashboard.
+- Magenta dusk, a tunnel at 6 s, out into the neon city at 13 s. The last slide is caught and he is back on the gas when it ends.
+- **Rejected takes:** one that was faster (233 km/h) and closer, but never slid more than 19 degrees, and a first one that averaged 212. A first lens left half of the picture to the roof and the dashboard.
+- No voiceover script: the owner adds a song in Instagram.
 
 ALL DONE
