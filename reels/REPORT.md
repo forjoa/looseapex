@@ -90,7 +90,7 @@ How these were made, once for all of them:
 | 16.42 s | 19.92 s | Debería estar arreglando errores, y aquí estoy. Una curva más. | Debería estar arreglando errores. Una curva más. |
 | 20.32 s | 22.20 s | ¿Cuál es tu coche inconfesable? | ¿Cuál es tu coche inconfesable? |
 
-For the new voice: take the picture from `confesion.mp4` and the sound from `confesion-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `confesion.mp4` is a guide.
+**Voice this one from `confesion-bed.mp4`.** Same picture, lettering and length as `confesion.mp4`, bit for bit, and the engine and tyres are the only sound in it: no voice, no ducking, -17 LUFS. Lay the voice at the times above and duck the engine by about 10 dB under it. Do not use `confesion.mp4`, it has the old guide voice baked in.
 
 ## 4. sonido.mp4
 
