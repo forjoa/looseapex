@@ -5,6 +5,7 @@
 | boxer | `src/render/models/boxer.glb` | modelled for this repository in Blender, by script: `tools/models-src/boxer/` | this repository's own work, nothing third-party in it |
 | coupe | `src/render/models/coupe.glb` | modelled for this repository in Blender, by script: `tools/models-src/coupe.py` | this repository's own work, nothing third-party in it |
 | crossover | `src/render/models/crossover.glb` | modelled for this repository in Blender, by script: `tools/models-src/crossover.py` | this repository's own work, nothing third-party in it |
+| hatch | `src/render/models/hatch.glb` | modelled for this repository in Blender, by script: `tools/models-src/hatch.py` | this repository's own work, nothing third-party in it |
 
 Every other car is modelled in code in this repository (`src/render/*-model.ts`).
 No external 3D models are shipped, so there are no third-party model licences to record.

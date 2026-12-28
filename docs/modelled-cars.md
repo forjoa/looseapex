@@ -9,6 +9,7 @@ The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v
 | boxer | 19.8k | 97 kB | v4.13.0 |
 | coupe | 16.5k | 78 kB | v4.13.1 |
 | crossover | 21.8k | 102 kB | v4.13.2 |
+| hatch | 18.3k | 87 kB | v4.13.3 |
 
 Made by the scripts in `tools/models-src/`, see the readme there. A CC0 model was looked for once, for the boxer, and none was found; after the owner's verdict the others were modelled here from the start.
 
@@ -36,5 +37,6 @@ With the crossover all modelled cars got lighter: points are packed into small n
 | boxer | 1.27 → 1.30 ms | 0.91 → 0.97 | 0.57 → 0.73 | 0.49 → 0.50 | +1 | 164 → 140 ms |
 | coupe | 1.23 → 1.31 ms | 0.98 → 1.04 | 0.85 → 1.00 | 0.51 → 0.72 | +1 | 142 → 140 ms |
 | crossover | 1.27 → 1.29 ms | 0.98 → 0.98 | 0.72 → 1.08 | 0.45 → 0.58 | +0 | 152 → 143 ms |
+| hatch | 1.25 → 1.21 ms | 0.95 → 0.94 | 0.87 → 0.73 | 0.51 → 0.51 | +1 | 150 → 137 ms |
 
 A file is only fetched by whoever drives that car. Loader and decoder are 20 kB, once.
