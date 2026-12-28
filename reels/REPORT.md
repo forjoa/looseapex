@@ -231,4 +231,19 @@ For the new voice: take the picture from `debate.mp4` and the sound from `debate
 - White noise check: the noisiest thing left in the voiced reels is the "s" of the voice, not the game.
 - Checks were made by measurement, by frames taken across each video and by speech recognition. Nobody has listened to them with human ears yet: please do that once before publishing.
 
+## Shake comparison, not for publishing
+
+`shake-highway.mp4` and `shake-offroad.mp4`: the same recorded run in both halves, tick for tick. Top (ANTES) is main before the change, bottom (AHORA) is `fix/surface-shake`. First six seconds from the seat, then six from behind. 1080x1920, 60 fps, 12 s each. The sound is the new build.
+
+Up-and-down shake of the picture, measured from the pixels of these clips at 1080 wide:
+
+| | before | now |
+| --- | --- | --- |
+| motorway at 200 km/h, seat | 2.63 px | 0.09 px |
+| motorway at 200 km/h, chase | 0.63 px | 0.02 px |
+| mesa, seat | 9.24 px | 10.56 px |
+| mesa, chase | 0.89 px | 1.00 px |
+
+To judge: is the motorway still enough, and is the mesa rough enough? Both are one number each in `src/render/shake.ts`.
+
 ALL DONE
