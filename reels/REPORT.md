@@ -44,3 +44,20 @@ How these were made, once for all of them:
 - The green giant that wakes up behind the hills after a long slide is the game's own easter egg. It is in the background of several shots. **If the owner wants to keep it secret, do not publish this one before asking.**
 - Voice: synthetic (Kokoro, runs locally, Apache 2.0). Checked with speech recognition, every line understood.
 - **Rejected takes:** (1) no smoke in the first second, a hard edge above the captions, voice peaks over 0 dBFS. (2) the side of the car was cut off by the edge of the picture. (3) the first mix had sharp "s" sounds, now softened.
+
+## 3. confesion.mp4
+
+| | |
+| --- | --- |
+| cover | `confesion-cover.jpg` |
+| duration | 22.80 s, 1368 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 36.0 MB |
+| audio | -14.4 LUFS, peak -1.9 dBFS; engine and tyres alone: hiss -25.8 dB; whole mix with voice -20.4 dB |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** White truck, the pass in the snow. Five corners, a slide in every shot, held at 33 to 38 degrees on average with peaks of 44 to 51. Never closer than 2.7 m to the edge of the road in the slides. No knocks, no straights: the edit cuts from slide to slide.
+- The three faults of the old version are gone: the angle is visible from the first frame, no boring straight, and it ends on a clean aerial shot. There is no cockpit shot in it.
+- Voice: synthetic (Kokoro, local).
+- **Rejected takes:** (1) first sound mix: the noise of the snow was only 15 dB under the engine and read as hiss. Recorded again from the same runs with the game's effects volume at 25%, and now the diesel leads. (2) an opening shot from straight behind, which hid the angle.
