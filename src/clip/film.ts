@@ -169,8 +169,8 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
       const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
       shown.render(dt, alpha, race.vehicle.grounded && dt ? rough : 0)
       pen.drawImage(picture, 0, 0)
-      if (card < 0 && !order.clean) drawHud(pen, race, labels, outside)
-      else drawCard(pen, labels, card)
+      if (card >= 0) drawCard(pen, labels, card)
+      else if (!order.clean) drawHud(pen, race, labels, outside)
     }
 
     report({ done: 0.02, text: 'Trying out the camera' })
