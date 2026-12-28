@@ -32,7 +32,7 @@ export interface Cockpit {
 export function openUp(shell: THREE.BufferGeometry, cfg: CarConfig): THREE.BufferGeometry {
   const seat = seats[cfg.id]
   if (!seat) return shell
-  const { eye, foot } = seat
+  const { eye, foot, head } = seat
   const [p, c] = [shell.attributes.position.array, shell.attributes.color.array]
   const [pos, col]: number[][] = [[], []]
   for (let i = 0; i < p.length; i += 9) {
@@ -41,7 +41,11 @@ export function openUp(shell: THREE.BufferGeometry, cfg: CarConfig): THREE.Buffe
     const [ax, ay, az, bx, by, bz] = [p[i + 3] - p[i], p[i + 4] - p[i + 1], p[i + 5] - p[i + 2], p[i + 6] - p[i], p[i + 7] - p[i + 1], p[i + 8] - p[i + 2]]
     const [nx, ny, nz] = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx]
     const lid = ny > 0.6 * Math.sqrt(nx * nx + ny * ny + nz * nz) && Math.abs(mid(0)) < foot[2] + 0.05 && mid(1) > foot[0] - 0.2 && mid(1) < foot[0] + 0.12 && mid(2) < foot[1] + 0.08
-    if (lid || mid(2) < eye[2] - 0.5) continue
+    // The glass itself: the shell's glasshouse is opaque, so the whole windscreen
+    // opening (foot to head of the screen, within its width) comes out, or the
+    // driver stares at a black panel. The cockpit's own pillars frame what is left.
+    const glass = Math.abs(mid(0)) < foot[2] + 0.03 && mid(1) > foot[0] + 0.01 && mid(1) < head[0] + 0.04 && mid(2) > head[1] - 0.18 && mid(2) < foot[1] + 0.14
+    if (lid || glass || mid(2) < eye[2] - 0.5) continue
     for (let k = 0; k < 9; k++) pos.push(p[i + k]), col.push(c[i + k])
   }
   const g = new THREE.BufferGeometry()
