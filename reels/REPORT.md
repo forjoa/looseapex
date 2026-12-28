@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -499,25 +499,30 @@ Seen from behind, the truck's wheels were see-through and half of their tread wa
 
 Pictures in `reels/prototype-truck/`: `wheels-before-front.png` and `wheels-after-front.png`, `wheels-before-rear.png` and `wheels-after-rear.png`, same cameras. The other pictures of the truck and its two on `roster-contact-sheet.png` were taken again with the new wheels.
 
-## R6. delinquent-bed.mp4, from the driver's seat
+## R6. delinquent-bed.mp4, flat out, from the driver's seat
+
+**Second take. It replaces the one with the slides (`aae04bc`), which is banned.** Same file name: download it again.
 
 | | |
 | --- | --- |
 | file | `delinquent-bed.mp4`, no voice, no text |
-| cover | `delinquent-cover.jpg`, the biggest slide of the sunset |
+| cover | `delinquent-cover.jpg`, new: three cars closing in under the neon |
 | filmed on | v4.13.6, the modelled coupe |
-| duration | 46.20 s, 2772 frames, 60 fps, widest gap 16.7 ms, one take without a cut |
+| duration | 45.60 s, 2736 frames, 60 fps, widest gap 16.7 ms, one take without a cut |
 | resolution | 1080x1920, H.264 + AAC |
-| size | 56.0 MB |
-| audio | engine, tyres and a little wind, -24.1 LUFS (low, to sit under a song), peak -15.3 dBFS, hiss -43.2 dB |
+| size | 58.6 MB |
+| audio | engine, tyres and a little wind, -24.1 LUFS (low, to sit under a song), peak -16.3 dBFS, hiss -48.5 dB |
 | black or frozen frames | none found |
 
-- **What happens:** 220 km/h on average, 271 at most, 136 at least. 24 passes that the game counts as close: 8 with less than half a metre between the flanks, 5 threaded between two cars in under a second. Closest gap 28 cm. Six slides, at 4.2 s (31 degrees at 225 km/h), 14.7 s (35 degrees), 23.6, 29.2, 39.7 and 44.6 s. Seven stabs on the brakes, always late. The steering changes direction 41 times. It never touches a car or a wall.
-- **Why it does not look like a robot:** the script behind it was written to drive badly in the ways people do. It sees the road a tenth of a second late, looks again only a few times a second, ignores cars until they are nearly there, brakes too late, throws the car sideways by braking while it steers, turns the wheel too far, and has to catch it. Its hands tremble and have a limited speed.
-- **How the take was made:** the run was built in pieces of five seconds. From the best runs so far, hundreds of ways to go on were tried, and the wildest that survived were kept. The result is one continuous run through the game's normal controls, with the game's own physics and traffic. Nothing is sped up.
-- **Clean:** no HUD, no text, no voice, no music. Chimes and horns are off. What can be read belongs to the world: the kilometre signs over the road, and the dial and the boost bar on the dashboard.
-- Magenta dusk, into a tunnel at 9 s, out into the neon city at 14 s. The last slide is caught and he is back on the gas when it ends.
-- **Rejected takes:** one that was faster (233 km/h) and closer, but never slid more than 19 degrees, and a first one that averaged 212. A first lens left half of the picture to the roof and the dashboard.
+- **Speed:** 268 km/h on average, 289 at most, 237 at least. The first take averaged 220.
+- **Why not 300:** the game does not go there. With the boost held down for ever, every car stops at 295 to 297 km/h on the highway, where the air holds as much as the engine and the boost push. One full tank from 265 gets to 294. Nothing was changed to go past that, and nothing is sped up.
+- **No sliding:** the largest slip angle in the whole take is 0.6 degrees.
+- **Near misses:** 32 passes that the game counts as close: 16 with less than half a metre between the flanks, 10 threaded between two cars in under a second. Closest gap 9 cm. It never touches a car or a wall.
+- **Late braking:** twice. A stab at 4.8 s, and a real one at 33.1 s that takes him from 276 to 247 km/h, after which he goes between two cars twice in a row. More braking was tried and cost too much speed.
+- **Hands:** they correct all the time and tremble a little, 4 to 7 pixels on the rim of the wheel, a bit more in the second half. It is nervous, not theatrical. The trembling is in the steering input itself, not painted on.
+- **How the take was made:** a script drives through the game's normal controls, with the game's own physics and traffic. The run was built in pieces of five seconds: hundreds of ways to go on were tried for each, and the fastest and closest that survived were kept. The result is one continuous run.
+- **Clean:** no HUD, no text, no voice, no music. Chimes and horns are off. What can be read belongs to the world: the kilometre signs over the road, the dial and the boost bar on the dashboard. The game's own speed streaks are on.
+- Magenta dusk, a tunnel, then the neon city. It ends between two cars at 44.2 s, accelerating.
 - No voiceover script: the owner adds a song in Instagram.
 
 ALL DONE
