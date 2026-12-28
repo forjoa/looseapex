@@ -1,0 +1,27 @@
+# Reels report
+
+How these were made, once for all of them:
+
+- Filmed on the build at `230b6cb` (v4.12.0, six-car roster). The branch is based on latest main at the time of the first push.
+- The driving is the game's real physics, driven tick by tick through the game's normal controls (steering, throttle, brake, handbrake). The driver is a script, not a person: hundreds of runs per reel, and the cleanest one is filmed. No car, track or grip was changed for it.
+- Picture: the game's own clip renderer, one physics step per frame, so 60 real frames a second. Nothing stretched, slowed down or duplicated. Rendered at 2160x3840 and scaled down to 1080x1920 for clean edges.
+- Sound: the game's own engine audio from the same run. No music in any file.
+- "Hiss" is the energy between 4 and 16 kHz relative to the whole signal. More negative is cleaner.
+- Local filming tools stay uncommitted. Game code on main is untouched.
+
+## 1. white-ferrari.mp4
+
+| | |
+| --- | --- |
+| cover | `white-ferrari-cover.jpg` |
+| duration | 45.00 s, 2700 frames |
+| fps | 60, widest gap between frames 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 39.9 MB |
+| audio | -24.0 LUFS (low on purpose, to sit under music), peak -15.4 dBFS, hiss -41.0 dB |
+| black or frozen frames | none found |
+
+- **Driving verdict: pass.** Blue boxer, driver's seat, 192 to 202 km/h all the way, 35 cars overtaken in the whole run, smooth lane changes, no wall, no contact, never closer than 1.58 m to another car. Sunset turns to night, then a tunnel, and it comes out into the city.
+- Clean picture: no HUD, numbers, text or voice. Pass chimes, horns and whooshes are off and the wind is turned down, so it is engine with a little air.
+- **Rejected take:** the first framing used the standard cockpit lens. In portrait the roof lining filled a third of the picture and sky showed above it. Refilmed with a longer lens so the road fills the windscreen.
+- Seed search: 387 of 3000 runs were clean, this is the best of them.
