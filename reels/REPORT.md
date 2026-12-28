@@ -224,7 +224,7 @@ For the new voice: take the picture from `debate.mp4` and the sound from `debate
 
 ## Notes for Muse and the owner
 
-- **New voice:** Muse voices every spoken reel again before publishing. Scripts, times and an engine-only track are in each section. In `*-engine.mp4` duck the engine by about 10 dB under the voice, 6 dB in `sonido`.
+- **New voice:** Muse does all voiceovers from now on. The voice inside the six spoken reels here is only a guide and gets replaced before publishing. Later reels come without any voice: on-screen text, clean engine, and the script with times in this file. Scripts, times and an engine-only track are in each section. In `*-engine.mp4` duck the engine by about 10 dB under the voice, 6 dB in `sonido`.
 - The easter egg (green giant) shows in `3am.mp4` and for about a second in `sonido.mp4`. Decide before publishing.
 - `todo.mp4` and `sonido.mp4` share the same night-highway run, from different moments. No shot is repeated between reels.
 - Captions sit between 15% and 35% of the height, clear of the Instagram buttons, and the clips have no game watermark to collide with.
