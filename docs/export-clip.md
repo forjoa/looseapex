@@ -24,8 +24,8 @@ faster than any competitor posting their own gameplay.
   optional first-person variant if cheap.
 - audio: engine sound mixed in (PR #6 recordings), no music track
   baked in (players add trending audio on the platform).
-- branding burned in, tasteful: small "looseapex" watermark and the
-  play URL in the last second end-card with the result (time/score,
+- no watermark during the run (owner, 28 dec: it ruins the shot);
+  branding lives in the last second end-card with the play URL with the result (time/score,
   rank if any) and a challenge line. end-card must not cover gameplay.
 - share sheet on mobile (Web Share API with file), download on
   desktop. file named looseapex-<mode>-<time>.mp4.
