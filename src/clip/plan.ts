@@ -10,7 +10,7 @@ import { Track } from './track.ts'
 const TICKS = 60
 /** The longest clip of a road with an end, card included, and of one without, seconds. */
 export const LONGEST = 60
-export const ENDLESS = 30
+export const ENDLESS = 45
 /** After the finish: the car alone, and then with the card, seconds. */
 export const TAIL = 0.7
 export const CARD = 1.8
