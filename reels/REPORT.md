@@ -516,7 +516,7 @@ Pictures in `reels/prototype-truck/`: `wheels-before-front.png` and `wheels-afte
 - **Why it does not look like a robot:** the script behind it was written to drive badly in the ways people do. It sees the road a tenth of a second late, looks again only a few times a second, ignores cars until they are nearly there, brakes too late, throws the car sideways by braking while it steers, turns the wheel too far, and has to catch it. Its hands tremble and have a limited speed.
 - **How the take was made:** the run was built in pieces of five seconds. From the best runs so far, hundreds of ways to go on were tried, and the wildest that survived were kept. The result is one continuous run through the game's normal controls, with the game's own physics and traffic. Nothing is sped up.
 - **Clean:** no HUD, no text, no voice, no music. Chimes and horns are off. What can be read belongs to the world: the kilometre signs over the road, and the dial and the boost bar on the dashboard.
-- Magenta dusk, a tunnel at 6 s, out into the neon city at 13 s. The last slide is caught and he is back on the gas when it ends.
+- Magenta dusk, into a tunnel at 9 s, out into the neon city at 14 s. The last slide is caught and he is back on the gas when it ends.
 - **Rejected takes:** one that was faster (233 km/h) and closer, but never slid more than 19 degrees, and a first one that averaged 212. A first lens left half of the picture to the roof and the dashboard.
 - No voiceover script: the owner adds a song in Instagram.
 
