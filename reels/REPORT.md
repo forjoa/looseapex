@@ -427,3 +427,34 @@ Lay the voice over `sonido-bed.mp4` and duck the engine by about 6 dB under it: 
 | 21.05 s | 22.25 s | ¿Por dónde empiezas? | ¿Por dónde empiezas? |
 
 Lay the voice over `todo-bed.mp4` and duck the engine by about 10 dB under it.
+
+## R4. bug-bed.mp4, a new bug
+
+| | |
+| --- | --- |
+| file | `bug-bed.mp4`, no voice in it |
+| cover | `bug-cover.jpg` |
+| filmed on | v4.13.5, all cars modelled |
+| duration | 23.00 s, 1380 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 43.7 MB |
+| audio | engine and tyres only, -17.0 LUFS, peak -4.9 dBFS, hiss -27.4 dB |
+| slide angle per shot, mean/peak | 26/38, 36/46, 34/38, 46/54, 34/54, 30/47 degrees |
+| black or frozen frames | none found |
+
+- **Another bug than in the first round.** That one, the boxer inside out, belonged to an old model and may not be shown any more. This one happened with the new models.
+- **It is real, and here is exactly how.** On 28 December, while the crossover was being modelled, the black lip of its wheel arches was drawn too far round, under the floor, and came out as legs. It was seen in Blender and corrected before the car was released, so no player ever had it. For the reel the fault was put back into a copy of the model (the same wrong numbers and the first nose of the car) and filmed in the game, with both sides of every surface drawn, as Blender shows them. The game itself draws one side, and most legs would be missing.
+- **Driving verdict: pass.** Crossover on the coast, in the forest and on the mesa, a slide in every shot. The first corner comes twice on purpose: same corner, same camera, with legs and without. It ends on a slide in the forest, clean and readable, no cockpit.
+
+### Voiceover script, bug
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.08 s | A este coche le salieron patas. | A este coche le salieron patas |
+| 2.90 s | 7.29 s | Lo estábamos modelando desde cero, y el borde de las ruedas siguió creciendo. | El borde de las ruedas siguió creciendo |
+| 8.05 s | 10.87 s | Por debajo del suelo. Hasta parecer un insecto. | Hasta parecer un insecto |
+| 11.60 s | 13.43 s | Y de lado, iba igual de bien. | Y de lado iba igual de bien |
+| 14.00 s | 17.58 s | Nunca llegó al juego. Le cortamos las patas, y así quedó. | Le cortamos las patas… y así quedó |
+| 18.60 s | 22.53 s | ¿Lo dejamos así, o sacamos la versión insecto? Decidís vosotros. | ¿Así, o versión insecto? Decidís vosotros |
+
+Lay the voice over `bug-bed.mp4` and duck the engine by about 10 dB under it. The legs go at 14.3 s: "y así quedó" belongs just after that.
