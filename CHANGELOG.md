@@ -5,6 +5,7 @@ versions follow [semver](https://semver.org), read as a game: major for a new er
 ## v4.11.3 — see through the windscreen
 
 - the driver's seat had a black panel where the road should be: the shell's opaque glasshouse stayed in front of your eyes. the windscreen opening now comes out of the shell, framed by the cockpit pillars, in game and in exported clips alike
+- exported clips are a clean picture by default now: no clock, no speed, no numbers over the driving, just the road; the end card still signs it, and the numbers can come back with one tap in the clip panel
 
 ## v4.11.2 — a lighter wheel
 

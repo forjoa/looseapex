@@ -40,6 +40,7 @@ export class ClipPanel {
           <div class="picker" role="group" aria-label="Which part" data-choice hidden><button data-pick="best">Best part</button><button data-pick="last">The end</button></div>
           <div class="picker cameras" role="group" aria-label="Camera">${cameras.filter(([c]) => c !== 'drone' || !order.stage.endless).map(([c, name]) => `<button data-camera="${c}">${name}</button>`).join('')}</div>
           <button class="slow" data-do="slow" hidden>Slow motion for the best moment</button>
+          <button class="slow" data-do="clean">Clean picture, no numbers</button>
         </div>
         <button class="main" data-do="share" hidden>Share video</button>
         <button class="second" data-do="save" hidden>Save video</button>
@@ -53,6 +54,7 @@ export class ClipPanel {
       if (b.dataset.pick) this.change({ pick: b.dataset.pick as Order['pick'] })
       else if (b.dataset.camera) this.change({ camera: b.dataset.camera as Camera })
       else if (b.dataset.do === 'slow') this.change({ slow: !this.order.slow })
+      else if (b.dataset.do === 'clean') this.change({ clean: !this.order.clean })
       else if (b.dataset.do === 'share') void this.share()
       else if (b.dataset.do === 'save') this.save()
       else if (b.dataset.do === 'close') this.close()
@@ -69,7 +71,7 @@ export class ClipPanel {
     this.get('.bar i').style.transform = `scaleX(${done.toFixed(3)})`
   }
 
-  private change(to: Partial<Pick<Order, 'pick' | 'camera' | 'slow'>>) {
+  private change(to: Partial<Pick<Order, 'pick' | 'camera' | 'slow' | 'clean'>>) {
     if (Object.entries(to).every(([k, v]) => this.order[k as 'pick'] === v)) return
     Object.assign(this.order, to)
     void this.make()
@@ -91,6 +93,7 @@ export class ClipPanel {
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-pick]')) b.setAttribute('aria-pressed', String(b.dataset.pick === this.order.pick))
     for (const b of this.root.querySelectorAll<HTMLElement>('[data-camera]')) b.setAttribute('aria-pressed', String(b.dataset.camera === this.order.camera))
     this.get('.slow').setAttribute('aria-pressed', String(this.order.slow))
+    this.get('[data-do=clean]').setAttribute('aria-pressed', String(this.order.clean))
     const sheet = !!file && canShare(file)
     this.get('[data-do=share]').hidden = !sheet
     const save = this.get('[data-do=save]')
