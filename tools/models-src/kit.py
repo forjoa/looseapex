@@ -171,6 +171,26 @@ def pipe(x,h,z0,z1,r,mirror=False):
     V=np.array(V);put('rim',V,np.stack([(V[:,0]-x)/r,(V[:,1]-h)/r,0*V[:,0]],1),T,'#a9acb3',mirror);put('trim',[(x+.85*r*math.cos(t),h+.85*r*math.sin(t),z1-.002) for t in a[:-1]],np.tile([0,0,-1.],(14,1)),[(0,i,i+1) for i in range(1,13)],'#030303',mirror)
     e=[];[e.extend([(x+q*math.cos(t),h+q*math.sin(t),z1) for q in(r,.85*r)]) for t in a];put('rim',e,np.tile([0,0,-1.],(30,1)),sum([[(2*i,2*i+1,2*i+3),(2*i,2*i+3,2*i+2)] for i in range(14)],[]),'#a9acb3',mirror)
 def flaps(z,x,wide,h0,h1,col='#0c0d10',back=.09): box('trim',(x,(h0+h1)/2,z-C['arch']-back+.05),(wide,h1-h0,.014),col,-.10,True)
+def spot(x,h,z,r,deep=.10,mirror=False,col='#0d0e11'):
+    """A round lamp looking forward."""
+    A=np.linspace(0,2*math.pi,17);pr=[(-deep,.02),(-deep*.8,r*.62),(-deep*.25,r),(.012,r),(.012,r*.90)];V=np.array([(x+q*math.cos(t),h+q*math.sin(t),z+d) for t in A for d,q in pr]);m=len(pr);T=[]
+    for i in range(16):
+        for j in range(m-1): T+=[(i*m+j,i*m+j+1,(i+1)*m+j+1),(i*m+j,(i+1)*m+j+1,(i+1)*m+j)]
+    d=np.gradient(np.array(pr),axis=0);N=np.array([(-e[0]*-math.cos(t),e[0]*math.sin(t),-e[1]) for t in A for e in d]);N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;put('trim',V,N,T,col,mirror)
+    L=[(x,h,z+.026)]+[(x+r*.9*math.cos(t),h+r*.9*math.sin(t),z+.010) for t in A[:-1]];put('lamp',L,np.array([(0,0,1.)]+[(.35*math.cos(t),.35*math.sin(t),.94) for t in A[:-1]]),[(0,i,i%16+1) for i in range(1,17)],'#fff6e0',mirror)
+def spare(draw,at,tilt,turned=0):
+    """A wheel that does not roll: lying in the back, tilted from flat, radians."""
+    before={k:len(v) for k,v in P.items()};draw();c,s=math.cos(tilt),math.sin(tilt)
+    # The axle, x of a wheel, now points up and back.
+    M=np.array([[0,0,1.],[c,-s,0],[-s,-c,0]]);w,q=math.cos(turned),math.sin(turned)
+    if np.linalg.det(M)<0: M=M@np.diag([1,1,-1])
+    for k in list(P):
+        for i in range(before.get(k,0),len(P[k])): v,n,t,col=P[k][i];P[k][i]=(about(v,turned)@M.T+np.array(at),about(n,turned)@M.T,t,col)
+def write(text,z,h,size,col='#0c0d10',up=.006,slant=.22):
+    """Figures on both flanks, each the right way round."""
+    cu=bpy.data.curves.new('t','FONT');cu.body=text;cu.size=1;cu.align_x='CENTER';cu.align_y='CENTER';cu.offset=.022;cu.resolution_u=2;o=bpy.data.objects.new('t',cu);bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.update();me=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();me.calc_loop_triangles()
+    v=np.array([x.co[:2] for x in me.vertices])*size;t=np.array([x.vertices[:] for x in me.loop_triangles]);v[:,0]+=v[:,1]*slant;bpy.data.objects.remove(o)
+    for side in(1,-1): q=land(np.stack([z-side*v[:,0],h+v[:,1]],1),'side');n=normal(q);q=q+n*up;put('trim',q*[side,1,1],n*[side,1,1],t,col)
 # ---- the shell, with real holes for the wheels
 def shell():
     G=grid();R,K,_=G.shape;v=np.concatenate([G.reshape(-1,3),G.reshape(-1,3)*[-1,1,1]]);O=R*K;F=[]
@@ -249,7 +269,7 @@ def shade(body,wheel,track):
 MAT={'paint':((1,1,1),.3,.3,1),'trim':((1,1,1),0,.7,0),'gloss':((1,1,1),0,.07,.6),'lamp':((1,1,1),0,.1,.5),'brake':((.35,.01,.01),0,.15,.5),'rim':((1,1,1),.75,.3,.2),'tyre':((1,1,1),0,.8,0)}
 def finish(name,wheel,track,wheelY,colour='#ffffff',views=None):
     """wheel: draws one. track: where its middle stands, half. wheelY: height of the axle in the game."""
-    body=fresh();wheel();wh=fresh();shade(body,wh,track);n=0
+    body=fresh();body['trim']=join([body['trim'],body.pop('tyre')]) if 'tyre' in body else body['trim'];wheel();wh=fresh();shade(body,wh,track);n=0
     for w,D in(('body',body),('wheel',wh)): n+=sum(len(d[2]) for d in D.values())*(4 if w=='wheel' else 1);print('part',w,{k:len(d[2]) for k,d in D.items()})
     print('TOTAL',name,n,'triangles on screen');lift=wheelY-C['hub'];objs={};[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
     def make(nm,data,up):

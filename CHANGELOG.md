@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.13.4 — dakar
+
+- the truck is modelled now: a white rally-raid pick-up on huge lugged tyres, wide wings, a plate under its chin, two spares in the bed, four round lamps on the roof and its 58 on the doors
+- fetched after the first picture and only by whoever drives it, 106 kB. until then, and wherever it does not arrive, the car from before stands in
+- same roads, same times, same boards
+
 ## v4.13.3 — the humble one
 
 - the hatch is modelled now, and as plain as it should be: light grey, plastic wheel covers, black strips along the doors, an aerial. it keeps up with the others all the same
