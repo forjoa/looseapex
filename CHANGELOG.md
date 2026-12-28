@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.12.1 — smooth road, smooth picture
+
+- the picture shook with speed alone, so the motorway trembled at 200 as if it were a field. now the ground decides: a motorway stands still, a country road is barely there, gravel is felt, dirt, rock and the mesa are as rough as they were or a little rougher, and snow is slow and soft. speed only turns it up, and only so far
+- kerbs knock, and rattle for as long as you stay on them. a landing is one hit that dies away, not a tremble
+- a close pass and the boost no longer rattle the camera either: the wider view and the sound say it
+- from the driver's seat, from behind and in exported clips it is the same shake. whoever asked their device for less motion still gets none
+- same roads, same times, same boards
+
 ## v4.12.0 — the cars, recognisable
 
 - somebody said the cars had to improve. here they are: a white-and-black panda coupe, a blue rally saloon on gold wheels with a scoop and a wing, the white crossover on gloss-black wheels, a humble light-grey hatch, a white Dakar truck with two spares and four round roof lamps, and a new little red roadster with its lamps asleep in the nose

@@ -123,7 +123,7 @@ export class Feel {
         audio.whoosh(run.vehicle.forwardSpeed, e.side, 1)
         audio.chime(run.chain, e.how !== 'close')
         if (e.how !== 'close') {
-          view.chase.bump(0.25)
+          view.chase.bump(0.05)
           hands.rumble(0.55, 110)
           hands.buzz(22)
           if (e.how === 'razor' && e.car.id % 2) audio.horn(e.side)
@@ -174,7 +174,7 @@ export class Feel {
     if (run.phase !== 'racing' || run.boosting === this.wasBoosting) return
     this.wasBoosting = run.boosting
     if (!run.boosting) return
-    view.chase.bump(0.3)
+    view.chase.bump(0.05)
     audio.thump(0.5)
     this.hands.rumble(0.5, 140)
     this.hands.buzz(18)

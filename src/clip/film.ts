@@ -2,7 +2,6 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { PerspectiveCamera } from 'three'
 import type { CarConfig } from '../config/car.ts'
 import type { StageConfig } from '../config/stage.ts'
-import { surfaces } from '../config/surfaces.ts'
 import { Feel } from '../feel.ts'
 import { View } from '../render/view.ts'
 import { Rerun } from '../sim/replay.ts'
@@ -165,9 +164,7 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
     }
     const draw = (dt: number, alpha: number, card = -1) => {
       aim(rerun.tick + after - 1 + alpha)
-      const w = race.vehicle.wheels
-      const rough = (surfaces[w[2].surface].roughness + surfaces[w[3].surface].roughness) / 2
-      shown.render(dt, alpha, race.vehicle.grounded && dt ? rough : 0)
+      shown.render(dt, alpha)
       pen.drawImage(picture, 0, 0)
       if (card >= 0) drawCard(pen, labels, card)
       else if (!order.clean) drawHud(pen, race, labels, outside)
