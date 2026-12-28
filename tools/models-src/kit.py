@@ -231,10 +231,14 @@ def tyre(R,w,r,blocks=24,lug=.006,seg=28,deep=.012):
             a=k/blocks*2*math.pi+(math.pi/blocks if e<0 and lug>.01 else 0)
             if lug<=.01: put('tyre',about([(e*w*.28,R+.001,-.006),(e*w*.9,R-.004,.010),(e*w*.9,R-.004,.018),(e*w*.28,R+.001,.002)],a),np.tile([0,math.cos(a),math.sin(a)],(4,1)),[(0,1,2),(0,2,3)],'#0a0a0c')
             else:
-                b=2*math.pi/blocks*R*.30;q=[(e*w*.10,R-.01,-b),(e*w*1.03,R-.035,-b),(e*w*1.03,R-.035,b),(e*w*.10,R-.01,b)];top=[(x*(.98),y+lug,z*.86) for x,y,z in q];V=about(q+top,a);put('tyre',V[np.array([(4,5,6),(4,6,7),(0,1,5),(0,5,4),(1,2,6),(1,6,5),(2,3,7),(2,7,6),(3,0,4),(3,4,7)])].reshape(-1,3),None,np.arange(30).reshape(-1,3),'#232327')
+                b=2*math.pi/blocks*R*.30;q=[(e*w*.10,R-.012,-b),(e*w*.985,R-.088,-b),(e*w*.985,R-.088,b),(e*w*.10,R-.012,b)];top=[(e*w*x,y+lug,z*.86) for x,y,z in((.12,R-.010,-b),(1.0,R-.035,-b),(1.0,R-.035,b),(.12,R-.010,b))];V=about(q+top,a);put('tyre',V[np.array([(4,5,6),(4,6,7),(0,1,5),(0,5,4),(1,2,6),(1,6,5),(2,3,7),(2,7,6),(3,0,4),(3,4,7)])].reshape(-1,3),None,np.arange(30).reshape(-1,3)[:,::-e],'#232327') # one half is the mirror of the other: turned round, or it is inside out
 def barrel(r,w,col,dish=.02,lip=.010,seg=28):
     """The rim itself: a bright edge, and how far in the face of the wheel sits."""
     spin('rim',[(w*.94,r+.004),(w,r-.002),(w*.98,r-lip),(w*.80,r-lip-.008),(w-dish-.03,r-lip-.016),(-w*.8,r-lip-.018)],col,seg);spin('tyre',[(-.02,r-lip-.016),(-.02,.02)],'#08080a',14)
+def behind(r):
+    """What closes a wheel from the side of the car: a plate and a drum. For a car that stands so high that one sees it."""
+    spin('tyre',[(-.045,.03),(-.045,r)],'#1c1d21',18);spin('rim',[(-.115,.0005),(-.115,.115),(-.108,.128),(-.045,.132)],'#54575e',14)
+    spin('rim',[(-.119,.222),(-.141,r+.014)],'#8b8e94',18)
 def brake(r,col='#84888f',caliper='#3a3c42'):
     spin('rim',[(.010,r),(.018,r-.004),(.018,.06)],col,16);loft('tyre',[[(x,q*math.cos(a+2.2),q*math.sin(a+2.2)) for x,q in((-.01,r*.62),(.04,r*.62),(.04,r*1.10),(-.01,r*1.10))] for a in np.linspace(-.5,.5,5)],caliper)
 def spokes(n,secs,col,part='rim',turn=0,splay=0):

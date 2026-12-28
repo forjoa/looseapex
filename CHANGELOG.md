@@ -2,6 +2,11 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.13.6 — round wheels, all the way round
+
+- the truck's wheels were open at the back: from behind you looked straight through them, and half of the tread was inside out. now there is a plate and a drum behind the spokes, and blocks on both shoulders, on the spares too
+- same roads, same times, same boards
+
 ## v4.13.5 — the little red one
 
 - the roadster is modelled now: small, red and round, a black cloth roof with its seams, a small smile, and lamps that come up out of the bonnet at dusk. that makes six of six
