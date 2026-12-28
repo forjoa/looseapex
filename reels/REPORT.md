@@ -188,7 +188,7 @@ For the new voice: take the picture from `confesion.mp4` and the sound from `con
 | 14.30 s | 16.72 s | Le dimos la vuelta, y volvió a ser azul. | Le dimos la vuelta… y volvió a ser azul |
 | 17.12 s | 20.85 s | ¿Lo dejamos así, o queréis la versión del revés? Decidís vosotros. | ¿Así, o del revés? Decidís vosotros |
 
-For the new voice: take the picture from `bug.mp4` and the sound from `bug-engine.mp4` (sound only, same length, starts at the same instant, engine and tyres at a steady level, no voice, no ducking), and lay the voice over it at the times above. The voice inside `bug.mp4` is a guide.
+**Voice this one from `bug-bed.mp4`.** Same picture, lettering and length as `bug.mp4`, bit for bit, and the engine and tyres are the only sound in it: no voice, no ducking, -17 LUFS. Lay the voice at the times above and duck the engine by about 10 dB under it. Do not use `bug.mp4`, it has the old guide voice baked in.
 
 ## 7. debate.mp4
 
