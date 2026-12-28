@@ -2,6 +2,13 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.13.5 — the little red one
+
+- the roadster is modelled now: small, red and round, a black cloth roof with its seams, a small smile, and lamps that come up out of the bonnet at dusk. that makes six of six
+- from its driver's seat you can see the sky again: the edge of the roof hung a third of the way down the screen
+- fetched after the first picture and only by whoever drives it, 74 kB. until then, and wherever it does not arrive, the car from before stands in
+- same roads, same times, same boards
+
 ## v4.13.4 — dakar
 
 - the truck is modelled now: a white rally-raid pick-up on huge lugged tyres, wide wings, a plate under its chin, two spares in the bed, four round lamps on the roof and its 58 on the doors

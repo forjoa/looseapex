@@ -1,6 +1,6 @@
 # modelled cars
 
-The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v2.md` (PR #26). The boxer went first, as a prototype; the owner judged it blind on 28 dec 2026: "están geniales". The other five follow the same route, one by one. The bike keeps the shape it has.
+The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v2.md` (PR #26). The boxer went first, as a prototype; the owner judged it blind on 28 dec 2026: "están geniales". The other five followed the same route, one by one, and all six are in the game since v4.13.5. The bike keeps the shape it has.
 
 ## the cars
 
@@ -11,6 +11,7 @@ The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v
 | crossover | 21.8k | 102 kB | v4.13.2 |
 | hatch | 18.3k | 87 kB | v4.13.3 |
 | truck | 20.0k | 106 kB | v4.13.4 |
+| roadster | 15.5k | 74 kB | v4.13.5 |
 
 Made by the scripts in `tools/models-src/`, see the readme there. A CC0 model was looked for once, for the boxer, and none was found; after the owner's verdict the others were modelled here from the start.
 
@@ -40,5 +41,6 @@ With the crossover all modelled cars got lighter: points are packed into small n
 | crossover | 1.27 → 1.29 ms | 0.98 → 0.98 | 0.72 → 1.08 | 0.45 → 0.58 | +0 | 152 → 143 ms |
 | hatch | 1.25 → 1.21 ms | 0.95 → 0.94 | 0.87 → 0.73 | 0.51 → 0.51 | +1 | 150 → 137 ms |
 | truck | 1.27 → 1.28 ms | 0.94 → 0.93 | 0.72 → 0.83 | 0.52 → 0.43 | +-2 | 146 → 144 ms |
+| roadster | 1.20 → 1.18 ms | 0.91 → 0.91 | 0.66 → 0.76 | 0.48 → 0.53 | +1 | 150 → 133 ms |
 
 A file is only fetched by whoever drives that car. Loader and decoder are 20 kB, once.
