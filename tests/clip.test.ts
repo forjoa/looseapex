@@ -78,7 +78,7 @@ test('the highway: the half minute that earned the most, or the last one', () =>
   assert.equal(partOf(s(600, { finished: false }), 'cruise', 'best').what, 'the last 30 seconds')
 })
 
-const cameras: Camera[] = ['trackside', 'low', 'drone', 'auto']
+const cameras: Camera[] = ['trackside', 'static', 'low', 'drone', 'auto']
 for (const [name, stage] of [['the pass', thePass], ['the forest', theForest], ['the highway', theHighway], ['a cruise', cruises['cruise-coast']]] as const)
   test(`${name}: every camera films all of it, sees the car, and is the same twice`, async () => {
     const run = drive(stage, 25)

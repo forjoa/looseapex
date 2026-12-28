@@ -1,7 +1,7 @@
 import { film, type Clip, type Order } from './film.ts'
 import type { Camera } from './shots.ts'
 
-const cameras: [Camera, string][] = [['chase', 'From behind'], ['inside', "Driver's seat"], ['auto', 'Cinematic'], ['trackside', 'Roadside'], ['low', 'Low'], ['drone', 'Drone']]
+const cameras: [Camera, string][] = [['chase', 'From behind'], ['inside', "Driver's seat"], ['auto', 'Cinematic'], ['trackside', 'Roadside'], ['static', 'Static shots'], ['low', 'Low'], ['drone', 'Drone']]
 
 /** What this device can do with a file: a sheet to hand it to an app, or a folder. */
 const canShare = (file: File) => {
@@ -40,7 +40,7 @@ export class ClipPanel {
           <div class="picker" role="group" aria-label="Which part" data-choice hidden><button data-pick="best">Best part</button><button data-pick="last">The end</button></div>
           <div class="picker cameras" role="group" aria-label="Camera">${cameras.filter(([c]) => c !== 'drone' || !order.stage.endless).map(([c, name]) => `<button data-camera="${c}">${name}</button>`).join('')}</div>
           <button class="slow" data-do="slow" hidden>Slow motion for the best moment</button>
-          <button class="slow" data-do="clean">Clean picture, no numbers</button>
+          <button class="slow" data-do="clean">Full clean, no numbers</button>
         </div>
         <button class="main" data-do="share" hidden>Share video</button>
         <button class="second" data-do="save" hidden>Save video</button>

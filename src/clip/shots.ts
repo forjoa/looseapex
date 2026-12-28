@@ -3,9 +3,9 @@ import type { FilmSet } from './set.ts'
 import type { Moment, MomentKind, Point, Track } from './track.ts'
 
 /** What the player chooses from. */
-export type Camera = 'chase' | 'inside' | 'trackside' | 'low' | 'drone' | 'auto'
+export type Camera = 'chase' | 'inside' | 'trackside' | 'static' | 'low' | 'drone' | 'auto'
 /** What one shot can be. */
-export type Kind = 'chase' | 'inside' | 'trackside' | 'low' | 'drone' | 'orbit'
+export type Kind = 'chase' | 'inside' | 'trackside' | 'static' | 'low' | 'drone' | 'orbit'
 export interface Shot {
   kind: Kind
   /** Ticks: from the first, up to and without the second. */
@@ -22,7 +22,7 @@ export interface Shot {
 export interface Pose { at: Point; look: Point; fov: number }
 
 /** Shortest and longest shot, ticks of the finished video. */
-const lengths: Record<Exclude<Camera, 'chase' | 'inside'>, readonly [number, number]> = { auto: [120, 240], trackside: [150, 270], low: [210, 420], drone: [270, 540] }
+const lengths: Record<Exclude<Camera, 'chase' | 'inside'>, readonly [number, number]> = { auto: [120, 240], trackside: [150, 270], static: [240, 420], low: [210, 420], drone: [270, 540] }
 /** First what suits the moment best. */
 const suits: Record<MomentKind, readonly Kind[]> = {
   launch: ['orbit', 'low', 'trackside'],
@@ -110,7 +110,7 @@ export function direct(camera: Camera, track: Track, set: FilmSet, from: number,
       const fill = [...between].sort((a, b) => (seen.get(a) ?? -9) - (seen.get(b) ?? -9))
       kinds = [...(what ? suits[what] : []), ...fill].filter((k) => k !== before?.kind)
     } else if (camera === 'drone') kinds = what === 'launch' || what === 'jump' || what === 'finish' ? ['orbit', 'drone'] : ['drone', 'orbit']
-    else kinds = [camera, camera === 'low' ? 'trackside' : 'low']
+    else kinds = camera === 'static' ? ['static', 'trackside'] : [camera, camera === 'low' ? 'trackside' : 'low']
     // Over a road with lamps, signs and tunnels nothing flies.
     if (set.highway) kinds = camera === 'drone' ? ['trackside', 'low'] : kinds.filter((k) => k !== 'drone' && k !== 'orbit')
     let pick: { shot: Shot; worth: number } | null = null
@@ -136,7 +136,7 @@ function scoutShot(kind: Kind, from: number, to: number, moment: Moment | null, 
   if (kind === 'chase' || kind === 'inside') return { shot: base, worth: ENOUGH }
   const options: Shot[] = []
   const launch = moment?.kind === 'launch'
-  if (kind === 'trackside') {
+  if (kind === 'trackside' || kind === 'static') {
     const pass = moment && moment.peak > from && moment.peak < to ? moment.peak : from + (to - from) * 0.6
     for (const p of set.tripods(pass)) options.push({ ...base, side: p.side, tripod: { x: p.x, y: p.y, z: p.z } })
   } else
@@ -151,9 +151,9 @@ function scoutShot(kind: Kind, from: number, to: number, moment: Moment | null, 
   const [a, b] = [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }]
   for (const shot of options) {
     let seen = 0
-    const room = kind === 'low' ? 0.6 : kind === 'trackside' ? 0.4 : 1.6
+    const room = kind === 'low' ? 0.6 : kind === 'trackside' || kind === 'static' ? 0.4 : 1.6
     let late = 0
-    const looks = kind === 'trackside' ? 10 : 20
+    const looks = kind === 'trackside' || kind === 'static' ? 10 : 20
     let near = Infinity
     for (let i = 0; i <= looks; i++) {
       const t = from + ((to - from) * i) / looks
@@ -162,7 +162,7 @@ function scoutShot(kind: Kind, from: number, to: number, moment: Moment | null, 
       b.x = a.x
       b.y = a.y + 0.45
       b.z = a.z
-      const blocked = (kind === 'trackside' ? i === 0 && !set.free(p.at, moment?.peak ?? t, room) : !set.free(p.at, t, room) || (set.highway && track.crowded(t, shot.side))) || !set.sees(p.at, b)
+      const blocked = (kind === 'trackside' || kind === 'static' ? i === 0 && !set.free(p.at, moment?.peak ?? t, room) : !set.free(p.at, t, room) || (set.highway && track.crowded(t, shot.side))) || !set.sees(p.at, b)
       if (!blocked) seen++
       // A shot that opens on the back of something is spoilt.
       else if (!i) late = 0.3
@@ -188,6 +188,12 @@ function scoutShot(kind: Kind, from: number, to: number, moment: Moment | null, 
 /** Where the camera is at tick `t`. Nothing is remembered from one picture to the next, so it is the same at any rate. */
 export function pose(shot: Shot, track: Track, set: FilmSet, t: number, size: number): Pose {
   const u = clamp((t - shot.from) / (shot.to - shot.from), 0, 1)
+  if (shot.tripod && shot.kind === 'static') {
+    // A photograph that happens to move: fixed camera, fixed frame, the car crosses it.
+    const look = track.smooth(shot.from + (shot.to - shot.from) * 0.55, 5)
+    look.y += 0.55
+    return { at: shot.tripod, look, fov: 52 }
+  }
   if (shot.tripod) {
     // It waits where the car is about to come from, goes with it, and lets it go.
     const [a, b] = [shot.from + 16, shot.to - 26]
@@ -199,7 +205,7 @@ export function pose(shot: Shot, track: Track, set: FilmSet, t: number, size: nu
     return { at: shot.tripod, look, fov: clamp(((2 * 180) / Math.PI) * Math.atan((2.6 + size * 1.35) / far), 13, 66) }
   }
   const [far, up, rise, fov, calm, lead] = shot.kind === 'low' ? [3.2 + size * 1.25, 0.02, 0.75, 74, 9, 0]
-    : shot.kind === 'drone' ? [8 + size * 3.6, lerp(9.5, 6.5, smoothstep(0, 1, u)), 0.4, 46, 26, 1]
+    : shot.kind === 'drone' ? [lerp(6 + size * 2.4, 13 + size * 5, smoothstep(0, 1, u)), lerp(5, 14, smoothstep(0, 1, u)), 0.4, 46, 26, 1] // reveal pull-back
     : [4.4 + size * 1.7, lerp(0.7, 2.4, u), 0.6, 60, 12, 0]
   const car = track.smooth(t, shot.kind === 'low' ? 3 : calm)
   const steady = track.smooth(t, calm)
