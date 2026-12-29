@@ -37,13 +37,16 @@ def grid():
         if h>=top_:
             for _ in range(2): q=flat(np.minimum(h,C['shoulder'](q[:,2],q[:,0])-.009*(n_-i)))
         if U is not None and h<top_:
-            for _ in range(2): q=flat(U(q[:,2])+.003+(h-C['rings'][0])*(top_-U(q[:,2])-.003)/(top_-C['rings'][0]))
+            if not i:
+                low=U(q[:,2])
+                for _ in range(9): low=low*.5+U(flat(low+.003)[:,2])*.5
+            q=flat(low+.003+(h-C['rings'][0])*(top_-low-.003)/(top_-C['rings'][0]))
         rows.append(q)
     last=C['rings'][-1];P=rows[-1];H=C['shoulder'](P[:,2],P[:,0])
     for _ in range(3): Q=flat(H);H=C['shoulder'](Q[:,2],Q[:,0])
     low_=rows[-1][:,1]
     for k in C['steps']: rows.append(flat(low_+(H-low_)*k))
-    S=rows[-1];K=len(S);n=np.arange(K);e=11;zf,zr=S[0,2]-.16,S[-1,2]+.16;spine=np.interp(n,[0,e,K-1-e,K-1],[zf,C['FP']-.02,C['RP']+.02,zr]);spine[e+1:K-e-1]=S[e+1:K-e-1,2];top=[];A=C['across'];up=np.array([0,1.,0])
+    S=rows[-1];K=len(S);n=np.arange(K);e=11;zf,zr=S[0,2]-.16,S[-1,2]+.16;spine=np.interp(n,[0,e,K-1-e,K-1],[zf,C['FP']-.02,C['RP']+.02,zr]);spine[e+2:K-e-2]=S[e+2:K-e-2,2];spine[[e+1,K-e-2]]=(spine[[e,K-e-3]]+spine[[e+2,K-e-1]])/2;top=[];A=C['across'];up=np.array([0,1.,0])
     for i in range(K):
         w=np.r_[0,np.linspace(0,.12,40)[1:],np.linspace(.12,1,260)[1:]];a=S[i];xz=np.stack([a[0]*(1-w),0*w,a[2]+(spine[i]-a[2])*w],1);q=solve(xz.copy(),np.tile(up,(len(w),1)),.3,C['top'],120);q[0]=a
         N=normal(q);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1)+.16*np.linalg.norm(np.diff(N,axis=0),axis=1))];top.append(np.stack([np.interp(np.linspace(0,L[-1],A),L,q[:,k]) for k in range(3)],1))
@@ -149,7 +152,7 @@ def crosses(p):
     return False
 def opening(poly,kind,inn=.12,out=.35,mirror=True):
     """Cuts this outline out of the shell: along the direction it faces, or the nearest one from which it does not overlap itself."""
-    p=np.asarray(poly,float);q=land(p,kind);m=q.mean(0);d0=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d0/=np.linalg.norm(d0)
+    p=np.asarray(poly,float);q=land(p,kind);k=np.linalg.norm(q-np.roll(q,1,0),axis=1)>.005;p,q=p[k],q[k];m=q.mean(0);d0=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d0/=np.linalg.norm(d0)
     for w in(0,.12,-.12,.25,-.25,.4,-.4,.55,-.55,.7):
         d=d0 if kind=='top' else np.array([d0[0]*math.cos(w)+d0[2]*math.sin(w),0,d0[2]*math.cos(w)-d0[0]*math.sin(w)]);t=(q-m)@d;base=q-t[:,None]*d;e=np.array([1.,0,0]) if kind=='top' else np.array([d[2],0,-d[0]]);u=np.cross(d,e)
         if not crosses(np.stack([base@e,base@u],1)): break
@@ -286,7 +289,8 @@ def shell():
     G=grid();R,K,_=G.shape;v=np.concatenate([G.reshape(-1,3),G.reshape(-1,3)*[-1,1,1]]);O=R*K;F=[]
     for j in range(R-1):
         for i in range(K-1): a,b,c,d=j*K+i,j*K+i+1,(j+1)*K+i+1,(j+1)*K+i;F+=[(a,b,c,d),(O+d,O+c,O+b,O+a)]
-    F+=[tuple(range(K-1,-1,-1))+tuple(O+i for i in range(1,K-1))];bm=bmesh.new();vs=[bm.verts.new((x,-z,h)) for x,h,z in v]
+    # The bottom goes straight across from one side to the other, so that it follows the underside.
+    F+=[(i+1,i,O+i,O+i+1) for i in range(K-1)];bm=bmesh.new();vs=[bm.verts.new((x,-z,h)) for x,h,z in v]
     for f in F:
         try: bm.faces.new([vs[i] for i in f])
         except ValueError: pass
@@ -295,22 +299,29 @@ def shell():
     for (x,h,z),(a,b,c) in C['cuts']: bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(x,-z,h),plane_no=(a,-c,b))
     bmesh.ops.triangulate(bm,faces=bm.faces[:]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     me=bpy.data.meshes.new('shell');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('shell',me);bpy.context.scene.collection.objects.link(o);me.materials.append(bpy.data.materials.new('skin'));well=bpy.data.materials.new('well')
-    for z in C['axles']:
-        for s in(1,-1):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=36,radius=C['arch'],depth=.8,location=(s*(C['deep']+.4),-z,C['hub']),rotation=(0,math.pi/2,0));c=bpy.context.object;c.data.materials.append(well);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER'
     gone=bpy.data.materials.new('gone')
     def bake(): bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=me;return len(me.polygons)
-    count=bake()
-    for v,F in C['holes']:
-        before=o.data.copy()
-        # A cut that takes the whole car with it is made again a hair deeper and to the side.
-        for go in range(6):
-            w=np.array(v);n=len(w)//2;d=w[n]-w[0];d/=np.linalg.norm(d);w[:n]-=d*.011*go;w+=np.array([.0004,.0007,-.0005])*go;m_=bpy.data.meshes.new('h');m_.from_pydata([(x,-z,h) for x,h,z in w],[],F);m_.materials.append(gone);bm=bmesh.new();bm.from_mesh(m_);bmesh.ops.triangulate(bm,faces=bm.faces[:],ngon_method='EAR_CLIP')
-            if bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
-            bm.to_mesh(m_);bm.free();c=bpy.data.objects.new('h',m_);bpy.context.scene.collection.objects.link(c);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER';now=bake();bpy.data.objects.remove(c)
-            if now>count*.8: count=now;break
+    size=lambda:sum(f.area for f in o.data.polygons)
+    def cut(make,most,what):
+        """A cut that takes too much with it, or nothing, is made again a hair to the side."""
+        before,was=o.data.copy(),size()
+        for go in range(8):
+            c=make(np.array([.0004,.0007,-.0005])*go*(-1)**go);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER';n=bake();bpy.data.objects.remove(c);now=size()
+            if n and was-most<now<was+most and abs(now-was)>1e-5: return
             o.data=before.copy()
-        else: raise RuntimeError(f'could not cut {w.mean(0).round(2)}')
+        raise RuntimeError(f'could not cut {what}')
+    def drum(s,z):
+        def make(d): bpy.ops.mesh.primitive_cylinder_add(vertices=36,radius=C['arch']+d[1],depth=.8,location=(s*(C['deep']+.4)+d[0],-z+d[2],C['hub']+d[1]),rotation=(0,math.pi/2,0));c=bpy.context.object;c.data.materials.append(well);return c
+        return make
+    def prism(v,F):
+        def make(d):
+            w=np.array(v)+d;m_=bpy.data.meshes.new('h');m_.from_pydata([(x,-z,h) for x,h,z in w],[],F);m_.materials.append(gone);bm=bmesh.new();bm.from_mesh(m_);bmesh.ops.triangulate(bm,faces=bm.faces[:],ngon_method='EAR_CLIP')
+            if bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+            bm.to_mesh(m_);bm.free();c=bpy.data.objects.new('h',m_);bpy.context.scene.collection.objects.link(c);return c
+        return make
+    for z in C['axles']:
+        for s in(1,-1): cut(drum(s,z),1.2,('well',s,z))
+    for v,F in C['holes']: cut(prism(v,F),2.,np.mean(v,0).round(2))
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();v=np.array([(x.co.x,x.co.z,-x.co.y) for x in e.vertices]);names=[m.name if m else '' for m in e.materials];skin=[];hole=[]
     for t in e.loop_triangles:
         if 'gone' not in names[t.material_index]: (hole if 'well' in names[t.material_index] else skin).append(tuple(t.vertices))
@@ -374,7 +385,8 @@ def shade(body,wheel,track):
             d=D+n[j]*1.02;d/=np.linalg.norm(d,axis=1,keepdims=True);q=Vector(v[j]+n[j]*.012);h=0
             for e in d:
                 r=B.ray_cast(q,Vector(e),.9)
-                if r[0] is not None: h+=1-r[3]/.9*.6
+                # What lies on the skin, a seam or a handle, does not darken the paint round it.
+                if r[0] is not None and r[3]>(.10 if k=='paint' else .03): h+=1-r[3]/.9*.6
             a[i]=1-h/len(d)
         a=a[back.reshape(-1)];body[k]=(v,n,t,c*np.clip(a*1.12,.18,1)[:,None]**(1. if k=='paint' else .8))
 MAT={'glass':((.10,.12,.14),0,.05,0),'clear':((.8,.85,.9),0,.05,0),'paint':((1,1,1),.3,.3,1),'trim':((1,1,1),0,.7,0),'satin':((1,1,1),0,.42,.2),'gloss':((1,1,1),0,.07,.6),'lamp':((1,1,1),0,.1,.5),'brake':((.35,.01,.01),0,.15,.5),'rim':((1,1,1),.75,.3,.2),'tyre':((1,1,1),0,.8,0)}
