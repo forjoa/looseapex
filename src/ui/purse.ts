@@ -1,0 +1,60 @@
+import { EARNED, type Reason } from '../config/economy.ts'
+import type { Entry, Wallet } from '../wallet.ts'
+
+export const reasonNames: Record<Reason, string> = { drift: 'drift', pass: 'near misses', pace: 'pace', clean: 'clean run', welcome: 'welcome' }
+const fmt = (n: number) => n.toLocaleString('en-GB')
+const how: readonly [string, string][] = [
+  ['Drift', 'the wider and the further you slide, on road you have not driven yet in that run'],
+  ['Near misses', 'close passes on the highway, more with a long chain'],
+  ['Pace', 'a finished run, by how close it is to the limit of that road'],
+  ['Clean run', 'half the pace again if you hit nothing and never go back'],
+]
+const line = (e: Entry) => {
+  const why = e.why === 'spend' ? 'bought' : EARNED.filter((r) => (e.why as Partial<Record<Reason, number>>)[r]).map((r) => reasonNames[r]).join(', ')
+  return [`${e.amount > 0 ? '+' : '−'}${fmt(Math.abs(e.amount))}`, e.what, why]
+}
+
+/** The wallet, opened from the menu: how much, what for, and how to get more. */
+export class Purse {
+  readonly root = document.createElement('section')
+  private wallet: Wallet
+
+  constructor(wallet: Wallet) {
+    this.wallet = wallet
+    this.root.className = 'panel wallet'
+    this.root.hidden = true
+    this.root.setAttribute('role', 'dialog')
+    this.root.setAttribute('aria-label', 'Apex points')
+    this.root.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('button')) this.close()
+    })
+  }
+
+  open() {
+    const { wallet: w, root } = this
+    const reasons = EARNED.filter((r) => w.by[r])
+    root.innerHTML = `<h2>Apex points</h2>
+      <p class="big">${fmt(w.balance)}</p>
+      <p class="sub">${w.name ? '<span></span>, earned' : 'Earned'} by driving, never sold. The shop comes later: whatever you earn now will count there.</p>
+      ${reasons.length ? `<dl class="numbers">${reasons.map((r) => `<div><dt>${fmt(w.by[r])}</dt><dd>${reasonNames[r]}</dd></div>`).join('')}</dl>` : ''}
+      <ul class="ledger"></ul>
+      <details ${w.entries.length ? '' : 'open'}><summary>How to earn them</summary><dl class="how">${how.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="fine">Points are paid when the run is finished. Standing still and going round in circles pay next to nothing.</p></details>
+      <button class="main">Done</button>`
+    // Names are typed by people: text nodes only.
+    const name = root.querySelector('.sub span')
+    if (name) name.textContent = w.name
+    root.querySelector('.ledger')!.append(...w.entries.slice(0, 6).map((e) => {
+      const li = document.createElement('li')
+      for (const text of line(e)) li.append(Object.assign(document.createElement('span'), { textContent: text }))
+      return li
+    }))
+    root.hidden = false
+    root.querySelector<HTMLElement>('.main')!.focus({ preventScroll: true })
+  }
+  /** Says whether there was anything to close. */
+  close() {
+    const open = !this.root.hidden
+    this.root.hidden = true
+    return open
+  }
+}

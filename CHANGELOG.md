@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.14.0 — apex points
+
+- one kind of points for everything you drive: apex points, AP. slides pay by angle and by metres, near misses on the highway pay by how close they were, a finished run pays by its pace, and half of that again if you hit nothing and never went back
+- they come in at the side of the screen while you drive and are paid into your wallet at the finish. the menu shows what you have, what it was for and how to get more
+- standing still is worth nothing. circles on the spot are worth nothing on a road and very little in the bowl
+- highway goals and days you had already driven are paid once, the first time you open the game
+- nothing to buy yet. what you earn now will count when there is. points are earned, never sold
+- same roads, same times, same boards
+
 ## v4.13.6 — round wheels, all the way round
 
 - the truck's wheels were open at the back: from behind you looked straight through them, and half of the tread was inside out. now there is a plate and a drum behind the spokes, and blocks on both shoulders, on the spares too

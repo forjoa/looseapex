@@ -10,7 +10,9 @@ import { stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
 import { today } from '../sim/daily.ts'
 import { bestRun } from '../sim/ghost.ts'
-import { formatRun } from './hud.ts'
+import type { Wallet } from '../wallet.ts'
+import { formatRun, formatScore } from './hud.ts'
+import { Purse } from './purse.ts'
 
 export interface Choice {
   place: Place
@@ -78,15 +80,20 @@ export class Home {
   /** The card last picked in each tab, to come back to. */
   private last = groups.map((g) => g.cards[0][0])
   private shown = -1
+  private wallet: Wallet
+  private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, actions: { play(c: Choice): void; board(c: Choice): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
     this.choice = choice
     this.settings = settings
+    this.wallet = wallet
+    this.purse = new Purse(wallet)
     this.onCar = actions.car
     this.onChange = actions.change
     this.root.className = 'home'
     this.root.innerHTML = `
-      <header><h1>looseapex</h1><p>Drive it better than last time.</p></header>
+      <header><h1>looseapex</h1><p>Drive it better than last time.</p>
+        <div class="pockets"><button class="purse" data-purse aria-haspopup="dialog" title="Your apex points"><b></b> AP</button></div></header>
       <nav>
         <div class="tabs" role="tablist" aria-label="What to drive">${groups.map((g, i) => `<button role="tab" id="tab-${g.id}" aria-controls="cards" data-tab="${i}">${g.name}<i>${g.cards.length}</i></button>`).join('')}</div>
         <p></p>
@@ -117,10 +124,10 @@ export class Home {
         this.draw()
       } else if (b) this.closePaints()
     })
-    parent.append(this.root, this.colours)
+    parent.append(this.root, this.colours, this.purse.root)
     this.root.addEventListener('click', (e) => {
       // A touch beside the colours only puts them away.
-      if (this.closePaints()) return
+      if (this.closePanels()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
       const { place, turn, inside, sky, tab } = b.dataset
@@ -131,6 +138,7 @@ export class Home {
       else if (place && place === this.choice.place && e.detail > 1) actions.play(this.choice)
       else if (place) this.pick(place as Place)
       else if (b.dataset.paints !== undefined) this.openPaints()
+      else if (b.dataset.purse !== undefined) this.purse.open()
       else if (turn) this.turnCar(Number(turn))
       else if (sky) this.set({ weather: sky as Weather })
       else if (inside !== undefined) this.look(!!inside)
@@ -178,7 +186,11 @@ export class Home {
     this.colours.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({ preventScroll: true })
   }
   /** Says whether there was anything to close. */
-  closePaints() {
+  closePanels() {
+    const purse = this.purse.close()
+    return this.closePaints() || purse
+  }
+  private closePaints() {
     const open = !this.colours.hidden
     this.colours.hidden = true
     return open
@@ -214,6 +226,7 @@ export class Home {
       const best = bestRun(stageAt(id, today(), weather), car)
       b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
     }
+    root.querySelector('.purse b')!.textContent = formatScore(this.wallet.balance)
     const board = root.querySelector<HTMLElement>('[data-board]')!
     board.dataset.board = place
     board.hidden = isCruise(place)
@@ -239,6 +252,7 @@ export class Home {
 
   close() {
     this.colours.remove()
+    this.purse.root.remove()
     this.root.remove()
   }
 }

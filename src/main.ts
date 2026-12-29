@@ -22,18 +22,21 @@ import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
 import { newPaints, paintOf } from './paints.ts'
+import { loadPlayer } from './player.ts'
 import { Pulse } from './pulse.ts'
 import { chooseCar, homeUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
 import { prettyDay, today } from './sim/daily.ts'
 import { FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
+import { Meter } from './sim/meter.ts'
 import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
 import { decodeTrace, encodeTrace } from './sim/trace.ts'
 import { Home, type Choice } from './ui/home.ts'
 import { WheelPanel } from './ui/wheel-panel.ts'
 import { formatRun, Hud, type Device, type StageInfo } from './ui/hud.ts'
+import { openWallet } from './wallet.ts'
 
 const boot = document.querySelector<HTMLElement>('#boot')!
 
@@ -45,6 +48,9 @@ async function start() {
   const settings = loadSettings()
   const race = newRun(RAPIER, stage, car)
   race.best = loadGhost(stage, car.id)
+  const wallet = openWallet(new Feats().done.size, Object.keys(loadDays()).length)
+  wallet.setName(loadPlayer()?.name ?? '')
+  const meter = new Meter(race, stage)
 
   const first = firstTier(settings.quality)
   // Smooth edges cannot be switched off later, and weak GPUs pay dearly for them.
@@ -164,6 +170,7 @@ async function start() {
         rank = `${place} of ${now.total} on the board`
       }
       hud.canLeave(true)
+      wallet.setName(board.name)
       if (board !== at.board) return
       if (since) await loadBoard()
       else {
@@ -418,7 +425,7 @@ async function start() {
       else if (code === 'ArrowDown') home.turnTab(1)
       else if (code === 'ArrowUp') home.turnTab(-1)
       else if (code === 'KeyV') home.turnCar(1)
-      else if (code === 'Escape' && !home.closePaints()) setPaused(true)
+      else if (code === 'Escape' && !home.closePanels()) setPaused(true)
     } else if (home) {
       // Settings over the front page: nothing behind them listens.
       if (code === 'Escape' || code === 'KeyP') setPaused(false)
@@ -519,12 +526,14 @@ async function start() {
     say: (text, tone, seconds) => hud.message(text, tone, seconds),
   })
   race.onEvent = (e) => {
+    meter.on(e)
     hud.setPhase(race.phase)
     feel.on(e)
     arcade?.on(e)
     switch (e.type) {
       case 'reset':
         rank = null
+        hud.earning(0)
         if (cruise) {
           cruise.wake()
           clearTimeout(hintsTimer)
@@ -565,6 +574,7 @@ async function start() {
         break
       case 'finish':
         pulse.finish()
+        bank()
         if (e.best && race.best) saveGhost(stage, car.id, race.best)
         if (arcade) {
           arcade.after((summary) => {
@@ -585,6 +595,12 @@ async function start() {
   hud.setPhase('waiting')
   hud.canLeave(!!here.board.name)
 
+  /** Points for the run just finished: into the wallet, whatever it was. */
+  const bank = () => {
+    if (!meter.done) return
+    wallet.earn(meter.done, `${place}, ${car.name.replace('the ', '')}`)
+    hud.banked(meter.done, wallet.balance)
+  }
   /** What the run has earned. */
   const news = () => {
     const fresh = newPaints(arcade?.feats.done.size ?? new Feats().done.size, longestStreak(loadDays()))
@@ -648,6 +664,9 @@ async function start() {
   const afterStep = () => {
     const v = race.vehicle
     feel.step()
+    meter.step()
+    // Five times a second is as often as anybody reads it.
+    if (race.clock % 12 === 0 && race.phase === 'racing') hud.earning(meter.sofar)
     if (!race.terrain) return arcade!.step()
     const slip = Math.max(...v.wheels.map((w) => w.slip))
     if (slip > 0.35) pad.rumble(slip * 0.22, 60)
@@ -712,7 +731,7 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, { play, board: lookAt, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
+    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
     view.show = true
   } else if (cruise) {
     startsNow()
@@ -723,7 +742,7 @@ async function start() {
   boot.remove()
 
   // A handle for the console and for the automated browser checks in tools/.
-  Object.assign(window, { looseapex: { race, view, quality, audio, settings, cruise } })
+  Object.assign(window, { looseapex: { race, view, quality, audio, settings, cruise, wallet, meter } })
 }
 
 start().catch((error: unknown) => {

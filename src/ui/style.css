@@ -276,3 +276,11 @@ body[data-device='touch'] .radio { bottom: auto; top: calc(max(10px, env(safe-ar
   .panel .cameras button, .clip .slow, .clip .picker button { min-height: 34px; }
   .clip .note { font-size: 13px; min-height: 0; } .clip h2 { font-size: 20px; } .clip .desk > button { margin-top: 6px; min-height: 40px; }
 }
+
+/* Apex points: on their way in at the side, paid in on the result. */
+.earning { position: absolute; right: var(--edge); top: calc(max(10px, env(safe-area-inset-top)) + 54px); font: italic 900 21px/1 system-ui, sans-serif; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: #ffd75e; }
+body[data-device='touch'] .earning { top: calc(max(10px, env(safe-area-inset-top)) + 108px); }
+.earned { margin-top: 10px; font-size: 14px; font-weight: 500; } .earned b { font: italic 900 19px/1 system-ui, sans-serif; color: #ffd75e; } .earned span { display: block; opacity: 0.75; }
+body[data-weather='snow'] .earning { text-shadow: 0 0 3px rgb(35 31 43 / 0.9), 0 1px 10px rgb(35 31 43 / 0.75); }
+@media (orientation: portrait) and (max-width: 640px) { body[data-device='touch'] .earning { top: calc(max(10px, env(safe-area-inset-top)) + 138px); } }
+@media (max-height: 460px) { .earned { margin-top: 5px; } .earned span { display: inline; margin-left: 8px; } }

@@ -1,10 +1,10 @@
 import type { StageConfig } from './config/stage.ts'
+import { loadPlayer, publicId, savePlayer, type Player } from './player.ts'
 import { boardOf } from './sim/board-id.ts'
 import { cleanName } from './sim/player-name.ts'
 
 /** The server that drives submitted runs again. VITE_BOARD points a build somewhere else. */
 export const SERVER = import.meta.env.VITE_BOARD ?? 'https://looseapex.vercel.app'
-const KEY = 'looseapex:player'
 
 export interface Row {
   player: string
@@ -25,12 +25,6 @@ export interface Standings {
   before?: Row[]
 }
 
-interface Player {
-  /** Proves these runs are mine. Never shown, never in a link. */
-  key: string
-  name: string
-}
-
 /** Looking from one board to the next and back should not ask twice. */
 const seen = new Map<string, { at: number; standings: Standings }>()
 const FRESH = 30_000
@@ -44,7 +38,7 @@ export class Board {
 
   constructor(stage: StageConfig) {
     this.id = boardOf(stage)
-    this.player = load()
+    this.player = loadPlayer()
   }
 
   get name() {
@@ -74,11 +68,7 @@ export class Board {
     const s = await ask<Standings>('/api/run', { board: this.id, key, name, trace })
     seen.clear()
     this.player = { key, name }
-    try {
-      localStorage.setItem(KEY, JSON.stringify(this.player))
-    } catch {
-      // Private mode: the name lasts for this visit.
-    }
+    savePlayer(this.player)
     await this.identify()
     return s
   }
@@ -90,26 +80,16 @@ export class Board {
     seen.clear()
     this.player = null
     this.me = ''
-    localStorage.removeItem(KEY)
+    savePlayer(null)
   }
 
   private async identify() {
     if (!this.player || this.me) return
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.player.key))
-    this.me = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
+    this.me = await publicId(this.player.key)
   }
 }
 
-function load(): Player | null {
-  try {
-    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return p && typeof p.key === 'string' && cleanName(p.name) ? p : null
-  } catch {
-    return null
-  }
-}
-
-async function ask<T>(path: string, body?: object): Promise<T> {
+export async function ask<T>(path: string, body?: object): Promise<T> {
   // text/plain keeps the browser from asking the server for permission first.
   const r = await fetch(SERVER + path, { signal: AbortSignal.timeout(20_000), ...(body && { method: 'POST', body: JSON.stringify(body) }) })
   const answer = await r.json()
