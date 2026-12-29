@@ -6,8 +6,9 @@ attribute vec4 life; // birth, duration, start size, end size
 attribute vec4 look; // rgb, gravity
 uniform float time;
 uniform float scale;
-uniform float shade;
+uniform vec3 shade;
 varying vec4 vColor;
+varying float vSoft;
 #include <fog_pars_vertex>
 void main() {
   float age = time - life.x;
@@ -16,9 +17,17 @@ void main() {
   // Velocity dies off quickly (air), gravity only matters for heavy bits.
   vec3 p = position + velocity * (1.0 - exp(-2.2 * age)) / 2.2;
   p.y -= 0.5 * look.w * age * age;
+  float size = mix(life.z, life.w, sqrt(t));
+  // Smoke stands on the road as it swells, and its flat pictures are held a little nearer to the
+  // eye than they are: else the road would cut each of them off in a straight line.
+  float smoke = look.w < 0.0 ? 1.0 : 0.0;
+  p.y += smoke * size * 0.3;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  vec4 near4 = projectionMatrix * vec4(mvPosition.xy, min(mvPosition.z + smoke * size * 0.45, -0.3), 1.0);
   gl_Position = projectionMatrix * mvPosition;
-  gl_PointSize = min(mix(life.z, life.w, sqrt(t)) * scale / -mvPosition.z, 260.0);
+  gl_Position.z = mix(gl_Position.z, near4.z / near4.w * gl_Position.w, smoke);
+  vSoft = smoke;
+  gl_PointSize = min(size * scale / -mvPosition.z, 260.0);
   // Fade when right in front of the lens so spray never blinds the driver.
   float near = smoothstep(1.2, 4.0, -mvPosition.z);
   // What rises is smoke, and thicker than dust.
@@ -27,12 +36,13 @@ void main() {
 }`
 const fragment = /* glsl */ `
 varying vec4 vColor;
+varying float vSoft;
 #include <fog_pars_fragment>
 void main() {
   vec2 d = gl_PointCoord - 0.5;
   float r = dot(d, d) * 4.0;
   if (r > 1.0) discard;
-  gl_FragColor = vec4(vColor.rgb, vColor.a * (1.0 - r * r));
+  gl_FragColor = vec4(vColor.rgb, vColor.a * mix(1.0 - r * r, (1.0 - r) * (1.0 - r) * 1.25, vSoft));
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`
@@ -60,7 +70,7 @@ export class Particles {
     this.material = new THREE.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, scale: { value: 700 }, shade: { value: 1 } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, scale: { value: 700 }, shade: { value: new THREE.Vector3(1, 1, 1) } }]),
       transparent: true,
       depthWrite: false,
       fog: true,
@@ -103,9 +113,9 @@ export class Particles {
     this.pending = 0
   }
 
-  /** Unlit as they are, somebody has to tell them it is dark. */
+  /** Unlit as they are, somebody has to tell them it is dark: 0 by day, 0.8 by moonlight. */
   dim(dark: number) {
-    this.material.uniforms.shade.value = 1 - 0.62 * dark
+    this.material.uniforms.shade.value.set(1 - 1.06 * dark, 1 - 1.02 * dark, 1 - 0.88 * dark)
   }
 
   clear() {
