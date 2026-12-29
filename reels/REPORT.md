@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round" at the end, `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round", `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`; under "Fourth round" at the end, `tienda-bed`, `diario-bed`, `fisica2-bed`, `tandem-bed`, `noche-bed`, `forko-bed`, `moto-bed` and `numeros-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -776,5 +776,253 @@ Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, en
 | 52 to 55 | 19.02 to 20.12 s | coupe drift held, close to the front wheel |
 | 55 | 20.12 s | flash, snapped |
 | 56 | 20.48 s | end |
+
+# Fourth round: garage and daily challenge
+
+Filmed on v4.17.1, after the garage (v4.16.0), the daily challenge (v4.17.0) and the shadow fix (v4.17.1) were merged, deployed and checked on the live site. The same rig: a script drives with the controls a player has and the game's own physics, one new picture for each of the 60 a second, rendered at twice the size and scaled down. Nothing is slowed down. No stretch of driving from an earlier reel is used again. No voice and no music in any file. The green giant stays out of the picture.
+
+The ring of light inside the shadows of wheels in low sun, mentioned in the third round, is fixed in the game and gone from these. The cause was not the gap between tyre and arch: the bodies have open arches and no floor, so low sun shone through the car.
+
+Suggested order, five a day with the third round mixed in: `tienda`, `moto`, `noche` · `diario`, `fisica2`, `forko` · `tandem`, `numeros`. Post `numeros` first if anything: its numbers get old by the day.
+
+## Q1. tienda-bed.mp4, the first paint and the first power
+
+| | |
+| --- | --- |
+| file | `tienda-bed.mp4`, no voice in it |
+| cover | `tienda-cover.jpg`: the tangerine coupe, "Cae en una tarde" |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 20.28 s, 1217 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 24.9 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -7.8 dBFS, hiss -44.5 dB |
+| black or frozen frames | none found |
+
+- The phone shows the real garage: 436 points, sky and sand tried on, tangerine bought for 400, 36 left. Then the first step of power for 4,000.
+- The points in the two wallets were put there for the film. The prices are the real ones. A good minute of driving is worth 100 to 200 points, so the first paint takes one session and the first power many.
+- The coupe in the last two shots really has that step of power, 8 % more, and wears that paint.
+- "El dinero no compra nada" is true today: there is no way to pay in the game. Do not post it again if that ever changes.
+- The game's menus are in English, the captions in Spanish.
+
+### Voiceover script, tienda
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.63 s | En este juego el dinero no compra nada. | El dinero no compra nada |
+| 2.97 s | 4.60 s | Aquí se paga conduciendo. | Se paga conduciendo |
+| 5.00 s | 7.87 s | Cuatrocientos puntos, y tienes tu primera pintura. | 400 puntos: tu primera pintura |
+| 7.99 s | 9.20 s | Cae en una tarde. | Cae en una tarde |
+| 9.99 s | 13.46 s | La potencia cuesta diez veces más. Esa hay que sudarla. | ¿Potencia? Diez veces más |
+| 13.85 s | 17.18 s | Y corre en su propia tabla, para que nadie compre un récord. | En su propia tabla. Sin trampas |
+| 17.50 s | 19.88 s | ¿Tú qué compras antes, color o caballos? | ¿Color o caballos? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## Q2. diario-bed.mp4, the daily challenge, met
+
+| | |
+| --- | --- |
+| file | `diario-bed.mp4`, no voice in it |
+| cover | `diario-cover.jpg`: the roadster in the forest, "Y aquí lo recuperas" |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 19.33 s, 1160 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 25.9 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -3.5 dBFS, hiss -23.7 dB |
+| black or frozen frames | none found |
+
+- The challenge of 29 December 2026: the forest, the roadster, under 1:39.00. The run in the film is that challenge, driven to the end in **1:30.42**, and the result on the phone is the game's own.
+- The words say "este", not "hoy", so it can be posted on any day. The challenge of that day will be another one.
+- The streak of three: the two days before were put into the phone for the film, the third is the run shown.
+- A script drove it with a player's controls. Do not present the time as somebody's record.
+
+### Voiceover script, diario
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.92 s | Cada día, un reto. El mismo para todo el mundo. | Un reto al día. El mismo para todos |
+| 3.09 s | 6.33 s | Este, bosque y Roadster, bajando de uno treinta y nueve. | Bosque. Roadster. Bajar de 1:39 |
+| 6.90 s | 8.97 s | Sin elegir coche y sin excusas. | Sin elegir coche. Sin excusas |
+| 9.40 s | 11.38 s | Aquí es donde se te va el tiempo. | Aquí se va el tiempo |
+| 11.80 s | 13.71 s | Y aquí es donde lo recuperas. | Y aquí lo recuperas |
+| 14.20 s | 16.03 s | Conseguido. Y la racha sube. | Conseguido. Sube la racha |
+| 16.70 s | 18.79 s | ¿Cuántos días seguidos aguantas? | ¿Cuántos días aguantas? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## Q3. fisica2-bed.mp4, why F1 cars weave
+
+| | |
+| --- | --- |
+| file | `fisica2-bed.mp4`, no voice in it |
+| cover | `fisica2-cover.jpg`: the blue boxer weaving head on, with the question |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 23.85 s, 1431 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 42.6 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -8.4 dBFS, hiss -43.9 dB |
+| black or frozen frames | none found |
+
+- The boxer weaves about 2.4 m to each side at 80 to 90 km/h, up to 1.4 g sideways, down the long straight of the Ardennes track. It is the game's own car, not an F1 car.
+- **The game does not simulate tyre temperature.** The four tyres from the simulation ("peso en cada rueda") show the real load on each wheel, frame by frame. The colours after that, from blue to red, are a drawing and say so on screen: "temperatura (ilustración)". They fill up with the real load, but no temperature is measured.
+- What is said was checked against explainers of weaving behind the safety car: tyres cool at low speed, cold ones have little grip, drivers weave and brake hard to put heat back. [Flow Racers](https://flowracers.com/blog/why-do-f1-drivers-weave-zig-zag/), [RTR Sports](https://rtrsports.com/en/blog/why-do-f1-cars-swerve-and-zig-zag/), [Tech Torque Media](https://techtorquemedia.com/why-formula-1-drivers-weave-behind-the-safety-car/). They are explainers, not team engineers.
+- Do not claim in the comments that the game has tyre temperature.
+
+### Voiceover script, fisica2
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.54 s | ¿Por qué los Fórmula uno van haciendo eses? | ¿Por qué los F1 van haciendo eses? |
+| 2.87 s | 5.48 s | No están jugando. Tienen las ruedas frías. | Tienen las ruedas frías |
+| 5.82 s | 8.04 s | Una goma fría está dura, y resbala. | Goma fría: dura, y resbala |
+| 8.42 s | 11.57 s | En cada ese, el peso cae sobre las ruedas de un lado. | El peso cae sobre un lado |
+| 11.97 s | 14.79 s | La goma se aplasta, se retuerce, y se calienta. | Se aplasta, se retuerce y se calienta |
+| 15.17 s | 17.08 s | Goma caliente, goma que agarra. | Goma caliente, goma que agarra |
+| 17.47 s | 20.42 s | Y también frenan fuerte, para meterles más calor. | Y frenan fuerte, para más calor |
+| 21.07 s | 23.48 s | ¿Lo sabías, o pensabas que se aburrían? | ¿Lo sabías, o pensabas que se aburrían? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## Q4. tandem-bed.mp4, two cars, one corner
+
+| | |
+| --- | --- |
+| file | `tandem-bed.mp4`, no voice in it |
+| cover | `tandem-cover.jpg`: the coupe and the boxer sideways together, seen from the front |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 15.30 s, 918 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 31.6 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -3.4 dBFS, hiss -20.7 dB |
+| black or frozen frames | none found |
+
+- **The game has no two-player drifting.** What it has is the ghost of another run. For this reel two real runs on the same road, each driven on its own, were put into one picture at the right distance. Do not say that you can drift against a friend at the same moment.
+- The cars do not touch: at least 1.3 m between the bodies in the closest shot, 2.3 m or more in the others. If they did, the game would not notice, since each run knows only itself.
+- Coupe in front, roadster or boxer behind: proving ground, quarry, old wood and bowl. Smoke, dust and marks of both are the game's own.
+- The first shot is the coupe alone, on purpose.
+
+### Voiceover script, tandem
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.68 s | Derrapar solo está bien. | Derrapar solo está bien |
+| 2.07 s | 5.07 s | Derrapar con otro pegado a la puerta es otra cosa. | Con otro pegado… es otra cosa |
+| 5.52 s | 6.86 s | El de delante manda. | El de delante manda |
+| 7.37 s | 9.19 s | El de atrás no puede fallar. | El de atrás no puede fallar |
+| 9.62 s | 12.02 s | Y si uno se pasa, se acabó para los dos. | Si uno se pasa, se acabó |
+| 12.42 s | 14.51 s | Etiqueta al que pondrías detrás. | Etiqueta al que pondrías detrás |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## Q5. noche-bed.mp4, the city at night from the seat
+
+| | |
+| --- | --- |
+| file | `noche-bed.mp4`, no voice in it |
+| cover | `noche-cover.jpg`: the neon city over the steering wheel |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 23.40 s, 1404 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 19.9 MB |
+| audio | engine, tyres and wind only, -24.0 LUFS, peak -16.6 dBFS, hiss -47.5 dB |
+| black or frozen frames | none found |
+
+- One take without a cut, the roadster through the city on the highway, 159 to 230 km/h. Five passes with almost no room and one between two cars. Nothing is touched.
+- No slides, by the owner's rule.
+- No text, no HUD, no voice. Engine low (-24 LUFS) under the owner's song, fading in and out.
+
+No voiceover script: the owner adds a song.
+
+## Q6. forko-bed.mp4, the XV's own reel
+
+| | |
+| --- | --- |
+| file | `forko-bed.mp4`, no voice in it |
+| cover | `forko-cover.jpg`: Forko on the highway at dusk, "Y entonces vio la autopista" |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 20.50 s, 1230 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 32.2 MB |
+| audio | engine, tyres and wind only, -20.0 LUFS, peak -6.6 dBFS, hiss -43.9 dB |
+| black or frozen frames | none found |
+
+- Half cozy, half not: forest and coast at 64 to 70 km/h, then the highway at 213 to 277, the coast at about 140 and the serpentine.
+- No slides: 2 degrees of slip at most on the roads.
+- The highway car is as fast as every car on the game's highway. Do not present those speeds as what a real XV does.
+- A little quieter than the others (-20 LUFS), so that a song fits under the voice.
+
+### Voiceover script, forko
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 3.10 s | Este es Forko. Mi coche de verdad, dentro del juego. | Este es Forko |
+| 3.90 s | 6.50 s | Tranquilo. Educado. De los que ceden el paso. | Tranquilo. Educado |
+| 9.75 s | 11.64 s | Y entonces vio la autopista. | Y entonces vio la autopista |
+| 13.10 s | 14.57 s | Se acabó la educación. | Se acabó la educación |
+| 16.20 s | 19.00 s | ¿Qué coche metemos después? El tuyo puede ser. | ¿Metemos el tuyo? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## Q7. moto-bed.mp4, the motorbike
+
+| | |
+| --- | --- |
+| file | `moto-bed.mp4`, no voice in it |
+| cover | `moto-cover.jpg`: the bike in the air over the desert |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 15.60 s, 936 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 30.0 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -2.5 dBFS, hiss -32.5 dB |
+| black or frozen frames | none found |
+
+- Hills, serpentine, coast and desert. It leans up to 57 degrees, and the jump in the desert lasts 1.45 s and gets 3.7 m off the ground.
+- The jump is one piece of one run, not slowed down.
+- "Seis coches" is right: crossover, hatch, coupe, truck, boxer, roadster.
+
+### Voiceover script, moto
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.79 s | Seis coches tiene el juego. Y luego está esto. | Seis coches. Y luego está esto |
+| 3.22 s | 5.73 s | Una moto. Porque alguien tenía que hacerlo. | Una moto. Alguien tenía que hacerlo |
+| 6.17 s | 7.46 s | Se tumba de verdad. | Se tumba de verdad |
+| 7.92 s | 9.81 s | Sale disparada de cada curva. | Sale disparada de cada curva |
+| 10.57 s | 12.74 s | Y en los saltos, aprietas los dientes. | En los saltos, aprietas los dientes |
+| 13.22 s | 14.40 s | ¿Moto o coche? | ¿Moto o coche? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## Q8. numeros-bed.mp4, the real numbers
+
+| | |
+| --- | --- |
+| file | `numeros-bed.mp4`, no voice in it |
+| cover | `numeros-cover.jpg`: "Pilotos en la tabla: 4" |
+| filmed on | v4.17.1 (`e3548ce`), modelled cars only |
+| duration | 19.05 s, 1143 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 36.6 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -4.3 dBFS, hiss -39.9 dB |
+| black or frozen frames | none found |
+
+- **Read on 29 December 2026, at about 13:20.** 5 days: first commit 24 December. 41 updates: pull requests merged into the game. 18,936 lines: source and server, without tests and tools. 528 runs started and 4 pilots with a time on a board: the game's own database, since counting began on 27 December.
+- **528 is not an audience.** It includes the owner's driving and automatic tests, and nobody can say how many. That is why the reel itself says that many are his own.
+- Lines of code say how much there is, not how good it is.
+- Post it within a day or two, or read the numbers again: the voice, the captions and the cover all carry them.
+
+### Voiceover script, numeros
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.95 s | Números de verdad, sin maquillar. | Números de verdad. Sin maquillar |
+| 2.37 s | 3.82 s | Cinco días de juego. | 5 días |
+| 4.22 s | 6.27 s | Cuarenta y una actualizaciones. | 41 actualizaciones |
+| 6.67 s | 9.09 s | Casi diecinueve mil líneas de código. | 18.936 líneas de código |
+| 9.52 s | 13.89 s | Quinientas veintiocho carreras empezadas. Y muchas son mías, probando. | 528 carreras. Muchas, mías |
+| 14.32 s | 16.13 s | Pilotos en la tabla: cuatro. | Pilotos en la tabla: 4 |
+| 16.57 s | 18.40 s | Sí, cuatro. ¿Quieres ser el quinto? | ¿Quieres ser el quinto? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
 
 ALL DONE
