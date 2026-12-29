@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round", `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`; under "Fourth round" at the end, `tienda-bed`, `diario-bed`, `fisica2-bed`, `tandem-bed`, `noche-bed`, `forko-bed`, `moto-bed` and `numeros-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round", `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`; under "Fourth round", `tienda-bed`, `diario-bed`, `fisica2-bed`, `tandem-bed`, `noche-bed`, `forko-bed`, `moto-bed` and `numeros-bed`; under "Fifth round" at the end, `humo-bed`, `japon-bed`, `m5-bed`, `v8-bed`, `electrico-bed`, `japos-bed`, `xalapa-bed` and `coches-v2-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -1031,7 +1031,7 @@ ALL DONE
 
 # Cars, second generation (v4.18.0)
 
-Phase 1 of the likeness task: the six cars, made again from photographs. Phase 2 (370Z, RX-7 FD, R34, Supra MK4) has **not been started**: it waits for the owner's blind verdict on these six.
+Phase 1 of the likeness task: the six cars, made again from photographs. The owner named all six at once. Phase 2 is under "Cars, third batch" below.
 
 ## The blind test
 
@@ -1118,3 +1118,369 @@ All from Wikimedia Commons. They were used to measure from and are in no file of
 | `truck-fl.jpg` | [Toyota Hilux, EMS 2024, Essen (P1032078).jpg](https://commons.wikimedia.org/wiki/File:Toyota_Hilux,_EMS_2024,_Essen_%28P1032078%29.jpg) | Matti Blume | CC BY-SA 4.0 |
 | `truck-front.jpg` | [Toyota GR DKR Hilux T1+ (53048552885).jpg](https://commons.wikimedia.org/wiki/File:Toyota_GR_DKR_Hilux_T1%2B_%2853048552885%29.jpg) | Andrew Basterfield | CC BY-SA 2.0 |
 | `truck-back.jpg` | [EMS 2024, Essen (P1032080).jpg](https://commons.wikimedia.org/wiki/File:EMS_2024,_Essen_%28P1032080%29.jpg) | Matti Blume | CC BY-SA 4.0 |
+
+# Cars, third batch: five from the comments (v4.19.0)
+
+Phase 2: the 370Z, RX-7 FD, Skyline GT-R R34 and Supra MK4 the owner asked for, and the M5 (E39) from the comments. All five are in the game, in the garage and in the points catalogue at the same prices as the rest. Nothing can be bought with money.
+
+## The blind test
+
+1. Open [silhouettes.jpg](cars-v3/silhouettes.jpg) and name the five cars.
+2. Only then open [silhouettes-answers.jpg](cars-v3/silhouettes-answers.jpg).
+3. The sheets below show the photograph and the game through the same camera.
+
+**That test has not been taken yet by anybody but the maker of the cars.** They were let into the game because their outlines lie within 2.8 to 3.5 mm of the photographs (median), as close as the six that were named at once. If one is not named, it goes back to the bench. The weakest bet is the 370Z from straight ahead.
+
+## Numbers
+
+| car in the game | nods to | sheet | triangles | KB | outline, median error | GPU ms, pass | no graphics card, ms a frame |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| six | Skyline GT-R R34 | [six.jpg](cars-v3/six.jpg) | 20.0k | 110 | 2.8 mm | 1.23 | 146 to 152 |
+| rotary | RX-7 FD | [rotary.jpg](cars-v3/rotary.jpg) | 20.2k | 105 | 3.2 mm | 1.21 to 1.25 | 147 to 149 |
+| fastback | 370Z | [fastback.jpg](cars-v3/fastback.jpg) | 19.2k | 101 | 3.5 mm | 1.16 to 1.20 | 147 |
+| tourer | Supra MK4 | [tourer.jpg](cars-v3/tourer.jpg) | 18.4k | 102 | 2.8 mm | 1.20 | 147 |
+| saloon | M5 E39 | [saloon.jpg](cars-v3/saloon.jpg) | 21.8k | 114 | 3.0 mm | 1.17 | 151 |
+| *before: boxer, v4.18.0* | | | 21.1k | 117 | | 1.21 | 150 |
+| *before: crossover, v4.18.0* | | | 21.9k | 121 | | 1.21 | 151 |
+
+- Low tier, 1366x768, same laptop, two runs. The same 137 draw calls. **FPS delta: none that can be told from noise** (0.05 ms at most on the GPU).
+- A car is fetched only when it is on the screen, so the other eleven cost a player nothing.
+- The simulation of the old cars is untouched: same times, same boards.
+
+## What the rest of the round costs
+
+| | low tier, GPU ms | no graphics card, ms a frame |
+| --- | --- | --- |
+| pass, for comparison | 1.17 | 135 |
+| forest, for comparison | not measured in this round | 169 |
+| the touge | 1.38 | 165 |
+| the docks | 1.11 | 189 at the start between the containers, about 115 in the yard |
+| Xalapa | 1.23 | 161 |
+
+- **The docks are the heaviest spot in the game without a graphics card**, for the first seconds.
+- Smoke comes out of the pool of particles that was there: one draw call, and a low tier keeps 45 % of the puffs. Without a graphics card a full slide costs 3 to 8 ms of about 115. On the highest tier at double density it costs about 0.15 ms of 5 on the GPU.
+- Two corrections followed while the reels were being filmed: v4.20.1 (the road cut the smoke off in straight lines, and it shone at night) and v4.20.2 (it was too small on dense screens).
+
+## Sound
+
+- All from recordings under CC0, checked on their pages; the list is in `docs/engine-recordings.md`. Share of the energy between 3.5 and 9 kHz, where a vacuum cleaner lives: six -38 dB, rotary -38, fastback -46, tourer -35, saloon and V8 -46, electric -50.
+- **The rotary is not a recording of a rotary.** No clean one under CC0 was found. It is a racing six counted as if it were a rotary. Do not claim otherwise in a comment.
+- The fastback borrows from the same racing six. The V8 was recorded on a Corvette C5, not on an M5.
+- V8 and electric can be put into any car in the garage, free. They change the sound and nothing else.
+
+## Known limits
+
+- **370Z, Skyline and M5, side**: the nearest free photographs are taken from a corner. The photograph called "front" on the Supra's sheet is taken from a corner too.
+- The Skyline's side photograph shows a car with other wheels, and one of the M5s has been fitted with gold ones. The game's follow the standard ones.
+- Low tiers draw the windows dark and shut, and no lacquer.
+- The start banner of the docks touches the containers beside it.
+
+## Skipped
+
+Nothing that was asked for was left out. Xalapa is an homage and not a map of the city; the touge and the docks are invented places.
+
+## Photographs
+
+All from Wikimedia Commons. They were used to measure from and are in no file of the game. On the sheets their background is taken out; every photograph there keeps its own licence, named beside it, and so does the altered version.
+
+| name | photograph | by | licence |
+| --- | --- | --- | --- |
+| `rx7-front` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (1).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%281%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-fl` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (2).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%282%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-side` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (3).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%283%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-rl` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (4).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%284%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-back` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (5).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%285%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-fl2` | [Mazda RX-7 Spirit R (FD3S) (front three-quarter view) at Mazda Museum.jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_Spirit_R_%28FD3S%29_%28front_three-quarter_view%29_at_Mazda_Museum.jpg) | Aos.1905 | CC BY 4.0 |
+| `rx7-mirror` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (6).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%286%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-lamp` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (7).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%287%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-tail` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (8).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%288%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rx7-rim` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (9).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%289%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `r34-fl` | [2001 Nissan Skyline GT-R V-Spec II R34 (79241).jpg](https://commons.wikimedia.org/wiki/File:2001_Nissan_Skyline_GT-R_V-Spec_II_R34_%2879241%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `r34-rr` | [2001 Nissan Skyline GT-R V-Spec II R34 (56664).jpg](https://commons.wikimedia.org/wiki/File:2001_Nissan_Skyline_GT-R_V-Spec_II_R34_%2856664%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `r34-fr` | [Nissan Skyline GT-R R34, 09-21-2025.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_R34,_09-21-2025.jpg) | 2000chevymontecarlo | CC BY-SA 4.0 |
+| `r34-fl2` | [Nissan Skyline GT-R R34 V Spec II.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_R34_V_Spec_II.jpg) | TTTNIS | CC0 |
+| `r34-back` | [Nissan Skyline R34 GT-R GF-BNR34 White (7).jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_GT-R_GF-BNR34_White_%287%29.jpg) | Damian B Oh | CC BY-SA 4.0 |
+| `r34-side` | [Nissan Skyline R34 GT-R black.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_GT-R_black.jpg) | Midnight Runner | CC BY-SA 3.0 |
+| `r34-rr2` | [Nissan Skyline GT-R V-Spec II 2.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_V-Spec_II_2.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `r34-front` | [Nissan Skyline R34 GT-R GF-BNR34 White (2).jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_GT-R_GF-BNR34_White_%282%29.jpg) | Damian B Oh | CC BY-SA 4.0 |
+| `z370-fl` | [2013 Nissan 370Z (Z34 MY13.5) coupe (2015-06-18) 01.jpg](https://commons.wikimedia.org/wiki/File:2013_Nissan_370Z_%28Z34_MY13.5%29_coupe_%282015-06-18%29_01.jpg) | OSX | Public domain |
+| `z370-rl` | [2013 Nissan 370Z (Z34 MY13.5) coupe (2015-06-18) 02.jpg](https://commons.wikimedia.org/wiki/File:2013_Nissan_370Z_%28Z34_MY13.5%29_coupe_%282015-06-18%29_02.jpg) | OSX | Public domain |
+| `z370-fl2` | [2016 Nissan 370Z GT V6 3.7.jpg](https://commons.wikimedia.org/wiki/File:2016_Nissan_370Z_GT_V6_3.7.jpg) | Vauxford | CC BY-SA 4.0 |
+| `z370-rr` | [2016 Nissan 370Z, Rear Right, 05-21-2020.jpg](https://commons.wikimedia.org/wiki/File:2016_Nissan_370Z,_Rear_Right,_05-21-2020.jpg) | SsmIntrigue | CC BY-SA 4.0 |
+| `z370-rear2` | [2018 Nissan 370Z - 52724103060.jpg](https://commons.wikimedia.org/wiki/File:2018_Nissan_370Z_-_52724103060.jpg) | Hugh Llewelyn | CC BY-SA 2.0 |
+| `z370-front` | [2010 Nissan 370Z.jpg](https://commons.wikimedia.org/wiki/File:2010_Nissan_370Z.jpg) | Rutger van der Maar | CC BY 2.0 |
+| `z370-fr` | [2011 Nissan 370Z GT V6 4.0.jpg](https://commons.wikimedia.org/wiki/File:2011_Nissan_370Z_GT_V6_4.0.jpg) | Vauxford | CC BY-SA 4.0 |
+| `z370-side` | [2019 Nissan 370Z Coupe.jpg](https://commons.wikimedia.org/wiki/File:2019_Nissan_370Z_Coupe.jpg) | hugh llewelyn | CC BY-SA 2.0 |
+| `z370-side1` | [NISSAN 370Z (3106410873).jpg](https://commons.wikimedia.org/wiki/File:NISSAN_370Z_%283106410873%29.jpg) | MIKI Yoshihito | CC BY 2.0 |
+| `z370-side2` | [NISSAN 370Z (3106413393).jpg](https://commons.wikimedia.org/wiki/File:NISSAN_370Z_%283106413393%29.jpg) | MIKI Yoshihito | CC BY 2.0 |
+| `z370-fl3` | [NISSAN 370Z (3106408203).jpg](https://commons.wikimedia.org/wiki/File:NISSAN_370Z_%283106408203%29.jpg) | MIKI Yoshihito | CC BY 2.0 |
+| `supra-a` | [1996-2002 Toyota Supra.jpg](https://commons.wikimedia.org/wiki/File:1996-2002_Toyota_Supra.jpg) | TTTNIS | CC0 |
+| `supra-b` | [1996-2002 Toyota Supra rear.jpg](https://commons.wikimedia.org/wiki/File:1996-2002_Toyota_Supra_rear.jpg) | TTTNIS | CC0 |
+| `supra-c` | [1997 Toyota Supra (49477).jpg](https://commons.wikimedia.org/wiki/File:1997_Toyota_Supra_%2849477%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `supra-back` | [1997 Toyota Supra (54603).jpg](https://commons.wikimedia.org/wiki/File:1997_Toyota_Supra_%2854603%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `supra-side` | [Ryan supra.JPG](https://commons.wikimedia.org/wiki/File:Ryan_supra.JPG) | not named on the page | Public domain |
+| `supra-d` | [Toyota E-JZA80 Supra GZ Aerotop (16042321024).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-JZA80_Supra_GZ_Aerotop_%2816042321024%29.jpg) | Jacob Frey 4A | CC BY 2.0 |
+| `supra-e` | [Toyota E-JZA80 Supra GZ Aerotop (16042321030).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-JZA80_Supra_GZ_Aerotop_%2816042321030%29.jpg) | Jacob Frey 4A | CC BY 2.0 |
+| `supra-f` | [Toyota E-JZA80 Supra 15th Anniversary Limited Edition (16042321062).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-JZA80_Supra_15th_Anniversary_Limited_Edition_%2816042321062%29.jpg) | Jacob Frey 4A | CC BY 2.0 |
+| `m5-a` | [2002 BMW M5 BS O24.jpg](https://commons.wikimedia.org/wiki/File:2002_BMW_M5_BS_O24.jpg) | MrWalkr | CC BY-SA 4.0 |
+| `m5-b` | [2001 BMW M5 1.jpg](https://commons.wikimedia.org/wiki/File:2001_BMW_M5_1.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `m5-c` | [2001 BMW M5 (81341).jpg](https://commons.wikimedia.org/wiki/File:2001_BMW_M5_%2881341%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `m5-d` | [BMW M5 (13833138594).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%2813833138594%29.jpg) | ilikewaffles11 | CC BY 2.0 |
+| `m5-e` | [BMW M5 (13832796285).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%2813832796285%29.jpg) | ilikewaffles11 | CC BY 2.0 |
+| `m5-side` | [8new.JPG](https://commons.wikimedia.org/wiki/File:8new.JPG) | Uber-goober74 | Public domain |
+| `m5-front` | [2003 BMW M5 (E39) (6307329802).jpg](https://commons.wikimedia.org/wiki/File:2003_BMW_M5_%28E39%29_%286307329802%29.jpg) | Spanish Coches | CC BY 2.0 |
+| `m5-f` | [BMW M5 (2002) - Flickr - The Car Spy (15).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%282002%29_-_Flickr_-_The_Car_Spy_%2815%29.jpg) | The Car Spy | CC BY 2.0 |
+| `m5-g` | [BMW E39 M5 (25287930372).jpg](https://commons.wikimedia.org/wiki/File:BMW_E39_M5_%2825287930372%29.jpg) | Adam Court | CC BY 2.0 |
+
+# Fifth round: what the comments asked for
+
+Filmed on v4.20.2 (`71a18df`), after the five cars and the two engines (v4.19.0), smoke, Japan and Xalapa (v4.20.0) and two corrections to the smoke (v4.20.1, v4.20.2) were merged, deployed and checked on the live site. Five shots without smoke (four of `v8`, the first of `japos`) were filmed on v4.20.1, which differs only in the size of smoke. Only the "before" pictures come from older builds, and each reel says which. The same rig as before: a script drives with the controls a player has and the game's own physics, one new picture for each of the 60 a second, rendered at twice the size and scaled down. Nothing is slowed down. Except for before and after, which must show the same metres of road twice, no stretch of driving is used in two shots, here or in an earlier reel. No voice and no music in any file. In `xalapa`, `electrico` and `coches-v2` the hiss of wet tarmac and gravel above about 4 kHz was turned down by 14 dB; nothing else was done to the sound but levels. The lettering is Space Grotesk Bold.
+
+The words are Mexican Spanish: "pidieron", not "pedisteis"; carro, llanta, troca, tu jefa.
+
+Suggested order, for five a day with two from the owner and three from Muse: `humo`, `m5`, `japos` · `japon`, `v8`, `coches-v2` · `xalapa`, `electrico`. Post `xalapa` around seven in the evening in Mexico if it can be chosen, and answer whoever asked for each thing with the link to its reel.
+
+## P1. humo-bed.mp4, they asked for smoke
+
+| | |
+| --- | --- |
+| file | `humo-bed.mp4`, no voice in it |
+| cover | `humo-cover.jpg`: the white coupe sideways in its own smoke, "Cada llanta echa el suyo" |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 20.00 s, 1200 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 34.2 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -6.9 dBFS, hiss -32.7 dB |
+| black or frozen frames | none found |
+
+- The second shot is the game **before**: v4.19.0, the same corner, the same car, the same inputs as the third.
+- "Más de lado, más humo" and "cada llanta echa el suyo" are how it works: the smoke of each wheel follows the slip of that wheel.
+- The slides are deliberate drifts; that is the subject.
+- A phone on the low setting draws fewer puffs than the film, which is on the highest one.
+
+### Voiceover script, humo
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.50 s | Pon humo, nos dijeron. | «Pon humo», nos dijeron |
+| 2.02 s | 4.89 s | Así estaba antes. Una nubecita, toda triste. | Antes: una nubecita triste |
+| 5.32 s | 6.68 s | Y así está ahora. | Ahora: esto |
+| 7.62 s | 9.79 s | Entre más de lado vas, más humo sale. | Más de lado, más humo |
+| 10.52 s | 13.23 s | Cada llanta echa el suyo, según lo que patina. | Cada llanta echa el suyo |
+| 13.72 s | 15.97 s | Y sí. De noche se ve todavía mejor. | De noche, todavía mejor |
+| 16.72 s | 19.30 s | ¿Qué le ponemos ahora? Los estamos leyendo. | ¿Qué le ponemos ahora? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P2. japon-bed.mp4, the two places in Japan
+
+| | |
+| --- | --- |
+| file | `japon-bed.mp4`, no voice in it |
+| cover | `japon-cover.jpg`: the yellow rotary between the cherry trees, "De día, con cerezos" |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 21.30 s, 1278 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 46.9 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -6.4 dBFS, hiss -34.6 dB |
+| black or frozen frames | none found |
+
+- The touge and the docks are invented places, not copies of real ones, so no name of a real pass is said. Do not add one.
+- Both are open to everybody, by day and by night: menu, "Yours".
+- Five hairpins is the real count.
+- Night is a look, it has no board of its own: the times count on the same board as by day.
+
+### Voiceover script, japon
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.60 s | Pidieron mapas de Japón para driftear. | Pidieron mapas de Japón |
+| 3.12 s | 6.05 s | Pues va un touge. Una montaña entera, de bajada. | Un touge. Todo de bajada |
+| 6.52 s | 9.52 s | Cinco curvas cerradísimas, una debajo de la otra. | Cinco curvas cerradísimas |
+| 9.92 s | 11.90 s | De día, con los cerezos en flor. | De día, con cerezos |
+| 12.52 s | 14.25 s | O de noche, como debe ser. | O de noche, como debe ser |
+| 15.42 s | 18.35 s | Y un puerto, para quemar llanta entre contenedores. | Y un puerto, para quemar llanta |
+| 18.82 s | 20.60 s | ¿Montaña o puerto? Te leo. | ¿Montaña o puerto? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P3. m5-bed.mp4, the M5, silhouette first
+
+| | |
+| --- | --- |
+| file | `m5-bed.mp4`, no voice in it |
+| cover | `m5-cover.jpg`: "Ahí está", the car seen for the first time |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 20.10 s, 1206 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 33.3 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -6.9 dBFS, hiss -39.6 dB |
+| black or frozen frames | none found |
+
+- The black shapes are the game's own model with everything on it painted black, on the real road.
+- The words never name the make. The car carries no badge and its plate is blank. Naming it in the comments is for those who comment.
+- "Ocho cilindros": the car in the game sounds like a V8, from a real recording of one.
+
+### Voiceover script, m5
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.32 s | A ver si lo sacas por la pura silueta. | ¿Lo sacas por la silueta? |
+| 3.52 s | 4.58 s | Cuatro puertas. | Cuatro puertas |
+| 5.42 s | 6.62 s | Ocho cilindros. | Ocho cilindros |
+| 7.72 s | 9.79 s | Y nos lo pidieron en los comentarios. | Lo pidieron en los comentarios |
+| 10.32 s | 11.14 s | Ahí está. | Ahí está |
+| 13.92 s | 16.43 s | No trae logos, pero tú ya sabes cuál es. | Sin logos. Tú ya sabes |
+| 17.32 s | 18.42 s | ¿Qué carro sigue? | ¿Qué carro sigue? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P4. v8-bed.mp4, sound test, boxer against V8
+
+| | |
+| --- | --- |
+| file | `v8-bed.mp4`, no voice in it |
+| cover | `v8-cover.jpg`: the saloon, "2. El V8" |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 22.40 s, 1344 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 38.9 MB |
+| audio | engine, tyres and wind only, -15.0 LUFS, peak -6.7 dBFS, hiss -39.2 dB |
+| black or frozen frames | none found |
+
+- Both sounds are the game's own, made from real recordings under a CC0 licence, the pitch following the engine speed. Nothing was added for the film.
+- The two were brought closer together in loudness for the film.
+- **Speak only at the times in the table** and leave everything between to the engine, or nobody hears the test.
+- Loudest of the round on purpose (-15 LUFS).
+
+### Voiceover script, v8
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.31 s | Ponte audífonos. | Ponte audífonos |
+| 1.90 s | 3.06 s | Uno. El bóxer. | 1. El bóxer |
+| 6.52 s | 7.77 s | Dos. El ve ocho. | 2. El V8 |
+| 13.12 s | 14.21 s | Otra vez. Uno. | Otra vez: 1 |
+| 16.52 s | 17.14 s | Y dos. | 2 |
+| 19.92 s | 21.86 s | ¿Con cuál te quedas? Uno o dos. | ¿Con cuál te quedas? ¿1 o 2? |
+
+Voice at about -14 LUFS. Duck the engine only under the spoken words and bring it back at once: here the engine is the subject.
+
+## P5. electrico-bed.mp4, the electric motor
+
+| | |
+| --- | --- |
+| file | `electrico-bed.mp4`, no voice in it |
+| cover | `electrico-cover.jpg`: the pick-up in the desert, "Carrito de golf con problemas de ira" |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 20.80 s, 1248 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 37.0 MB |
+| audio | engine, tyres and wind only, -16.9 LUFS, peak -5.6 dBFS, hiss -38.1 dB |
+| black or frozen frames | none found |
+
+- The first shot and the last have the car's own engine; the four between them have the electric sound that can be chosen in the garage, under "sound". It is free for everybody.
+- **It is a sound and nothing more.** The car is as heavy and as fast as before. Do not say it is quicker.
+- "No despierta a tu jefa" is a joke, and so is the golf cart.
+
+### Voiceover script, electrico
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.61 s | Así suena de fábrica. | Así suena de fábrica |
+| 3.02 s | 4.76 s | Y así con motor eléctrico. | Y así, eléctrico |
+| 6.62 s | 10.24 s | Ya puedes llegar a las tres de la mañana sin despertar a tu jefa. | Llegas a las 3am y tu jefa ni se entera |
+| 11.02 s | 13.76 s | Se lo puedes poner a cualquiera. Hasta a la troca. | Hasta a la troca |
+| 14.42 s | 17.07 s | Suena a carrito de golf con problemas de ira. | Carrito de golf con problemas de ira |
+| 17.72 s | 20.10 s | ¿Eléctrico, o que se entere toda la cuadra? | ¿Eléctrico, o que se entere toda la cuadra? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P6. japos-bed.mp4, four from Japan
+
+| | |
+| --- | --- |
+| file | `japos-bed.mp4`, no voice in it |
+| cover | `japos-cover.jpg`: number 1 on the touge |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 24.40 s, 1464 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 43.6 MB |
+| audio | engine, tyres and wind only, -23.0 LUFS, peak -14.1 dBFS, hiss -34.5 dB |
+| black or frozen frames | none found |
+
+- Song reel: captions only, no script. The engine is low (-23 LUFS) under the song.
+- The order is 1 blue, 2 yellow, 3 white, 4 orange. The answers are left to the comments; the models' names are nowhere in the picture.
+- The black shapes at the start are number 1 and number 4.
+
+### Song
+
+**"Deja Vu", Dave Rodgers.** Start it at **1:03.6** of the original (4:20 long). Cuts fall every 3.05 s, which is eight beats at its tempo, and the first "Déjà vu" of the chorus (1:09.75) lands on the cut to number 1 at 6.1 s.
+
+The times come from published synced lyrics, not from listening to the record, and Instagram may offer another version. Check by ear: if "Déjà vu" does not land on the first car in colour, move the start by the difference. Song at full level, the bed under it as it is.
+
+## P7. xalapa-bed.mp4, for Xalapa
+
+| | |
+| --- | --- |
+| file | `xalapa-bed.mp4`, no voice in it |
+| cover | `xalapa-cover.jpg`: the little car under the cathedral |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 22.30 s, 1338 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 41.7 MB |
+| audio | engine, tyres and wind only, -16.9 LUFS, peak -6.8 dBFS, hiss -36.1 dB |
+| black or frozen frames | none found |
+
+- **Not a map.** One road of the game with what people from there would look for: the cathedral with its one tower, painted houses going downhill, paper flags, the lakes, Macuiltépetl, coffee and the signs to Coatepec, an Olmec head, fine rain. The reel says so itself: "No es un mapa. Es un saludo".
+- The order of things along the road is invented. Do not claim distances or street names in the comments.
+- The head stands for those in the museum of anthropology. It is no copy of a certain one.
+- The one slide, in the coffee, is a deliberate drift of the saloon.
+
+### Voiceover script, xalapa
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.81 s | Xalapa, esto es pa ustedes. | Xalapa, esto es pa ustedes |
+| 2.52 s | 4.52 s | La catedral, con su única torre. | La catedral, con su única torre |
+| 5.02 s | 7.00 s | Las calles de colores, y de bajada. | Las calles, de colores y de bajada |
+| 8.42 s | 11.29 s | El Macuiltépetl, y el chipichipi que no perdona. | El Macuiltépetl y su chipichipi |
+| 12.42 s | 14.40 s | Y el café, camino a Coatepec. | Y el café, camino a Coatepec |
+| 15.62 s | 17.91 s | No es un mapa exacto. Es un saludo. | No es un mapa. Es un saludo |
+| 18.82 s | 21.31 s | Etiqueta a un xalapeño. ¿Qué ciudad sigue? | Etiqueta a un xalapeño |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P8. coches-v2-bed.mp4, 65 % before, and now?
+
+| | |
+| --- | --- |
+| file | `coches-v2-bed.mp4`, no voice in it |
+| cover | `coches-v2-cover.jpg`: the new coupe, "¿Y ahora?" |
+| filmed on | v4.20.2 (`71a18df`) |
+| duration | 28.80 s, 1728 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 56.6 MB |
+| audio | engine, tyres and wind only, -16.9 LUFS, peak -8.3 dBFS, hiss -45.3 dB |
+| black or frozen frames | none found |
+
+- The first caption changes to "¿Y ahora?" at 2.3 s, while the first line is still being said.
+- Before: v4.17.1. Now: v4.20.2. The same road, the same inputs and the same camera for both.
+- The three black shapes at the end are crossover, roadster and hatch, in this order. The answers are not in the reel.
+- "65 %" is what the owner was told, an opinion and not a measurement. The new cars are not given a number for that reason.
+
+### Voiceover script, coches-v2
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 4.25 s | Nos dijeron que los carros se parecían un sesenta y cinco por ciento. | Antes: 65% |
+| 4.65 s | 6.23 s | Y tenían razón. Mira. | Y tenían razón |
+| 8.42 s | 11.24 s | Los hicimos otra vez, midiéndolos sobre fotos. | Los hicimos otra vez |
+| 14.82 s | 15.94 s | Antes. Y ahora. | Antes y ahora |
+| 21.22 s | 23.22 s | Ahora te toca a ti. ¿Cuál es este? | Te toca. ¿Cuál es? |
+| 23.82 s | 24.54 s | ¿Y este? | ¿Y este? |
+| 25.52 s | 27.63 s | ¿Y este? Contesta sin hacer trampa. | ¿Y este? Sin trampa |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+ALL DONE
