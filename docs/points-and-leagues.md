@@ -25,10 +25,26 @@ flowchart LR
     I[inputs] --> S[simulation] --> M[meter] -->|finish| W[(wallet: ledger on this device)]
     E[economy.ts] --> M
     W --> H[menu and result]
-    C[catalogue: empty] -.-> P[shop, later] -.->|spend| W
 ```
 
 ## the friends league
+
+```mermaid
+sequenceDiagram
+    participant A as one friend
+    participant S as server
+    participant B as another friend
+    A->>S: make a league: name, nickname
+    S-->>A: code and link
+    A->>B: the link, over any chat
+    B->>S: join: code, nickname
+    B->>B: drives. the wallet pays at once
+    B->>S: the inputs of the run, no points
+    S->>S: drives it again with the same meter
+    S-->>B: counted
+    A->>S: open the league
+    S-->>A: points and bests of both
+```
 
 - **make, invite, join.** a league has a name and a code of six letters and digits, none of which look alike. the link is the menu with `?league=CODE`. whoever opens it types a nickname and is in. at most 50 people in a league and five leagues a person
 - **two tables.** points from all driving since the league was made, or since Monday (UTC) when it is weekly, and the best of everyone on every road. bests stay when the points begin again. bests from before joining are sent once and pay nothing
@@ -54,3 +70,38 @@ what this does not stop: somebody who writes a program that really drives well. 
 ### where it runs
 
 on what was there: the function on vercel and the postgres on neon, both on the free tier. the tables (`pilots`, `leagues`, `members`, `points`, `bests`, `paid`) make themselves. traces of league runs are driven and thrown away, only their hash stays. the game itself is still a static page and works without any of it.
+
+## where it stands and what comes next
+
+solid is live. dashed is planned: nothing in the game promises it, and none of it has a date.
+
+```mermaid
+flowchart TB
+    subgraph now [live since v4.15]
+        D[a finished run] --> M[meter, economy.ts]
+        M --> W[(wallet on this device)]
+        D -->|inputs only| R[server drives it again] --> T[(league points and bests)]
+    end
+    subgraph shop [first: the shop]
+        C[catalogue gets paints and cars] -.-> G[garage: what is owned]
+    end
+    subgraph up [second: upgrades]
+        U[power, tyres, weight, in steps] -.-> X[a tuned car has boards of its own]
+    end
+    subgraph se [third: seasons]
+        Q[a league keeps its winners] -.-> Z[a new table every few weeks]
+    end
+    W -.->|spend| C
+    G -.-> U
+    T -.-> Q
+```
+
+1. **the shop.** paints first: they change nothing but looks, so they are the safe way to find out whether the prices are right. then cars. every car and paint that is free or earned today stays that way. to do: fill `catalogue`, a panel, and a check of what a wallet owns where a car is chosen. `spend`, `owns` and the order of steps are there and tested
+2. **upgrades.** they change the physics, and that is why they are second. a run has to say which parts the car had, or the server cannot drive it again. so: a new trace version with the parts in it, and separate boards for tuned cars. the public boards of today stay for standard cars, everyone in the same one. points can only be earned by driving, never bought
+3. **seasons.** a weekly league forgets its winner on Monday. a season would keep the last tables and show who won. `points` is stored by day on the server, so past weeks can still be added up. nothing has to be collected first
+
+### known limits, to decide before the shop
+
+- the wallet lives in one browser. clearing its data clears the points, and somebody who opens the developer tools can write any number into it. that is fine while points buy nothing that others see. paints do not change that. anything that gives an advantage must be checked against what the server has counted, not against the wallet
+- the server only counts for people in a league, from the day they join. somebody without one has a wallet and nothing on the server
+- a new phone is a new player. moving a key between devices without an account needs a design of its own
