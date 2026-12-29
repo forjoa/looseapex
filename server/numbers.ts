@@ -35,7 +35,7 @@ export async function beat(sql: Sql, b: Record<string, unknown>) {
 const pilots = (sql: Sql, since: string) => sql('select board, player, name from runs where created_at >= $1 order by created_at desc', [since])
 
 /** The road a board belongs to. */
-const roadOf = (board: string) => (board.startsWith('day-') ? 'daily' : board.startsWith('rush-') ? 'rush' : board.replace(/:.*/, '').replace(/-(rain|snow)$/, ''))
+const roadOf = (board: string) => (board.startsWith('day-') ? 'daily' : board.startsWith('rush-') ? 'rush' : board.startsWith('dare-') ? 'dare' : board.replace(/:.*/, '').replace(/-(rain|snow)$/, ''))
 const spread = (rows: Record<string, unknown>[]) => {
   const roads = new Map<string, Set<unknown>>()
   for (const r of rows) {

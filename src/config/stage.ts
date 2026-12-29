@@ -50,6 +50,10 @@ export interface StageConfig {
   woods?: WoodsConfig
   /** No clock, no gates, no end: a loop to drive for its own sake. */
   cruise?: boolean
+  /** On the challenge of a day: the only car it is driven in, the ticks or points to reach, and the road it borrows. */
+  only?: string
+  target?: number
+  card?: string
   /** The same place by moonlight. */
   night?: boolean
   /** Present where the road follows a drawn line instead of sections. */

@@ -3,7 +3,7 @@ import { cars, keyOf } from '../config/cars.ts'
 import { byNight, isCruise } from '../config/cruises.ts'
 import { changeable } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
-import { loadDays, longestStreak, streak } from '../days.ts'
+import { loadDares, loadDays, longestStreak, streak } from '../days.ts'
 import { Feats } from '../feats.ts'
 import { mineAt } from '../garage.ts'
 import { has, paintOf, paints } from '../paints.ts'
@@ -13,7 +13,7 @@ import { today } from '../sim/daily.ts'
 import { bestRun } from '../sim/ghost.ts'
 import type { Wallet } from '../wallet.ts'
 import type { GaragePanel } from './garage-panel.ts'
-import { formatRun, formatScore } from './hud.ts'
+import { formatRun, formatScore, formatTime } from './hud.ts'
 import { Purse } from './purse.ts'
 
 export interface Choice {
@@ -30,6 +30,7 @@ const groups: readonly { id: string; name: string; line: string; cards: readonly
     ['rush', 'Rush hour', 'New every day, the same cars for everyone'],
   ] },
   { id: 'roads', name: 'Roads', line: 'From one end to the other, against the clock.', cards: [
+    ['dare', 'Challenge', ''],
     ['daily', 'Today', 'A new road every day, the same for everyone'],
     ['pass', 'Pass', 'Asphalt, dirt and snow'],
     ['serpent', 'Serpent', 'One bend into the next'],
@@ -162,31 +163,40 @@ export class Home {
     this.openTab((groupOf(this.choice.place) + by + groups.length) % groups.length)
   }
   private set(c: Partial<Choice>) {
+    const was = this.shownCar.id
     this.choice = { ...this.choice, ...c }
     this.draw()
+    if (this.shownCar.id !== was) this.showCar()
+  }
+  /** The car on show: the one chosen, or the one this place is driven in. */
+  private get shownCar() {
+    const { place, car, weather } = this.choice
+    return mineAt(car, stageAt(place, today(), weather))
   }
   turnCar(by: number) {
+    // The challenge is the same car for everyone.
+    if (this.choice.place === 'dare') return
     const ids = Object.keys(cars)
     const car = ids[(ids.indexOf(this.choice.car) + by + ids.length) % ids.length]
     this.set({ car })
-    this.showCar()
   }
   private showCar() {
-    const { car } = this.choice
-    this.onCar(Object.values(cars).find((c) => c.id === car)!, paintOf(car).color)
+    const { id } = this.shownCar
+    this.onCar(cars[id], paintOf(id).color)
   }
   private async openGarage() {
     try {
       const { GaragePanel } = await import('./garage-panel.ts')
-      this.garage ??= new GaragePanel(this.parent, this.wallet, this.choice.car, this.goals, this.days, {
-        show: (paint) => this.onCar(cars[this.choice.car], paint),
+      this.garage ??= new GaragePanel(this.parent, this.wallet, this.shownCar.id, this.goals, this.days, {
+        show: (paint) => this.onCar(cars[this.shownCar.id], paint),
         turn: (by) => {
           this.turnCar(by)
-          return this.choice.car
+          return this.shownCar.id
         },
         changed: () => this.draw(),
       })
-      this.garage.open(this.choice.car)
+      this.garage.root.toggleAttribute('data-locked', this.choice.place === 'dare')
+      this.garage.open(this.shownCar.id)
     } catch (e) {
       console.warn(e)
       this.trouble()
@@ -203,13 +213,15 @@ export class Home {
   }
 
   private draw() {
-    const { place, car, weather } = this.choice
-    const { root } = this
+    const { place, weather } = this.choice
+    const { root, shownCar } = this
+    const car = shownCar.id
+    const dares = loadDares()
+    const inARow = streak(dares)
     const played = loadDays()
     const n = streak(played)
     const mine = paintOf(car)
     const got = paints.filter((p) => has(p, this.goals, this.days, this.wallet))
-    const at = (id: Place) => keyOf(mineAt(car, !!stageAt(id, today(), weather).endless))
     const open = groupOf(place)
     this.last[open] = byDay(place)
     if (open !== this.shown) {
@@ -224,17 +236,23 @@ export class Home {
     }
     for (const b of root.querySelectorAll<HTMLElement>('[data-place]')) {
       const id = b.dataset.place as Place
-      b.style.backgroundImage = `url(./cards/${isCruise(id) ? byNight(id, this.dark) : id}.jpg)`
+      const stage = stageAt(id, today(), weather)
+      b.style.backgroundImage = `url(./cards/${stage.card ?? (isCruise(id) ? byNight(id, this.dark) : id)}.jpg)`
       b.setAttribute('aria-pressed', String(id === byDay(place)))
-      const best = bestRun(stageAt(id, today(), weather), at(id))
-      b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
+      const best = bestRun(stage, keyOf(mineAt(this.choice.car, stage)))
+      if (stage.target) {
+        b.querySelector('span')!.textContent = `${title(stage.name)}, ${cars[stage.only!].name}, ${stage.arena ? `${formatScore(stage.target)} points` : `under ${formatTime(stage.target)}`}`
+        const met = dares[today()] !== undefined
+        b.querySelector('em')!.textContent = [met ? 'done' : best ? formatRun(best) : '', inARow > 1 ? `${inARow} in a row` : ''].filter(Boolean).join(', ')
+      } else b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
     }
     root.querySelector('.purse b')!.textContent = formatScore(this.wallet.balance)
     const board = root.querySelector<HTMLElement>('[data-board]')!
     board.dataset.board = place
     board.hidden = isCruise(place)
-    root.querySelector('.car b')!.textContent = title(mineAt(car, false).name)
-    root.querySelector('.car span')!.textContent = about[car] ?? ''
+    root.querySelector('.car b')!.textContent = title(shownCar.name)
+    root.querySelector('.car span')!.textContent = place === 'dare' ? 'The car of the day, the same for everyone' : about[car] ?? ''
+    for (const b of root.querySelectorAll<HTMLButtonElement>('[data-turn]')) b.disabled = place === 'dare'
     root.querySelector('.paint em')!.textContent = `Garage, paints ${got.length}/${paints.length}`
     root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)

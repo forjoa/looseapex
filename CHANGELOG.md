@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.17.0 — the daily challenge
+
+- one road, one car and one mark to reach every day, the same for everyone in the world. thirteen roads take turns, and each comes up once before any comes back
+- the mark is about ten per cent off what a very good driver does in that car on that road: a few tries, not a few days
+- a streak for days in a row on which it was reached. two boards, as everywhere: the world's, which closes with the day, and your league's
+- everybody has the standard car of the day, whatever is in their garage. the server turns away anything else
+- it is the first card under roads, and a link of its own: `?dare=today`
+
 ## v4.16.0 — the garage
 
 - your points buy something now. ten new paints, from 400 AP: tap one and the car wears it before you pay. the first is within reach in one evening

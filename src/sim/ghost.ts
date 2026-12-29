@@ -52,7 +52,7 @@ const key = (stage: Named, car: string) => `${PREFIX}${stage.id}:${stage.version
 
 /** Storage is about 5 MB and a ghost takes a quarter: only the newest few days keep theirs. */
 function prune(keep: string) {
-  for (const kind of ['day-', 'rush-']) {
+  for (const kind of ['day-', 'rush-', 'dare-']) {
     const days = Object.keys(localStorage).filter((k) => k.startsWith(PREFIX + kind) && k !== keep).sort()
     for (const k of days.slice(0, -4)) localStorage.removeItem(k)
   }

@@ -47,10 +47,10 @@ test('garage: a step has to be bought, in order, and is remembered', () => {
   assert.equal(w.spend(item(powerId('coupe', 2))).ok, false)
   assert.ok(w.spend(item(powerId('coupe', 1))).ok && w.spend(item(powerId('coupe', 2))).ok)
   assert.deepEqual([stepsOwned('coupe'), stepOf('coupe'), stepsOwned('hatch')], [2, 2, 0])
-  assert.equal(mineAt('coupe', false), carById('coupe+2'))
-  assert.equal(mineAt('coupe', true), cars.coupe)
+  assert.equal(mineAt('coupe'), carById('coupe+2'))
+  assert.equal(mineAt('coupe', { endless: true }), cars.coupe)
   chooseStep('coupe', 0)
-  assert.equal(mineAt('coupe', false), cars.coupe)
+  assert.equal(mineAt('coupe'), cars.coupe)
   for (const odd of ['[]', 'null', '{"coupe":"x"}', '{"coupe":-4}', '{']) {
     kept.set('looseapex:power', odd)
     assert.equal(stepOf('coupe'), 0, odd)

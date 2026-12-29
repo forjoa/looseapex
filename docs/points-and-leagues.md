@@ -54,6 +54,27 @@ flowchart LR
 - the bike has no steps: with more power it only falls over more often
 - somebody can write a step into their own browser without having earned it. it puts them on the tuned boards and nowhere else
 
+## the daily challenge
+
+one road, one car, one mark a day. nobody picks it and nobody can change it: it comes out of the date, in UTC, in the browser and on the server alike.
+
+```mermaid
+flowchart LR
+    D[date] --> S[seed] --> R["road: 13 in a shuffled order, each once per round"]
+    S --> C[car of the day]
+    R --> M["mark: src/config/dares.ts"]
+    C --> M
+    M --> P[run in the standard car]
+    P -->|mark reached that day| K[streak + 1, on this device]
+    P -->|server drives it again, checks the car| G["world board dare-2026-12-29:5"]
+    P -->|same check, in a league| L[league bests and points, x 1.25]
+```
+
+- the marks are driven, not guessed. `tools/dares.ts` sends the drivers of `tools/bot.ts` over every road in every car, six times each. the mark is the best time plus ten per cent, or seventy per cent of the usual points in the bowl. a test refuses the table once the physics changes
+- no power in it: a tuned car has no board there, and the server refuses any car but that of the day
+- the board closes with the day, like the ones of the daily road and the rush hour
+- the streak counts days on which the mark was reached, on the day itself. it lives on the device, buys nothing and is nobody else's business
+
 ## the friends league
 
 ```mermaid
@@ -104,11 +125,12 @@ solid is live. dashed is planned: nothing in the game promises it, and none of i
 
 ```mermaid
 flowchart TB
-    subgraph now [live since v4.16]
+    subgraph now [live since v4.17]
         D[a finished run] --> M[meter, economy.ts]
         M --> W[(wallet on this device)]
         D -->|inputs only| R[server drives it again] --> T[(league points and bests)]
         W -->|spend| G[garage: paints and power]
+        Y[daily challenge] --> D
         G --> X[tuned cars, on boards of their own]
     end
     subgraph more [first: more to buy]

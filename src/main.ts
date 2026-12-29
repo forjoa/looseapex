@@ -22,16 +22,17 @@ import { looksLikeWheel, nameOf } from './input/wheel.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
-import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
+import { loadDares, loadDays, longestStreak, saveDare, saveDay, saveRush, streak } from './days.ts'
 import { mineAt } from './garage.ts'
 import { newPaints, paintOf } from './paints.ts'
 import { Leagues } from './league.ts'
 import { loadPlayer } from './player.ts'
 import { Pulse } from './pulse.ts'
-import { chooseCar, homeUrl, leagueUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
+import { chooseCar, homeUrl, isEveryday, leagueUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
 import { boardOf, isTuned } from './sim/board-id.ts'
 import { prettyDay, today } from './sim/daily.ts'
+import { meets } from './sim/dare.ts'
 import { bestRun, FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
 import { Meter } from './sim/meter.ts'
@@ -46,7 +47,7 @@ import { openWallet } from './wallet.ts'
 const boot = document.querySelector<HTMLElement>('#boot')!
 
 async function start() {
-  const { stage, place, day, weather, car, challenge, home: atHome, board: lookAtBoard, league: invited } = readRoute()
+  const { stage, place, day, weather, car, own, challenge, home: atHome, board: lookAtBoard, league: invited } = readRoute()
   applyMood(stage.mood, stage.night)
   // Imported late on purpose: materials read the palette the mood has just painted.
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
@@ -102,8 +103,11 @@ async function start() {
     if (!paused) race.respawn()
   }
 
+  /** What the challenge asks for, as a run. */
+  const target = stage.target === undefined ? undefined : stage.arena ? { ticks: 0, score: stage.target } : { ticks: stage.target }
   const info = (): StageInfo => ({
-    title: !race.terrain ? (day ? `rush hour, ${prettyDay(day)}: the same cars for everyone` : 'pass close, chain it, do not touch anyone') : day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
+    ...(target && { target }),
+    title: target && day ? `${day === today() ? "today's challenge" : `challenge, ${prettyDay(day)}`}: ${stage.name}, ${car.name}, ${stage.arena ? '' : 'under '}${formatRun(target)}` : !race.terrain ? (day ? `rush hour, ${prettyDay(day)}: the same cars for everyone` : 'pass close, chain it, do not touch anyone') : day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
   })
   /** Without a name, the next one round. */
   const switchStage = (to?: Place) => {
@@ -120,6 +124,7 @@ async function start() {
   }
   const switchCar = (to?: string) => {
     if (to === car.id) return
+    if (stage.only) return hud.message('the challenge is the same car for everyone', '', 3)
     const ids = Object.keys(cars)
     chooseCar(to ?? ids[(ids.indexOf(car.id) + 1) % ids.length])
     location.reload()
@@ -151,12 +156,12 @@ async function start() {
   let since = false
   /** Best run on this device, if the server can still drive it. */
   const postable = () => {
-    const mine = mineAt(home?.choice.car ?? car.id, !!at.stage.endless)
+    const mine = mineAt(home?.choice.car ?? car.id, at.stage)
     if (isTuned(at.board.id) !== !!mine.tune) return null
     const best = at === here ? race.best : loadGhost(at.stage, keyOf(mine))
     return best?.trace?.physics === game.physics ? best : null
   }
-  const boardTitle = () => `${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', tuned' : ''}`
+  const boardTitle = () => `${at.stage.target ? 'challenge, ' : ''}${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', tuned' : ''}`
   const boardNote = () => {
     if (!standings) return ''
     const { total, open, rows } = standings
@@ -228,9 +233,9 @@ async function start() {
   /** Any board, straight from its card. */
   const lookAt = (c: Choice) => {
     const sky = changeable.includes(c.place) ? c.weather : null
-    const day = c.place === 'daily' || c.place === 'rush' ? today() : null
+    const day = isEveryday(c.place) ? today() : null
     const stage = stageAt(c.place, today(), c.weather)
-    at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, !!stage.endless).tune) }
+    at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, stage).tune) }
     since = false
     void loadBoard()
   }
@@ -312,7 +317,7 @@ async function start() {
   const play = (c: Choice) => {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
-    if (c.place === place && c.car === car.id && paintOf(car.id) === paint && mineAt(car.id, !!stage.endless) === car && (sky ?? 'dry') === (weather ?? 'dry')) {
+    if (c.place === place && mineAt(c.car, stage) === car && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry')) {
       home?.close()
       home = null
       hud.openBoard(false)
@@ -348,7 +353,7 @@ async function start() {
     }
     const points = race.terrain ? race.drift?.points : race.points
     const result = !over || stage.cruise ? null : formatRun({ ticks: race.clock, ...(points !== undefined && { score: Math.floor(points) }) })
-    const mode = `${stage.name}${day ? `, ${prettyDay(day)}` : weather && weather !== 'dry' ? `, ${weather}` : ''}`
+    const mode = `${target ? 'challenge, ' : ''}${stage.name}${day ? `, ${prettyDay(day)}` : weather && weather !== 'dry' ? `, ${weather}` : ''}`
     const name = ['looseapex', place, day ?? (weather === 'dry' ? '' : weather), result ?? (stage.cruise ? 'drive' : 'so far')].filter(Boolean).join('-').replace(/:/g, '.').replace(/,/g, '').replace(/ /g, '-')
     try {
       const { ClipPanel } = await import('./clip/panel.ts')
@@ -620,7 +625,7 @@ async function start() {
           if (e.best) postBest()
           break
         }
-        hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...(day ? dayNotes(day, e.ticks) : news())])
+        hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...(target && day ? dareNotes(day, e) : day ? dayNotes(day, e.ticks) : news())])
         if (e.best) postBest()
         feel.fanfare(e.best)
         break
@@ -652,15 +657,19 @@ async function start() {
     saveDay(d, ticks)
     return inARow(d, 'stage')
   }
+  const dareNotes = (d: string, run: { ticks: number; score?: number }) => {
+    // A streak is of days on which the mark was reached, on the day itself.
+    if (meets(stage, run)) saveDare(d, run.score ?? run.ticks)
+    return inARow(d, 'challenge', streak(loadDares()))
+  }
   const rushNotes = (d: string) => {
     if (race.terrain) return []
     if (race.distance >= rush.counts) saveRush(d, Math.floor(race.points))
     else if (d === today() && loadDays()[d] === undefined) return ['drive 1 km and today counts for your streak']
     return inARow(d, 'rush hour')
   }
-  const inARow = (d: string, what: string) => {
+  const inARow = (d: string, what: string, n = streak(loadDays())) => {
     if (d !== today()) return news()
-    const n = streak(loadDays())
     const hours = Math.ceil((Date.parse(`${d}T00:00:00Z`) + 86_400_000 - Date.now()) / 3_600_000)
     return [...news(), ...(n > 1 ? [`${n} days in a row`] : []), `next ${what} in ${hours} h`]
   }
@@ -772,7 +781,7 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
+    home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
     view.show = true
     if (invited) {
       // Read once: a reload is not another invitation.

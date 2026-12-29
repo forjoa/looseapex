@@ -150,6 +150,6 @@ export class GaragePanel {
       const state = i <= mine ? (i === now ? 'in use' : 'yours') : `${formatScore(tuning.price[i - 1])} AP`
       return `<button data-step="${i}" aria-pressed="${this.wish ? this.wish.id === powerId(this.car, i) : i === now}"><b>${i ? `Power +${i}` : 'Standard'}</b><span>${i ? `${Math.round((k - 1) * 100)} % more` : 'as it came'}</span><em>${state}</em><i style="width:${Math.round((k / tuning.power[tuning.power.length - 1]) * 100)}%"></i></button>`
     }).join('')}</div>
-      <p class="sub">For fun, not for places. Tuned cars have boards of their own, and are paid a little less for the same road. On the highway everybody drives the standard car.</p>`
+      <p class="sub">For fun, not for places. Tuned cars have boards of their own, and are paid a little less for the same road. On the highway and in the daily challenge everybody drives the standard car.</p>`
   }
 }

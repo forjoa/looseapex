@@ -5,24 +5,25 @@ import type { StageConfig } from '../src/config/stage.ts'
 import { allStages } from '../src/config/stages.ts'
 import { boardOf, isTuned } from '../src/sim/board-id.ts'
 import { dailyStage, isDay, today } from '../src/sim/daily.ts'
+import { dareStage } from '../src/sim/dare.ts'
 import { rushStage } from '../src/sim/rush.ts'
 import { Meter, type Earnings } from '../src/sim/meter.ts'
 import { Replay, Rerun } from '../src/sim/replay.ts'
 import { decodeTrace, type Trace } from '../src/sim/trace.ts'
 
 /** Boards that last a day, by the start of their name. */
-const daily: Record<string, (day: string) => StageConfig> = { day: dailyStage, rush: rushStage }
-const parts = (board: string) => board.match(/^(day|rush)-(.{10}):/)
+const daily: Record<string, (day: string) => StageConfig> = { day: dailyStage, rush: rushStage, dare: dareStage }
+const parts = (board: string) => board.match(/^(day|rush|dare)-(.{10}):/)
 /** The day a board belongs to, or null for one that is always there. */
 export const dayOf = (board: string) => parts(board)?.[2] ?? null
 
 /** The stage behind a board name, or null. */
 export function stageOf(board: string): StageConfig | null {
   if (isTuned(board)) {
-    // The highway is the same for every car.
+    // The highway is the same for every car, and so is the challenge.
     const plain = board.slice(0, -1)
     const stage = isTuned(plain) ? null : stageOf(plain)
-    return stage?.endless ? null : stage
+    return stage?.endless || stage?.only ? null : stage
   }
   for (const fixed of allStages) if (board === boardOf(fixed)) return fixed
   const [, kind, day] = parts(board) ?? []
@@ -36,11 +37,14 @@ export const isOpen = (board: string, now = Date.now()) => (dayOf(board) ?? '9')
 
 export type Verdict = { ok: true; car: string; ticks: number; score: number | null } | { ok: false; why: 'version' | 'invalid' }
 
+/** Tuned cars on tuned boards, and on the challenge nothing but the car of the day. */
+const allowed = (stage: StageConfig, car: string, tuned: boolean) => !!carById(car)?.tune === tuned && (!stage.only || car === stage.only)
+
 /** Drives the inputs again and believes only what comes out. */
 export async function verify(stage: StageConfig, text: string, tuned = false): Promise<Verdict> {
   const trace = await decodeTrace(text)
   const car = carById(trace?.car ?? null)
-  if (!trace || !car || !!car.tune !== tuned) return { ok: false, why: 'invalid' }
+  if (!trace || !car || !allowed(stage, trace.car, tuned)) return { ok: false, why: 'invalid' }
   if (trace.physics !== game.physics) return { ok: false, why: 'version' }
   await RAPIER.init()
   const replay = new Replay(RAPIER, stage, car, trace)
@@ -54,7 +58,7 @@ export type Appraisal = { ok: true; car: string; ticks: number; score: number | 
 /** Drives it again with a meter on: what the run is worth, whatever anybody says it is. */
 export async function appraise(stage: StageConfig, trace: Trace, tuned = false): Promise<Appraisal> {
   const car = carById(trace.car)
-  if (!car || !!car.tune !== tuned) return { ok: false, why: 'invalid' }
+  if (!car || !allowed(stage, trace.car, tuned)) return { ok: false, why: 'invalid' }
   if (trace.physics !== game.physics) return { ok: false, why: 'version' }
   await RAPIER.init()
   const rerun = new Rerun(RAPIER, stage, car, trace)
