@@ -8,6 +8,7 @@ import { coupeShape } from './coupe-model.ts'
 import { crossoverShape } from './crossover-model.ts'
 import { hatchShape } from './hatch-model.ts'
 import { roadsterShape } from './roadster-model.ts'
+import { fastbackShape, rotaryShape, saloonShape, sixShape, tourerShape } from './sketch-model.ts'
 import { truckShape } from './truck-model.ts'
 import { box, merge, tint } from './geo.ts'
 
@@ -85,7 +86,7 @@ export interface CarShape {
   wheelY: number
 }
 
-const shapes: Record<string, CarShape> = { crossover: crossoverShape, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, roadster: roadsterShape, truck: truckShape, bike: bikeShape }
+const shapes: Record<string, CarShape> = { crossover: crossoverShape, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, roadster: roadsterShape, truck: truckShape, bike: bikeShape, six: sixShape, rotary: rotaryShape, fastback: fastbackShape, tourer: tourerShape, saloon: saloonShape }
 
 export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = null): CarModel {
   const shape = shapes[cfg.id]

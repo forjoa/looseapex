@@ -26,6 +26,11 @@ const sources: Record<string, Source> = {
   truck: { url: new URL('./models/truck.glb', import.meta.url).href, factory: '#f1f1ee', tuck: -0.011, nose: [0.66, 0.17, 2.18], tail: [0.85, 0.075, -2.11], bonnet: 1.02, flank: 0.88 },
   roadster: { url: new URL('./models/roadster.glb', import.meta.url).href, factory: '#b30f16', tuck: 0.088, nose: [0.48, 0.08, 1.72], tail: [0.395, 0.04, -1.86], bonnet: 0.5, flank: 0.7, drop: 0.13 },
   boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0a3fa8', tuck: 0.082, nose: [0.52, -0.04, 2.12], tail: [0.555, 0.09, -2.05], bonnet: 0.88, flank: 0.78 },
+  six: { url: new URL('./models/six.glb', import.meta.url).href, factory: '#1c47b8', tuck: 0.073, nose: [0.56, 0.06, 2.16], tail: [0.6, 0.17, -2.2], bonnet: 0.92, flank: 0.79 },
+  rotary: { url: new URL('./models/rotary.glb', import.meta.url).href, factory: '#e8b407', tuck: 0.068, nose: [0.58, 0.03, 1.84], tail: [0.52, 0.08, -2.1], bonnet: 0.72, flank: 0.78, drop: 0.13 },
+  fastback: { url: new URL('./models/fastback.glb', import.meta.url).href, factory: '#f1f2f2', tuck: 0.061, nose: [0.66, 0.05, 1.74], tail: [0.62, 0.2, -1.9], bonnet: 0.85, flank: 0.8 },
+  tourer: { url: new URL('./models/tourer.glb', import.meta.url).href, factory: '#d14a0a', tuck: 0.065, nose: [0.5, -0.02, 1.92], tail: [0.5, 0.13, -2.12], bonnet: 0.85, flank: 0.79 },
+  saloon: { url: new URL('./models/saloon.glb', import.meta.url).href, factory: '#a3a8ad', tuck: 0.078, nose: [0.55, 0.02, 2.08], tail: [0.6, 0.08, -2.44], bonnet: 0.9, flank: 0.79 },
 }
 /** One of the two kinds of picture a car is in. */
 export interface Skin {

@@ -12,6 +12,7 @@ import { boardOf } from '../src/sim/board-id.ts'
 import { Meter, sumOf } from '../src/sim/meter.ts'
 import { Race } from '../src/sim/race.ts'
 import { decodeTrace, encodeTrace } from '../src/sim/trace.ts'
+import { chooseSound, soundOf, voiceFor } from '../src/sounds.ts'
 import { Wallet } from '../src/wallet.ts'
 import { keyboardBot, skills } from '../tools/bot.ts'
 
@@ -95,4 +96,18 @@ test('tuned boards: one for every road, none for the highway', () => {
   assert.equal(stageOf(board), theSerpent)
   assert.equal(stageOf(boardOf(theHighway, true)), null)
   assert.equal(stageOf(`${board}+`), null)
+})
+
+test('sounds: a car keeps the one it was given, and anything odd is its own', () => {
+  assert.equal(voiceFor('coupe'), null)
+  chooseSound('coupe', 'v8')
+  chooseSound('truck', 'electric')
+  assert.deepEqual([voiceFor('coupe'), voiceFor('truck'), voiceFor('hatch')], ['v8', 'electric', null])
+  chooseSound('coupe', 'own')
+  assert.equal(voiceFor('coupe'), null)
+  for (const odd of ['[]', 'null', '{"coupe":"horn"}', '{"coupe":4}', '{']) {
+    kept.set('looseapex:sound', odd)
+    assert.equal(soundOf('coupe'), 'own', odd)
+  }
+  assert.equal(soundOf('toString'), 'own')
 })

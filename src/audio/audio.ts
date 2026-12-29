@@ -1,8 +1,13 @@
+import type { CarConfig } from '../config/car.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import { clamp, lerp } from '../sim/util.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
-import { Engine } from './engine.ts'
+import { Engine, revsOf } from './engine.ts'
 import { Music } from './music.ts'
+
+/** Seconds. */
+const DEMO = 4.2
+const heard = ({ load, limited, shifts }: Vehicle) => ({ load, limited, shifts })
 
 /**
  * The engines are recordings (engine.ts); tyres, wind and everything around them is
@@ -31,13 +36,17 @@ export class Audio {
   air = 1
   private rush: { gain: GainNode; filter: BiquadFilterNode } | null = null
 
-  constructor(car: string) {
+  /** Another engine than its own, if somebody chose one in the garage. */
+  private voice: string
+
+  constructor(car: string, voice: string | null = null) {
     this.car = car
+    this.voice = voice ?? car
   }
 
   /** Fetches the engine of the car in use, and no other. Before the first gesture, so it is there for it. */
   load() {
-    this.file ??= fetch(Engine.url(this.car)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+    this.file ??= fetch(Engine.url(this.voice)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
   }
 
   /** Safe to call on every gesture; only the first one builds the graph. */
@@ -64,9 +73,7 @@ export class Audio {
     this.engineBus = bus(this.levels.engine)
     this.effects = bus(this.levels.effects)
     this.noise = this.makeNoise((_i, r) => r())
-    this.engine = new Engine(ctx, this.engineBus, this.noise, this.car)
-    this.load()
-    this.ready = this.file!.then((data) => data && ctx.decodeAudioData(data)).then((b) => b && this.engine!.start(b, this.car)).catch(() => {})
+    this.fit()
     this.music = new Music(ctx, this.master, this.noise)
     const crackle = this.makeNoise((_i, r) => (Math.random() < 0.004 ? r() * 4 : r() * 0.05))
     // Packed snow creaks: dense soft grains instead of a hiss.
@@ -86,6 +93,39 @@ export class Audio {
       wind: this.noiseLayer('lowpass', 200, 0),
       rain: this.noiseLayer('highpass', 2600, 0.3),
     }
+  }
+
+  private fit() {
+    const { ctx, voice } = this
+    if (!ctx) return
+    const engine = (this.engine = new Engine(ctx, this.engineBus, this.noise, voice))
+    this.load()
+    // Whoever was changed in the meantime stays silent.
+    this.ready = this.file!.then((data) => data && ctx.decodeAudioData(data)).then((b) => { if (b && this.engine === engine) engine.start(b, voice) }).catch(() => {})
+  }
+  /** Another engine, or another car's. */
+  change(car: string, voice: string | null) {
+    if (car === this.car && (voice ?? car) === this.voice) return
+    this.car = car
+    this.voice = voice ?? car
+    this.file = null
+    this.engine?.stop()
+    if (this.ctx) this.fit()
+    else this.load()
+  }
+  /** Seconds left of a rev for whoever is choosing. */
+  private taste = 0
+  /** Lets it be heard once: up through the revs, and down again. */
+  demo(cfg: CarConfig) {
+    this.unlock()
+    void this.ready?.then(() => {
+      this.sample = cfg
+      this.taste = DEMO
+    })
+  }
+  private sample: CarConfig | null = null
+  silence() {
+    this.taste = 0
   }
 
   /** The engine is running: null until the first gesture. */
@@ -149,7 +189,21 @@ export class Audio {
     const to = (p: AudioParam, value: number, tau = 0.05) => p.setTargetAtTime(value, now, tau)
 
     if (this.engine) this.engine.mellow = this.mellow
-    this.engine?.update(v, running, Math.min(0.1, now - this.last))
+    const revs = this.voice === this.car ? v : { ...heard(v), rpm: revsOf(this.voice, v.cfg, v.rpm, v.forwardSpeed) }
+    const dt = Math.min(0.1, now - this.last)
+    if (this.sample) {
+      this.taste -= dt
+      const at = clamp(1 - this.taste / DEMO, 0, 1)
+      const { idleRpm, maxRpm, gears } = this.sample.drivetrain
+      const up = at < 0.12 ? 0 : at < 0.62 ? (at - 0.12) / 0.5 : 1 - (at - 0.62) / 0.38
+      const rpm = idleRpm + (maxRpm * 0.96 - idleRpm) * up ** 1.3
+      const gas = at > 0.12 && at < 0.62 ? 1 : 0
+      this.engine?.update({ rpm: this.voice === this.car ? rpm : revsOf(this.voice, this.sample, rpm, up * gears[gears.length - 1]), load: gas, limited: false, shifts: 0 }, this.taste > 0, dt)
+      if (this.taste < -0.6) this.sample = null
+      this.last = now
+      return
+    }
+    this.engine?.update(this.voice === 'electric' ? { ...revs, limited: false, shifts: 0 } : revs, running, dt)
     this.last = now
 
     const speed = Math.hypot(v.forwardSpeed, v.sideSpeed)

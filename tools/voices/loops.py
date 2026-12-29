@@ -17,13 +17,26 @@ C={
   src_on=['truck_on','truck_idle'],src_off=['truck_off','truck_idle'],shift=1,clean=0.55,tilt=1,rest=0.5,edge=2300,low=3),
 'bike':dict(cyl=1,on=[1480,2000,2600,3200,3800,4400,5000,5600,6200,6900,7700,8600],off=[1480,2150,2900,3600,4300,5200,6500,8200],
   src_on=['bike_on2','bike_on3','bike_on','bike_mid','bike_idle'],src_off=['bike_off','bike_mid','bike_idle'],shift=1,clean=0.4,tilt=1,rest=0.7,edge=3000,low=1),
+'six':dict(cyl=6,on=[950,1350,1800,2300,2800,3300,3850,4450,5100,5800,6600,7500],off=[950,1500,2200,3000,3900,5000,6300,7500],
+  src_on=['six_on','six_on2','six_on3','race_idle'],src_off=['six_off','race_off2','race_idle'],shift=0.8,clean=0.75,tilt=2,rest=0.25,edge=2600,low=1),
+'rotary':dict(cyl=4,on=[1100,1600,2150,2750,3400,4100,4900,5700,6600,7500,8300],off=[1100,1750,2550,3500,4600,5900,7300,8300],
+  src_on=['race_on','race_on0','race_hold','race_idle'],src_off=['race_off','race_off2','race_idle'],shift=1,relabel=1.5,clean=0.6,tilt=3,rest=0.35,edge=3000,low=0),
+'fastback':dict(cyl=6,on=[800,1150,1550,2000,2500,3000,3550,4150,4800,5500,6300,7100],off=[800,1250,1850,2550,3400,4500,5800,7100],
+  src_on=['race_on','race_on0','race_hold','race_idle'],src_off=['race_off','race_off2','race_idle'],shift=0.85,clean=0.45,tilt=-1,rest=0.45,edge=2100,low=3),
+'tourer':dict(cyl=6,on=[850,1250,1700,2200,2750,3300,3850,4400,5000,5700,6500,7200],off=[850,1350,2000,2800,3700,4800,6000,7200],
+  src_on=['tourer_on','tourer_on0','tourer_low','race_idle'],src_off=['tourer_off','tourer_low','race_idle'],shift=1,clean=0.6,tilt=0,rest=0.35,edge=2500,low=2),
+'v8':dict(cyl=8,on=[700,1000,1350,1750,2200,2650,3100,3600,4150,4800,5600,6500],off=[700,1100,1600,2200,2900,3800,5000,6500],
+  src_on=['v8_on','v8_idle'],src_off=['v8_off','v8_off2','v8_idle'],shift=0.92,clean=0.45,tilt=1,rest=0.6,edge=2400,low=3),
+'electric':dict(cyl=10,on=[2400,3300,4300,5500,6900,8500,10300,12300,14500,17000],off=[2400,3700,5400,7600,10400,13600,17000],
+  src_on=['electric_on'],src_off=['electric_on'],shift=2.2,clean=0.75,tilt=0,rest=0.12,edge=1500,low=0,above=330),
 }
 from scipy.signal import resample_poly,butter,sosfiltfilt
 from numpy.fft import rfft,irfft
 cache={}
 def seg(n):
+    k=C[car].get('relabel',1)
     if n not in cache:
-        z=np.load(f'{R}/py/{n}.npz'); x=load(str(z['src'])); t,r=z['t'],z['r']; s48=np.arange(int(t[0]*48000),int(t[-1]*48000)); y=x[s48]; rr=np.interp(s48/48000,t,r)
+        z=np.load(f'{R}/py/{n}.npz'); x=load(str(z['src'])); x=sosfiltfilt(butter(6,C[car]['above'],'high',fs=48000,output='sos'),x) if 'above' in C[car] else x; t,r=z['t'],z['r']*k; s48=np.arange(int(t[0]*48000),int(t[-1]*48000)); y=x[s48]; rr=np.interp(s48/48000,t,r)
         # level through the sweep comes from the engine table, not from the microphone
         e=np.sqrt(np.convolve(y*y,np.ones(4800)/4800,'same'))+1e-6; y=y/e
         cache[n]=(y,rr,np.cumsum(rr/120/48000))
@@ -40,7 +53,7 @@ def pool(names,r):
         y,rr,ph=seg(n); u=np.where(abs(np.log(rr/r))<.05)[0]
         if len(u)>4800*1.2: best.append((0,n,ph[u[0]],ph[u[-1]]))
         else:
-            j=abs(np.log(rr/r)).argmin(); d=abs(np.log(rr[j]/r)); w=int(48000*.22); a,b=max(0,j-w),min(len(ph)-1,j+w); best.append((d+.05,n,ph[a],ph[b]))
+            j=abs(np.log(rr/r)).argmin(); d=abs(np.log(rr[j]/r)); w=int(48000*(1.6 if 'idle' in n and car=='v8' else .22)); a,b=max(0,j-w),min(len(ph)-1,j+w); best.append((d+.05,n,ph[a],ph[b]))
     best.sort(key=lambda q:q[0]); m=best[0][0]; return [q for q in best if q[0]<=m+.03 and (q[3]-q[2])>2.5]or best[:1]
 def eq(x,fn):
     n=len(x); X=rfft(x); f=np.fft.rfftfreq(n,1/SR); return irfft(X*fn(f),n)
@@ -58,13 +71,16 @@ def loop(names,r,cfg,ref,on):
             g=grain(best[2],o0+o,G+1,spc); k=min(len(target),len(g)); a,b=low(g[:k]),target[:k]; c=(a*b).sum()/np.sqrt((a*a).sum()*(b*b).sum()+1e-9)
             if c>best[0]: best=(c,o0+o,best[2])
         return best[0],grain(best[2],best[1],G+1,spc)
-    sos=butter(2,min(900,r/120*(14 if cfg['cyl']==1 else 12)),fs=SR,output='sos'); low=lambda g:sosfiltfilt(sos,g)
+    sos=butter(2,r/120*13 if 'above' in cfg else min(900,r/120*(14 if cfg['cyl']==1 else 12)),fs=SR,output='sos'); low=lambda g:sosfiltfilt(sos,g)
     total=int(round(N*spc)); out=np.zeros(total); W=np.zeros(total); score=[]
     # one mean cycle: every grain is laid in its phase, and part of its noise is averaged away
     m=int(round(spc)); cyc=ref if ref is not None else None
     if cyc is None: p=P[0]; tmpl=low(grain(p[1],(p[2]+p[3])/2,G+1,spc))
     else: tmpl=low(np.interp((np.arange(int((G+1)*spc))/spc%1)*len(cyc),np.arange(len(cyc)+1),np.append(cyc,cyc[0])))
-    gs=[pick(tmpl) for _ in range(26)]; k=min(len(g) for _,g in gs); q=np.array([c for c,_ in gs]); top=np.argsort(-q)[:16]; mean=np.mean([gs[i][1][:k] for i in top],0)
+    gs=[pick(tmpl) for _ in range(26)]
+    # A piece that does not resemble its neighbour is laid over itself instead.
+    if np.median([c for c,_ in gs])<.5: p=P[0]; tmpl=low(grain(p[1],(p[2]+p[3])/2,G+1,spc)); gs=[pick(tmpl) for _ in range(26)]
+    k=min(len(g) for _,g in gs); q=np.array([c for c,_ in gs]); top=np.argsort(-q)[:16]; mean=np.mean([gs[i][1][:k] for i in top],0)
     ck=int(spc*G)//int(spc); mc=np.mean([np.interp(np.arange(512)/512*spc+j*spc,np.arange(k),mean) for j in range(ck)],0)
     pos=0; h=0; win=np.hanning(int(2*spc)+2)[1:-1]; 
     fade=int(spc); env=np.ones(k); env[:fade]=np.sin(np.linspace(0,np.pi/2,fade))**2; env[-fade:]=np.cos(np.linspace(0,np.pi/2,fade))**2

@@ -1,4 +1,5 @@
 import { clamp, lerp } from '../sim/util.ts'
+import { recorded } from './recorded.ts'
 import { loops, MARKER, type Loop } from './voices/loops.ts'
 
 const files = import.meta.glob<string>('./voices/*.mp3', { query: '?url', import: 'default', eager: true })
@@ -38,6 +39,21 @@ const voices: Record<string, Voice> = {
   roadster: { idle: 1000, redline: 7200, level: [0.14, 0.36, 0.4], open: [580, 2600, 2100], pops: 0.08, clunk: 0.07 },
   truck: { idle: 750, redline: 4200, level: [0.32, 0.4, 0.3], open: [800, 1500, 1500], turbo: { level: 0.07, flutter: false }, pops: 0, clunk: 0.18 },
   bike: { idle: 1500, redline: 8600, level: [0.25, 0.4, 0.4], open: [700, 2500, 2200], pops: 0.3, clunk: 0.05 },
+  six: { idle: 950, redline: 7800, level: [0.2, 0.4, 0.42], open: [560, 2100, 2000], turbo: { level: 0.06, flutter: true }, pops: 0.22, clunk: 0.1 },
+  rotary: { idle: 1100, redline: 8600, level: [0.24, 0.4, 0.4], open: [700, 2700, 2300], turbo: { level: 0.04, flutter: false }, pops: 0.34, clunk: 0.08 },
+  fastback: { idle: 800, redline: 7300, level: [0.2, 0.4, 0.42], open: [520, 2000, 2000], pops: 0.18, clunk: 0.1 },
+  tourer: { idle: 850, redline: 7000, level: [0.2, 0.4, 0.42], open: [540, 2000, 2000], turbo: { level: 0.07, flutter: false }, pops: 0.24, clunk: 0.1 },
+  v8: { idle: 700, redline: 6800, level: [0.3, 0.42, 0.38], open: [600, 1900, 1900], pops: 0.2, clunk: 0.1 },
+  // Its revs are the speed of the road: one gear, nothing to idle and nothing to change.
+  electric: { idle: 2400, redline: 17000, level: [0, 0.3, 0.26], open: [900, 2100, 700], pops: 0, clunk: 0 },
+}
+const voiceOf = (id: string) => (voices[id] ? id : (recorded[id] ?? 'crossover'))
+/** An engine that is not this car's own runs its whole range over the car's. */
+export function revsOf(voice: string, car: { drivetrain: { idleRpm: number; maxRpm: number; gears: readonly number[] } }, rpm: number, speed: number) {
+  const v = voices[voiceOf(voice)]
+  const { idleRpm, maxRpm, gears } = car.drivetrain
+  const at = voice === 'electric' ? Math.abs(speed) / (gears[gears.length - 1] * 1.02) : (rpm - idleRpm) / (maxRpm - idleRpm)
+  return v.idle + clamp(at, 0, 1.03) * (v.redline - v.idle)
 }
 
 interface Track { rpm: number; source: AudioBufferSourceNode; gain: GainNode }
@@ -69,7 +85,7 @@ export class Engine {
   constructor(ctx: BaseAudioContext, to: AudioNode, noise: AudioBuffer, car: string) {
     this.ctx = ctx
     this.noise = noise
-    this.voice = voices[car] ?? voices.crossover
+    this.voice = voices[voiceOf(car)]
     this.out = ctx.createGain()
     this.out.gain.value = 0
     // Follows the revs, so that the top never hisses over a slow engine.
@@ -89,7 +105,7 @@ export class Engine {
     if (this.voice.turbo) this.whistle = this.buildTurbo()
   }
 
-  static url = (car: string) => files[`./voices/${car === 'roadster' ? 'coupe' : car}.mp3`] ?? files['./voices/crossover.mp3']
+  static url = (car: string) => files[`./voices/${recorded[car] ?? voiceOf(car)}.mp3`]
 
   /** Starts every loop on the same instant: from then on they stay in step. */
   start(buffer: AudioBuffer, car: string) {
@@ -100,6 +116,7 @@ export class Engine {
     for (let i = 0; i < buffer.sampleRate * 0.14; i++) if (Math.abs(d[i]) > Math.abs(d[click])) click = i
     const late = click / buffer.sampleRate - MARKER
     const at = ctx.currentTime + 0.05
+    this.layers = null
     const track = (to: AudioNode) => ([rpm, from, length]: Loop): Track => {
       const source = ctx.createBufferSource()
       source.buffer = buffer
@@ -113,8 +130,16 @@ export class Engine {
       source.start(at, source.loopStart)
       return { rpm, source, gain }
     }
-    const set = loops[car] ?? loops.crossover
+    const set = loops[recorded[car] ?? voiceOf(car)]
     this.layers = { on: set.on.map(track(this.buses.on)), off: set.off.map(track(this.buses.off)) }
+  }
+
+  /** For good: another one takes its place. */
+  stop() {
+    for (const t of this.layers ? [...this.layers.on, ...this.layers.off] : []) t.source.stop()
+    this.layers = null
+    this.whistle?.osc.stop()
+    this.out.disconnect()
   }
 
   private buildTurbo() {

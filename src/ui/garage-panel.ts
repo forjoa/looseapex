@@ -2,6 +2,7 @@ import { cars } from '../config/cars.ts'
 import { itemById, powerId, tuning, type Item } from '../config/economy.ts'
 import { chooseStep, stepOf, stepsOwned } from '../garage.ts'
 import { choosePaint, has, howTo, paintOf, paints, type Paint } from '../paints.ts'
+import { chooseSound, soundOf, sounds, type SoundId } from '../sounds.ts'
 import type { Wallet } from '../wallet.ts'
 import { formatScore } from './hud.ts'
 import './garage.css'
@@ -12,6 +13,9 @@ export interface GarageActions {
   /** The next car, or the one before. */
   turn(by: number): string
   changed(): void
+  /** Its engine, up and down once. */
+  hear(): void
+  hush(): void
 }
 const title = (s: string) => s.replace(/^the /, '').replace(/^./, (l) => l.toUpperCase())
 
@@ -23,7 +27,7 @@ export class GaragePanel {
   private car: string
   private goals: number
   private days: number
-  private tab: 'paint' | 'power' = 'paint'
+  private tab: 'paint' | 'power' | 'sound' = 'paint'
   /** What the big button would buy. */
   private wish: Item | null = null
   private note = ''
@@ -56,7 +60,10 @@ export class GaragePanel {
   close() {
     const open = !this.root.hidden
     this.root.hidden = true
-    if (open) this.reset()
+    if (open) {
+      this.reset()
+      this.act.hush()
+    }
     return open
   }
   private reset() {
@@ -69,13 +76,17 @@ export class GaragePanel {
     this.note = ''
     if (d.done !== undefined) return void this.close()
     if (d.tab) {
-      this.tab = d.tab as 'paint' | 'power'
+      this.tab = d.tab as typeof this.tab
       this.reset()
     } else if (d.turn) {
       this.car = this.act.turn(Number(d.turn))
       this.reset()
     } else if (d.paint) this.paint(paints.find((p) => p.id === d.paint)!)
     else if (d.step) this.power(Number(d.step))
+    else if (d.sound) {
+      chooseSound(this.car, d.sound as SoundId)
+      this.act.hear()
+    }
     else if (d.buy !== undefined) this.buy()
     this.draw()
   }
@@ -124,8 +135,8 @@ export class GaragePanel {
     const locked = !!wish?.after && !w.owns(wish.after)
     this.root.innerHTML = `
       <header><button data-turn="-1" aria-label="Previous car">‹</button><h2>${title(Object.values(cars).find((c) => c.id === this.car)!.name)}</h2><button data-turn="1" aria-label="Next car">›</button><p><b>${formatScore(w.balance)}</b> AP</p></header>
-      <div class="picker"><button data-tab="paint" aria-pressed="${tab === 'paint'}">Paint</button><button data-tab="power" aria-pressed="${tab === 'power'}">Power</button></div>
-      <div class="goods">${tab === 'paint' ? this.coats() : this.steps()}</div>
+      <div class="picker"><button data-tab="paint" aria-pressed="${tab === 'paint'}">Paint</button><button data-tab="power" aria-pressed="${tab === 'power'}">Power</button><button data-tab="sound" aria-pressed="${tab === 'sound'}">Sound</button></div>
+      <div class="goods">${tab === 'paint' ? this.coats() : tab === 'power' ? this.steps() : this.engines()}</div>
       <p class="note" role="status">${this.note}</p>
       <div class="deal">${wish ? `<button class="main" data-buy ${short > 0 || locked ? 'disabled' : ''}>${locked ? 'The step before it comes first' : short > 0 ? `${formatScore(short)} AP to go` : `Buy ${wish.name}, ${formatScore(wish.price)} AP`}</button>` : ''}<button class="${wish ? 'second' : 'main'}" data-done>Done</button></div>`
     this.root.querySelector('.goods')!.scrollTop = down
@@ -141,6 +152,11 @@ export class GaragePanel {
     return `<div class="coats">${paints.filter((p) => p.item).map(coat).join('')}</div>
       <h3>Earned by driving, never sold</h3><p class="sub">${this.goals} highway goals so far, longest streak ${this.days} ${this.days === 1 ? 'day' : 'days'}.</p>
       <div class="coats">${paints.filter((p) => !p.item).map(coat).join('')}</div>`
+  }
+  private engines() {
+    const now = soundOf(this.car)
+    return `<div class="steps">${sounds.map((s) => `<button data-sound="${s.id}" aria-pressed="${s.id === now}"><b>${s.name}</b><span>${s.line}</span><em>${s.id === now ? 'in use' : ''}</em></button>`).join('')}</div>
+      <p class="sub">Free, for every car. Only the sound changes: the car drives exactly as before.</p>`
   }
   private steps() {
     if (!tuning.cars.includes(this.car)) return '<p class="sub">This one stays as it is. It falls over often enough.</p>'

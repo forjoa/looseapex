@@ -174,7 +174,7 @@ def frame(out,holes,col='#0a0a0c',part='satin',kind='side',up=.004,step=.10,mirr
 def glaze(poly,kind,col='#ffffff',part='glass',up=-.006,step=.12,mirror=True): stick(part,poly,kind,col,up,step,mirror)
 def lamp(poly,kind,deep=.07,wall='#8f959c',back='#5d6268',shrink=.012,mirror=True,part='rim',cover='clear',tint_='#ffffff',step=.05):
     """A lamp with a depth: an opening, walls that go in, something at the back of it, clear glass over it. Gives back what is needed to put bulbs in."""
-    opening(grow(poly,-.002),kind,.05,.2,mirror);p=fine(poly,step);q=land(p,kind);m=q.mean(0);d=np.array([0,0,1.]) if kind=='front' else np.array([0,0,-1.]);n=len(p);c=q*1.;low=m+(q-m)*(1-shrink/np.maximum(np.linalg.norm(q-m,axis=1,keepdims=True),.02));low=low-d*deep
+    opening(grow(poly,-.002),kind,.05,.2,mirror);p=fine(poly,step);q=land(p,kind);m=q.mean(0);d=np.array(dict(front=(0,0,1.),top=(0,.6,.8)).get(kind,(0,0,-1.)));n=len(p);c=q*1.;low=m+(q-m)*(1-shrink/np.maximum(np.linalg.norm(q-m,axis=1,keepdims=True),.02));low=low-d*deep
     v=[];t=[];N=[]
     for i in range(n): j=(i+1)%n;k=len(v);v+=[c[i],c[j],low[j],low[i]];e=np.cross(c[j]-c[i],low[i]-c[i]);e/=np.linalg.norm(e)+1e-9;e=e if e@(m-d*deep/2-(c[i]+low[j])/2)>0 else -e;N+=[e]*4;t+=[(k,k+1,k+2),(k,k+2,k+3)]
     put(part,v,N,t,wall,mirror);uv,tt=sheet(p,.2);z=land(uv,kind);s=m+(z-m)*.985-d*deep;put(part,s,np.tile(d,(len(s),1)),tt,back,mirror);
@@ -186,6 +186,33 @@ def bulb(at,r,deep=.045,mirror=True,ringcol='#d5d9de',lens='#fff6e0',look=(0,0,1
     for i in range(seg):
         for j in range(m-1): t_+=[(i*m+j,i*m+j+1,(i+1)*m+j+1),(i*m+j,(i+1)*m+j+1,(i+1)*m+j)]
     put('rim',V,N,t_,ringcol,mirror);L=[np.array(at)-d*deep*.35]+[np.array(at)-d*deep*.7+(a*math.cos(t)+b*math.sin(t))*r*glow for t in A[:-1]];put('lamp',L,np.array([d]+[(a*math.cos(t)+b*math.sin(t))*.5+d*.86 for t in A[:-1]]),[(0,i,i%seg+1) for i in range(1,seg+1)],lens,mirror)
+def seam(kind,pts,wide=.006,mirror=True,col='#08090c'): ribbon(pts,kind,wide,col,.003,.07,mirror)
+def half(pts):
+    """The left half of a drawing that lies over the middle: its first and last points are put exactly there."""
+    p=np.asarray(pts,float).copy();p[0,0]=p[-1,0]=0;return both(p)
+def lone(pts,kind='side',wide=.005):
+    """A closed line on one side of the car only: the fuel flap, on its right."""
+    ribbon(np.r_[pts,pts[:1]],kind,wide,mirror=False);a,b,c,d=P['trim'][-1];P['trim'][-1]=(a*[-1,1,1],b*[-1,1,1],c[:,::-1],d)
+def lip(path,out,thick,col='#101114',part='satin',back=.05,step=.08):
+    """A splitter along the foot of the nose or the tail: path is a drawing (kind, points), out how far it reaches past the skin."""
+    kind,pts=path;p=np.asarray(pts,float);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(p,axis=0),axis=1))];s=np.linspace(0,L[-1],int(L[-1]/step)+2);p=np.stack([np.interp(s,L,p[:,k]) for k in(0,1)],1);q=land(p,kind);n=normal(q)*[1,0,1];n/=np.linalg.norm(n,axis=1,keepdims=True);o=out if np.ndim(out)==0 else np.interp(s/L[-1],np.linspace(0,1,len(out)),out)[:,None]
+    loft(part,np.stack([q-n*back,q+n*(o-.006),q+n*o+[0,.004,0],q+n*o+[0,thick-.004,0],q+n*(o-.008)+[0,thick,0],q-n*back+[0,thick*1.3,0]],1),col)
+def span(part,x,secs,col,n=9,lift=.0,curve=None):
+    """A blade from one side to the other: secs is its profile (z, h), lift how much higher its middle stands."""
+    loft(part,[[(x*t,h+lift*(1-t*t)+(curve(abs(t)) if curve else 0),z) for z,h in secs] for t in np.linspace(-1,1,n)],col)
+def slab(part,pts,x,thick,col,mirror=True):
+    """A flat piece drawn from the side (z, h), standing at x."""
+    p=np.asarray(pts,float);m=p.mean(0);loft(part,[[(a,q[1],q[0]) for q in(m+(p-m)*k)] for a,k in((x-thick/2,.94),(x-thick*.25,1),(x+thick*.25,1),(x+thick/2,.94))],col,mirror)
+def card(kind,h,w=.52,t=.11,up=.012,back=False):
+    """The number plate: blank."""
+    q=land(np.array([(0.,h)]),kind)[0];s=-1 if kind=='rear' else 1;box('trim',(0,q[1],q[2]+s*up*.5),(w+.012,t+.012,.012),'#15161a');box('gloss',(0,q[1],q[2]+s*(up*.5+.006)),(w,t,.006),'#e6e7e4')
+def pops(lid,drop,size=(.275,.130,.05),glass=(.178,.092)):
+    """Lamps that rise. Drawn risen: the game sinks them by drop until their lids lie in the bonnet. How far they sink is in car-glb.ts too."""
+    top=land(np.array(lid),'top');uv,t=sheet(lid,.10);q=land(uv,'top');n=normal(q);q=q+n*.004+[0,drop,0];put('pop_paint',q,n,t,'#ffffff',True)
+    o=top+normal(top)*.004+[0,drop,0];m=len(o);low=o-[0,drop+.015,0];v=np.concatenate([o,low]);T_=[]
+    for i in range(m): j=(i+1)%m;T_+=[(i,j,m+j),(i,m+j,m+i)]
+    s=v[np.array(T_)].reshape(-1,3);put('pop_trim',s,None,np.arange(len(s)).reshape(-1,3),'#0b0c0e',True)
+    c=o.mean(0);z=o[:,2].max()-.012;h=o[:,1].min()-size[1]*.5;soften('pop_trim',(c[0],h,z-.02),size,'#0d0e11',.012,True);box('pop_gloss',(c[0],h-.004,z+.008),(glass[0]+.022,glass[1]+.02,.006),'#b9bfc6',0,True);box('pop_lamp',(c[0],h-.004,z+.013),(*glass,.006),'#fff6e0',0,True);print('lamp',c.round(3),round(float(h),3),round(float(z),3))
 # ---- what is behind the glass
 def lining(skin_,z0,z1,h0,ratio=.22,deep=.028,col='#1d1e22'):
     """The inside of the shell, seen through the windows: the same skin, turned round, a little further in."""
@@ -306,8 +333,9 @@ def shell():
         """A cut that takes too much with it, or nothing, is made again a hair to the side."""
         before,was=o.data.copy(),size()
         for go in range(8):
-            c=make(np.array([.0004,.0007,-.0005])*go*(-1)**go);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER';n=bake();bpy.data.objects.remove(c);now=size()
+            c=make(np.array([.0004,.0007,-.0005])*go*(-1)**go);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT' if go<5 else 'FLOAT';k.material_mode='TRANSFER';n=bake();bpy.data.objects.remove(c);now=size()
             if n and was-most<now<was+most and abs(now-was)>1e-5: return
+            if os.environ.get('SAY'): print('error cut',what,n,round(was,3),round(now,3))
             o.data=before.copy()
         raise RuntimeError(f'could not cut {what}')
     def drum(s,z):
@@ -321,7 +349,7 @@ def shell():
         return make
     for z in C['axles']:
         for s in(1,-1): cut(drum(s,z),1.2,('well',s,z))
-    for v,F in C['holes']: cut(prism(v,F),2.,np.mean(v,0).round(2))
+    for v,F in(C['holes'][::-1] if C.get('last_first') else C['holes']): cut(prism(v,F),2.,np.mean(v,0).round(2))
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();v=np.array([(x.co.x,x.co.z,-x.co.y) for x in e.vertices]);names=[m.name if m else '' for m in e.materials];skin=[];hole=[]
     for t in e.loop_triangles:
         if 'gone' not in names[t.material_index]: (hole if 'well' in names[t.material_index] else skin).append(tuple(t.vertices))

@@ -53,7 +53,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | back to the menu | M | on screen | on screen |
 | change stage: the highway, rush hour, the pass, today, the serpent, the coast, the forest, the mesa, the bowl, the circuits (before or after a run) | T | X | buttons |
 | gears, if you set them to manual | E up, Q down | RB, LB (A is the handbrake) | + and - |
-| change car: crossover, boxer, hatch, coupe, truck, bike (before or after a run) | V | LB | buttons |
+| change car: twelve of them, crossover first (before or after a run) | V | LB | buttons |
 | change weather on the pass, the coast and the forest: dry, rain, snow (before or after a run) | B | d-pad up | buttons |
 
 **a steering wheel** works too: plug it in, press something on it, and set it up in settings. it takes a minute, once.
@@ -78,7 +78,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **flying laps:** circuits follow the shape of real ones, under names of our own ([how](docs/circuits.md)). road shapes © [openstreetmap contributors](https://www.openstreetmap.org/copyright).
 
-**close your eyes, which car is this?** every engine is a real one: recordings of a flat four on a dyno, a rally boxer, a small turbo, a diesel and a single, cut into loops and put back together by the revs. where they come from: [engine recordings](docs/engine-recordings.md).
+**close your eyes, which car is this?** every engine is a real one: recordings of a flat four on a dyno, a rally boxer, a small turbo, a diesel, three straight sixes, a V8, an electric motor and a single, cut into loops and put back together by the revs. where they come from: [engine recordings](docs/engine-recordings.md).
 
 **apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. it is on this device, under your name if you have one, and it is for the shop that comes later ([how](docs/points-and-leagues.md)).
 
@@ -101,4 +101,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v4.15: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.19: twelve vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

@@ -2,13 +2,18 @@ import { crossover, type CarConfig } from './car.ts'
 import { bike } from './bike.ts'
 import { boxer } from './boxer.ts'
 import { coupe } from './coupe.ts'
+import { fastback } from './fastback.ts'
 import { hatch } from './hatch.ts'
 import { roadster } from './roadster.ts'
+import { rotary } from './rotary.ts'
+import { saloon } from './saloon.ts'
+import { six } from './six.ts'
+import { tourer } from './tourer.ts'
 import { truck } from './truck.ts'
 import { tuning } from './economy.ts'
 
-export const cars: Record<string, CarConfig> = { crossover, boxer, hatch, coupe, roadster, truck, bike }
-export { bike, boxer, coupe, crossover, hatch, roadster, truck }
+export const cars: Record<string, CarConfig> = { crossover, boxer, hatch, coupe, roadster, truck, bike, six, rotary, fastback, tourer, saloon }
+export { bike, boxer, coupe, crossover, fastback, hatch, roadster, rotary, saloon, six, tourer, truck }
 
 /** What a car is called in a run, on a board and in storage. A step of power is part of the name: coupe+2. */
 export const keyOf = (car: Pick<CarConfig, 'id' | 'tune'>) => (car.tune ? `${car.id}+${car.tune}` : car.id)

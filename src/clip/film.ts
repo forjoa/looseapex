@@ -31,6 +31,8 @@ export interface Order {
   /** No clock, no speed, no numbers over the driving. The end card still signs it. */
   clean: boolean
   raining: boolean
+  /** The engine chosen in the garage, or null. */
+  voice: string | null
   lamps: boolean
 }
 export interface Progress {
@@ -92,7 +94,7 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
 
   // The crash and the narrow gaps are slower than life: leave room for them.
   const room = ((part.to - part.from) / 60) * 1.35 + 8 + SLOWER
-  const sound = new Soundtrack(car.id, room)
+  const sound = new Soundtrack(car.id, room, order.voice ?? null)
   const { audio } = sound
   audio.raining = stage.weather === 'rain' || order.raining
   audio.mellow = !!stage.cruise

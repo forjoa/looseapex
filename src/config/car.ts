@@ -149,6 +149,8 @@ export const crossover = {
 /** The shape of a car config: the crossover's, with the exact numbers forgotten. */
 type Loose<T> = T extends number ? number : T extends string ? string : { readonly [K in keyof T]: Loose<T[K]> }
 export type CarConfig = Loose<typeof crossover> & {
+  /** How the engine breathes: share of its pull over the share of its revs. Without one, the same everywhere. */
+  readonly drivetrain: { readonly breath?: readonly (readonly [number, number])[] }
   /** Step of power from the garage. Without one it is the standard car: see tuned() in cars.ts. */
   readonly tune?: number
   /** Two wheels: how far it leans into a corner at most, rad. */

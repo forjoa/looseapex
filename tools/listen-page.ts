@@ -6,7 +6,7 @@ import { flatGround } from '../src/sim/ground.ts'
 import { Simulation } from '../src/sim/simulation.ts'
 
 /** Ten seconds of a car: idle, three gears flat out, off the gas, down two, off again. */
-export async function listen(id: string, steady = 0): Promise<{ sound: string; rate: number }> {
+export async function listen(id: string, steady = 0, voice: string | null = null): Promise<{ sound: string; rate: number }> {
   await RAPIER.init()
   const car = carById(id)!
   const s = new Simulation(RAPIER, flatGround, car)
@@ -17,7 +17,7 @@ export async function listen(id: string, steady = 0): Promise<{ sound: string; r
   const rate = 48000
   const seconds = steady ? 5 : 11
   const ctx = new OfflineAudioContext(1, rate * seconds, rate)
-  const audio = new Audio(id)
+  const audio = new Audio(id, voice)
   audio.setVolume(1)
   // Setup waits for the decoder, and only then does the clock start.
   audio.unlock(ctx)

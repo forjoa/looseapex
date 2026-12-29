@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.19.0 — five cars you asked for
+
+- four from Japan and a German saloon, straight from the comments. the six, the rotary, the fastback, the tourer and the saloon: measured on photographs like the others, no badges, blank plates
+- each pulls like what it nods to: the six and the tourer wait and then shove, the rotary lives at the top of the revs, the fastback pushes from anywhere, the saloon has eight cylinders and never hurries
+- each has an engine of its own from real recordings. the rotary borrows from a racing six, and the docs say so
+- the garage has a sound tab: any car can sound like a V8 or like an electric one. free, and nothing but a sound
+- power steps for all five, at the same price as for the rest
+- the old seven drive exactly as before: same times, same boards
+
 ## v4.18.0 — six cars, measured
 
 - all six cars are new, and each has the proportions of the real one it nods to. they were measured on photographs instead of drawn by eye: wheelbase, overhangs, roof, glass and lamps are where they belong
