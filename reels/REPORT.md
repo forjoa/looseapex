@@ -1026,3 +1026,95 @@ Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, en
 Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
 
 ALL DONE
+
+---
+
+# Cars, second generation (v4.18.0)
+
+Phase 1 of the likeness task: the six cars, made again from photographs. Phase 2 (370Z, RX-7 FD, R34, Supra MK4) has **not been started**: it waits for the owner's blind verdict on these six.
+
+## The blind test
+
+1. Open [silhouettes.jpg](cars-v2/silhouettes.jpg) and name the six cars.
+2. Only then open [silhouettes-answers.jpg](cars-v2/silhouettes-answers.jpg).
+3. The sheets below show the photograph and the game through the same camera.
+
+A car that was not named at once goes back to the bench.
+
+## Numbers
+
+Low tier, 1366x768, same laptop, v4.17.1 → v4.18.0, mean of four runs. Two runs of the same build differ by up to 0.11 ms, so none of these differences can be told from noise: **no FPS lost, none gained**.
+
+| car | sheet | triangles, KB before | triangles, KB now | outline, median error | GPU ms, pass | GPU ms, highway | no graphics card, ms a frame |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| coupe | [coupe.jpg](cars-v2/coupe.jpg) | 16.5k / 78 | 20.0k / 99 | 3.4 mm | 1.37 → 1.38 | 1.10 → 1.08 | 213 → 221 |
+| boxer | [boxer.jpg](cars-v2/boxer.jpg) | 19.8k / 97 | 21.1k / 117 | 3.6 mm | 1.36 → 1.37 | 0.98 → 0.97 | 205 → 210 |
+| crossover | [crossover.jpg](cars-v2/crossover.jpg) | 21.8k / 102 | 21.9k / 121 | 3.5 mm | 1.44 → 1.39 | 1.09 → 1.06 | 208 → 214 |
+| hatch | [hatch.jpg](cars-v2/hatch.jpg) | 18.3k / 87 | 20.4k / 108 | 2.9 mm | 1.37 → 1.35 | 1.06 → 1.04 | 275 → 208 |
+| roadster | [roadster.jpg](cars-v2/roadster.jpg) | 15.5k / 74 | 18.4k / 94 | 3.8 mm | 1.35 → 1.38 | 0.99 → 1.01 | 224 → 215 |
+| truck | [truck.jpg](cars-v2/truck.jpg) | 20.6k / 108 | 21.1k / 112 | 3.3 mm | 1.43 → 1.40 | 1.06 → 1.02 | 237 → 236 |
+
+- One draw call more per car, for glass one can see through.
+- The frames without a graphics card are two runs each and swing by 15 ms and more, one of them by 140 ms. They show no large loss; they cannot show a small one.
+- After those runs the lamp covers were taken out of the low tiers and small slivers off the coupe and the truck. Crossover and coupe were measured again on the final build, two runs each: 1.52 → 1.47 ms and 1.49 → 1.48 ms.
+- The outline error is that of the smooth body against the cut-out photographs it was fitted to, before lamps, mirrors and wheels were put on. It says the shape is right, not that the car looks real. That is for the owner to judge.
+- Pictures only: configuration, physics and colliders are untouched, so the runs are the same as before.
+
+## What changed
+
+- **coupe**: Wedge nose with bonnet lines and lids for the lamps that rise, true hatch slope, black lower half with the white line, eight-spoke wheels with a dish, tail lamps of the late three-door.
+- **boxer**: Bonnet scoop and vents where they are on the car, lamps with a depth, round fogs, the high wing on its own mounts, gold wheels. Factory blue corrected.
+- **crossover**: Short nose, cladding of the right width round the wheels, roof rails, claw-shaped lamps, two-tone five-spoke wheels, higher ground clearance.
+- **hatch**: Tall cabin on small wheels, slatted grille between large lamps, tail lamps that climb the corner, black bump strips, roof aerial.
+- **roadster**: Low round body, smile of an intake, oval position lamps, flush lids, oval tail lamps, seven-spoke wheels, cloth roof with its window.
+- **truck**: Cabin far forward, wings that stand clear of the wheels, arms and springs in sight, open tail with cross brace, roof scoop, 37-inch tyres with lugs.
+- **all**: paint with flake under lacquer and a horizon to mirror, tinted glass with a cabin and a driver behind it, wheels of the real size with tread, blank plates, no badges.
+
+## Known limits
+
+- **Truck, side**: no free photograph of this version from the side was found. Its sheet shows the game alone there, and its side is known only from the three-quarter and front pictures.
+- **Coupe and roadster, side**: the nearest free photographs are taken from a corner, not square on.
+- **Front and rear** of several cars are likewise somewhat off the axis. The game's camera stands where the photographer stood.
+- The coupe's photographs show the car with a black bonnet and with a white one; the game's is white.
+- Low tiers draw the windows dark and shut, and no lacquer.
+
+## Photographs
+
+All from Wikimedia Commons. They were used to measure from and are in no file of the game. On the sheets their background is taken out; every photograph there keeps its own licence, named beside it, and so does the altered version.
+
+| name | photograph | by | licence |
+| --- | --- | --- | --- |
+| `coupe-13.jpg` | [Toyota SPRINTER TRUENO 3door (AE86) front.JPG](https://commons.wikimedia.org/wiki/File:Toyota_SPRINTER_TRUENO_3door_%28AE86%29_front.JPG) | Tokumeigakarinoaoshima | CC0 |
+| `coupe-07.jpg` | [Toyota E-AE86 Sprinter Trueno GT APEX (22010314080).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-AE86_Sprinter_Trueno_GT_APEX_%2822010314080%29.jpg) | 先従隗始 | CC0 |
+| `coupe-00.jpg` | [Toyota Corolla Trueno AE86 Initial D at Montlhéry front.jpg](https://commons.wikimedia.org/wiki/File:Toyota_Corolla_Trueno_AE86_Initial_D_at_Montlh%C3%A9ry_front.jpg) | crash71100 | CC0 |
+| `coupe-01.jpg` | [Toyota Corolla Trueno AE86 Initial D at Montlhéry rear.jpg](https://commons.wikimedia.org/wiki/File:Toyota_Corolla_Trueno_AE86_Initial_D_at_Montlh%C3%A9ry_rear.jpg) | crash71100 | CC0 |
+| `coupe-011.jpg` | [Toyota SPRINTER TRUENO GT-APEX (E-AE86-FCMVF) ver. INITIAL D.jpg](https://commons.wikimedia.org/wiki/File:Toyota_SPRINTER_TRUENO_GT-APEX_%28E-AE86-FCMVF%29_ver._INITIAL_D.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `coupe-012.jpg` | [Toyota SPRINTER TRUENO GT-APEX (E-AE86-FCMVF) ver.INITIAL D.jpg](https://commons.wikimedia.org/wiki/File:Toyota_SPRINTER_TRUENO_GT-APEX_%28E-AE86-FCMVF%29_ver.INITIAL_D.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `coupe-010.jpg` | [Toyota SPRINTER TRUENO GT-APEX (E-AE86) ver.INITIAL D.jpg](https://commons.wikimedia.org/wiki/File:Toyota_SPRINTER_TRUENO_GT-APEX_%28E-AE86%29_ver.INITIAL_D.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `coupe-008.jpg` | [Toyota SPRINTER TRUENO 3door GT-APEX (E-AE86-FCMVF) ver.INITIAL D.jpg](https://commons.wikimedia.org/wiki/File:Toyota_SPRINTER_TRUENO_3door_GT-APEX_%28E-AE86-FCMVF%29_ver.INITIAL_D.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `boxer-side.jpg` | [2000 Subaru Impreza (GC8 MY00) WRX sedan (17376211642).jpg](https://commons.wikimedia.org/wiki/File:2000_Subaru_Impreza_%28GC8_MY00%29_WRX_sedan_%2817376211642%29.jpg) | Jeremy | CC BY 2.0 |
+| `boxer-front.jpg` | [2000 Subaru Impreza (GC8 MY00) WRX sedan (17378181985).jpg](https://commons.wikimedia.org/wiki/File:2000_Subaru_Impreza_%28GC8_MY00%29_WRX_sedan_%2817378181985%29.jpg) | Jeremy | CC BY 2.0 |
+| `boxer-rear.jpg` | [2000 Subaru Impreza (GC8 MY00) WRX sedan (17190589990).jpg](https://commons.wikimedia.org/wiki/File:2000_Subaru_Impreza_%28GC8_MY00%29_WRX_sedan_%2817190589990%29.jpg) | Jeremy | CC BY 2.0 |
+| `boxer-fl.jpg` | [2000 Subaru Impreza (GC8 MY00) WRX sedan (17190354968).jpg](https://commons.wikimedia.org/wiki/File:2000_Subaru_Impreza_%28GC8_MY00%29_WRX_sedan_%2817190354968%29.jpg) | Jeremy | CC BY 2.0 |
+| `boxer-wing.jpg` | [1999 Subaru Impreza Turbo 2000 AWD 1.jpg](https://commons.wikimedia.org/wiki/File:1999_Subaru_Impreza_Turbo_2000_AWD_1.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `boxer-blue.jpg` | [1998 Subaru Impreza Turbo 2000 AWD 1.jpg](https://commons.wikimedia.org/wiki/File:1998_Subaru_Impreza_Turbo_2000_AWD_1.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `crossover-side.jpg` | [Subaru XV (side).jpg](https://commons.wikimedia.org/wiki/File:Subaru_XV_%28side%29.jpg) | Overlaet | CC BY-SA 3.0 |
+| `crossover-fr.jpg` | [2013 Subaru XV (GP7 MY13) 2.0i-L hatchback (2016-01-04) 01.jpg](https://commons.wikimedia.org/wiki/File:2013_Subaru_XV_%28GP7_MY13%29_2.0i-L_hatchback_%282016-01-04%29_01.jpg) | OSX | Public domain |
+| `crossover-rr.jpg` | [2013 Subaru XV (GP7 MY13) 2.0i-L hatchback (2016-01-04) 02.jpg](https://commons.wikimedia.org/wiki/File:2013_Subaru_XV_%28GP7_MY13%29_2.0i-L_hatchback_%282016-01-04%29_02.jpg) | OSX | Public domain |
+| `crossover-fl.jpg` | [2012 Subaru XV 2.0 diesel.JPG](https://commons.wikimedia.org/wiki/File:2012_Subaru_XV_2.0_diesel.JPG) | Corvettec6r | CC0 |
+| `crossover-back.jpg` | [2015 Subaru XV Crosstrek Limited rear veiw.jpg](https://commons.wikimedia.org/wiki/File:2015_Subaru_XV_Crosstrek_Limited_rear_veiw.jpg) | Kk027 | CC BY-SA 4.0 |
+| `crossover-nose.jpg` | [SUBARU XV (GP) China (4).jpg](https://commons.wikimedia.org/wiki/File:SUBARU_XV_%28GP%29_China_%284%29.jpg) | Dinkun Chen | CC BY-SA 4.0 |
+| `hatch-side.jpg` | [Sandero 2013.JPG](https://commons.wikimedia.org/wiki/File:Sandero_2013.JPG) | CORLIN | CC BY-SA 3.0 |
+| `hatch-fl.jpg` | [Dacia Sandero II Arctica (cropped).JPG](https://commons.wikimedia.org/wiki/File:Dacia_Sandero_II_Arctica_%28cropped%29.JPG) | Rozcestnik.sk | CC BY-SA 3.0 |
+| `hatch-fr.jpg` | [2013 Dacia Sandero II front.JPG](https://commons.wikimedia.org/wiki/File:2013_Dacia_Sandero_II_front.JPG) | Corvettec6r | CC0 |
+| `hatch-rr.jpg` | [2013 Dacia Sandero II rear.JPG](https://commons.wikimedia.org/wiki/File:2013_Dacia_Sandero_II_rear.JPG) | Corvettec6r | CC0 |
+| `hatch-rl.jpg` | [Sandero II white glacier.jpg](https://commons.wikimedia.org/wiki/File:Sandero_II_white_glacier.jpg) | Rozcestnik.sk | CC BY-SA 3.0 |
+| `roadster-fl.jpg` | [1990 Mazda MX-5 Miata in Classic Red, Front Left, 05-29-2022.jpg](https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata_in_Classic_Red,_Front_Left,_05-29-2022.jpg) | Elise240SX | CC BY-SA 4.0 |
+| `roadster-fr.jpg` | [1990 Mazda MX-5 Miata in Classic Red, Front Right, 06-25-2022.jpg](https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata_in_Classic_Red,_Front_Right,_06-25-2022.jpg) | Elise240SX | CC BY-SA 4.0 |
+| `roadster-rr.jpg` | [1990 Mazda MX-5 Miata in Classic Red, Rear Right, 05-29-2022.jpg](https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata_in_Classic_Red,_Rear_Right,_05-29-2022.jpg) | Elise240SX | CC BY-SA 4.0 |
+| `roadster-rl.jpg` | [1990 Mazda MX-5 Miata, rear left, 06-08-2024.jpg](https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata,_rear_left,_06-08-2024.jpg) | MercurySable99 | CC BY-SA 4.0 |
+| `roadster-front.jpg` | [1991 Mazda MX-5 1.6.jpg](https://commons.wikimedia.org/wiki/File:1991_Mazda_MX-5_1.6.jpg) | Vauxford | CC BY-SA 4.0 |
+| `roadster-back.jpg` | [1990 Mazda MX-5 Miata, Rear Right, 10-09-2021.jpg](https://commons.wikimedia.org/wiki/File:1990_Mazda_MX-5_Miata,_Rear_Right,_10-09-2021.jpg) | Elise240SX | CC BY-SA 4.0 |
+| `truck-fl.jpg` | [Toyota Hilux, EMS 2024, Essen (P1032078).jpg](https://commons.wikimedia.org/wiki/File:Toyota_Hilux,_EMS_2024,_Essen_%28P1032078%29.jpg) | Matti Blume | CC BY-SA 4.0 |
+| `truck-front.jpg` | [Toyota GR DKR Hilux T1+ (53048552885).jpg](https://commons.wikimedia.org/wiki/File:Toyota_GR_DKR_Hilux_T1%2B_%2853048552885%29.jpg) | Andrew Basterfield | CC BY-SA 2.0 |
+| `truck-back.jpg` | [EMS 2024, Essen (P1032080).jpg](https://commons.wikimedia.org/wiki/File:EMS_2024,_Essen_%28P1032080%29.jpg) | Matti Blume | CC BY-SA 4.0 |
