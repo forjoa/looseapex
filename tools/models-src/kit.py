@@ -60,7 +60,7 @@ def fresh():
 def join(L): return (np.concatenate([a[0] for a in L]),np.concatenate([a[1] for a in L]),np.concatenate([a[2]+o for a,o in zip(L,np.r_[0,np.cumsum([len(a[0]) for a in L])[:-1]])]),np.concatenate([a[3] for a in L]))
 def hexa(c): v=[int(c.lstrip('#')[i:i+2],16)/255 for i in(0,2,4)];return np.array([(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in v])
 def put(part,v,n,t,col='#ffffff',mirror=False):
-    v=np.asarray(v,float);t=np.asarray(t,int);fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
+    v=np.asarray(v,float);t=np.asarray(t,int);t=t[(np.abs(v[t][:,:,0])<1.25).all(1)];fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
     if n is None:
         n=np.zeros_like(v)
         for k in range(3): np.add.at(n,t[:,k],fn)

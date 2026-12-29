@@ -24,7 +24,7 @@ const read = async (id: string) => {
   return { scene, parts, size: statSync(file).size, json: bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString() }
 }
 /** Length and width of each, metres: a car that comes out as another car is noticed. */
-const sizes: Record<string, [number, number]> = { boxer: [4.35, 1.95], coupe: [4.23, 1.95], crossover: [4.42, 2.18], hatch: [3.99, 2.12], truck: [4.47, 2.13], roadster: [3.82, 1.95] }
+const sizes: Record<string, [number, number]> = { boxer: [4.26, 1.95], coupe: [4.26, 1.78], crossover: [4.39, 2.09], hatch: [4.04, 2.04], truck: [4.4, 2.26], roadster: [3.85, 1.73] }
 
 for (const id of modelled) {
   const { parts, size, json } = await read(id)
@@ -47,11 +47,12 @@ for (const id of modelled) {
     const [length, width] = [all.max.z - all.min.z, all.max.x - all.min.x]
     assert.ok(Math.abs(length - sizes[id][0]) < 0.12 && Math.abs(width - sizes[id][1]) < 0.12, `${length.toFixed(2)} x ${width.toFixed(2)}`)
     assert.ok(Math.abs(all.max.x + all.min.x) < 0.02)
-    // The truck has four more on its roof: ahead of the driver, all the same.
     const lamps = (parts.get('body_lamp') ?? parts.get('pop_lamp')!).box
     assert.ok(lamps.max.z > 1 && lamps.min.z > 0 && parts.get('body_brake')!.box.max.z < -1)
     const tyre = parts.get('wheel_tyre')!.box
-    assert.ok(Math.abs(tyre.max.y - cfg.wheels.radius) < 0.025 && Math.abs(tyre.min.y + cfg.wheels.radius) < 0.025, `${tyre.max.y}`)
+    // The real car's own size. Never bigger than what the physics rolls on, and the game hangs the axle as much lower.
+    const sink = cfg.wheels.radius - tyre.max.y
+    assert.ok(sink > 0 && sink < 0.04 && Math.abs(tyre.max.y + tyre.min.y) < 0.004, `${tyre.max.y}`)
   })
 }
 
@@ -83,7 +84,7 @@ test('the truck stands so high that its wheels are seen from behind: nothing sho
       const a = (i / 180) * Math.PI * 2
       const out = new THREE.Vector3(side * 0.1, Math.cos(a), Math.sin(a))
       const { point } = look(out, new THREE.Vector3(side * 0.1, 0, 0))
-      if (Math.hypot(point.y, point.z) > 0.452) blocks++
+      if (Math.hypot(point.y, point.z) > 0.44) blocks++
     }
     assert.ok(blocks > 60 && blocks < 150, `${blocks} of 180 on side ${side}`)
   }

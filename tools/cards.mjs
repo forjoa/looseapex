@@ -16,6 +16,8 @@ await Promise.all([0, 1, 2].map(async (lane) => {
     const wide = ['highway', 'rush', 'daily'].includes(name) || name.startsWith('cruise')
     const { browser, page, problems } = await launch({ url: url + query, width: wide ? 760 : 420, height: wide ? 330 : 280 })
     await page.waitForFunction(() => window.looseapex)
+    // The modelled car, not the one that keeps its place until it has come.
+    await page.evaluate(() => looseapex.view.car.model.ready)
     await page.addScriptTag({ content: code })
     await page.addStyleTag({ content: '#ui { display: none }' })
     await page.evaluate(async ([s, mode]) => {

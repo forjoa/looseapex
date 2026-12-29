@@ -124,10 +124,15 @@ export class CarView {
       for (const m of outside) m.visible = !this.seated
       for (const m of inside) m.visible = this.seated
     }
-    const { lamp, coat } = this.model
+    const { lamp, coat, panes } = this.model
     if (coat && coat.clearcoat > 0 !== this.lacquer) {
       coat.clearcoat = this.lacquer ? 1 : 0
-      coat.roughness = this.lacquer ? 0.34 : 0.2
+      coat.roughness = this.lacquer ? 0.4 : 0.2
+      // And its windows are shut: dark, as they look from outside anyway, and nothing is laid over anything.
+      panes!.transparent = this.lacquer
+      panes!.depthWrite = !this.lacquer
+      panes!.opacity = this.lacquer ? 0.99 : 1
+      panes!.needsUpdate = true
     }
     if (lamp) lamp.emissiveIntensity += ((this.lit ? 1.4 : 0.12) - lamp.emissiveIntensity) * 0.15
   }

@@ -1,7 +1,7 @@
 """The roadster: small, round and low, a cloth roof and lamps that come up out of the bonnet. Measured on six photographs, see the readme."""
 import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
-K=measured('roadster');B,D='#0a0a0c','#191b1f';DROP=-.150
+K=measured('roadster');B,D='#0a0a0c','#191b1f';DROP=.134
 A,F,R,Q,N,S=[grid_of(*a) for a in(('fl',0,60,1.25),('fr',0,60,1.25),('rr',0,60,1.25),('rl',0,120,1.25),('front',0,0,1.35),('back',0,150,1.25))]
 C.update(FP=1.25,RP=-1.30,arch=.326,deep=.46,stations=22,top=1.5,across=17,shoulder=shoulder(K,.06,-1.78,1.72),bend=.46,rings=[.205,.235,.28,.33,.38,.43,.48,.52,.56,.60,.64],steps=(.4,.75,1))
 line=lambda p:[tuple(q) for q in p]
@@ -26,7 +26,7 @@ def pops():
     o=top+normal(top)*.004+[0,DROP,0];m=len(o);low=o-[0,.15,0];v=np.concatenate([o,low]);T=[]
     for i in range(m): j=(i+1)%m;T+=[(i,j,m+j),(i,m+j,m+i)]
     s=v[np.array(T)].reshape(-1,3);put('pop_trim',s,None,np.arange(len(s)).reshape(-1,3),'#0b0c0e',True)
-    x,z=float(top[:,0].mean()),float(top[:,2].max())-.030;h=float(land(np.array([(x,z)]),'top')[0,1])+DROP-.076;soften('pop_trim',(x,h,z-.012),(.225,.140,.05),'#0d0e11',.014,True)
+    x,z=float(top[:,0].mean()),float(top[:,2].max())-.055;h=float(land(np.array([(x,z)]),'top')[0,1])+DROP-.086;soften('pop_trim',(x,h,z-.012),(.225,.140,.05),'#0d0e11',.014,True)
     for part,r,d,col in(('pop_gloss',.066,.016,'#b4bcc4'),('pop_lamp',.057,.021,'#fff6e0')): put(part,[(x,h,z+d+.012)]+[(x+r*math.cos(t),h+r*math.sin(t),z+d) for t in np.linspace(0,2*math.pi,18,endpoint=False)],np.array([(0,0,1.)]+[(.3*math.cos(t),.3*math.sin(t),.95) for t in np.linspace(0,2*math.pi,18,endpoint=False)]),[(0,i,i%18+1) for i in range(1,19)],col,True)
 pops();ribbon(np.r_[POP,POP[:1]],'top',.007,'#08090c',.0035,.07)
 # ---- the nose: two long lenses and a smile

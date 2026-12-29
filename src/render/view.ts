@@ -82,21 +82,24 @@ export class View {
 
     const { scene } = this
     scene.fog = new THREE.Fog(P.fog, 60, this.drawDistance)
-    // A tiny generated sky for the paint to reflect: warm horizon, cool top, dark ground, one
+    // A tiny generated sky for the paint to reflect: warm horizon, cool top, dark hills, grey road, one
     // bright sun blob. Baked once with PMREM, so clearcoat and glass have something to answer
     // at sunset, night and snow without downloading an environment or costing a frame.
     {
       const env = new THREE.Scene()
       const sky = new THREE.Mesh(
-        new THREE.SphereGeometry(10, 16, 12),
+        new THREE.SphereGeometry(10, 48, 32),
         new THREE.ShaderMaterial({
           side: THREE.BackSide,
           depthWrite: false,
           vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
           fragmentShader: `varying vec3 v; void main(){
             float h = normalize(v).y;
-            vec3 c = h > 0.12 ? mix(vec3(0.98, 0.76, 0.55), vec3(0.36, 0.5, 0.72), smoothstep(0.12, 0.75, h))
-                               : mix(vec3(0.98, 0.76, 0.55), vec3(0.48, 0.42, 0.38), smoothstep(0.12, -0.5, h));
+            vec3 c = mix(vec3(0.98, 0.76, 0.55), vec3(0.3, 0.45, 0.72), smoothstep(0.08, 0.6, h));
+            // Hills, then the road. Without an edge to mirror, lacquer looks like chalk.
+            float hill = 0.075 + 0.03 * sin(atan(v.x, v.z) * 5.0) + 0.018 * sin(atan(v.x, v.z) * 13.0);
+            c = mix(vec3(0.13, 0.12, 0.13), c, smoothstep(hill - 0.03, hill + 0.03, h));
+            c = mix(vec3(0.3, 0.27, 0.26), c, smoothstep(-0.5, 0.0, h));
             gl_FragColor = vec4(c, 1.0);
           }`,
         }),

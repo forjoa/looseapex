@@ -20,12 +20,12 @@ interface Source {
   drop?: number
 }
 const sources: Record<string, Source> = {
-  crossover: { url: new URL('./models/crossover.glb', import.meta.url).href, factory: '#f3f3f1', tuck: 0.028, nose: [0.56, 0.05, 2.12], tail: [0.62, 0.2, -2.0], bonnet: 1.0, flank: 0.86 },
-  hatch: { url: new URL('./models/hatch.glb', import.meta.url).href, factory: '#8d939a', tuck: 0.042, nose: [0.54, 0.166, 2.03], tail: [0.66, 0.39, -1.68], bonnet: 1.13, flank: 0.85 },
-  coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.075, nose: [0.449, 0.1, 1.9], tail: [0.35, 0.13, -1.98], bonnet: 0.72, flank: 0.79, drop: 0.135 },
-  truck: { url: new URL('./models/truck.glb', import.meta.url).href, factory: '#f1f1ee', tuck: 0.06, nose: [0.63, 0.085, 2.12], tail: [0.73, 0.16, -2.2], bonnet: 0.97, flank: 0.86 },
-  roadster: { url: new URL('./models/roadster.glb', import.meta.url).href, factory: '#b30f16', tuck: 0.045, nose: [0.475, 0.1, 1.65], tail: [0.5, 0.11, -1.8], bonnet: 0.74, flank: 0.79, drop: 0.13 },
-  boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
+  crossover: { url: new URL('./models/crossover.glb', import.meta.url).href, factory: '#f3f3f1', tuck: 0.039, nose: [0.62, 0.05, 2.08], tail: [0.695, 0.28, -1.9], bonnet: 1.0, flank: 0.86 },
+  hatch: { url: new URL('./models/hatch.glb', import.meta.url).href, factory: '#8d939a', tuck: 0.064, nose: [0.57, 0.14, 1.99], tail: [0.69, 0.37, -1.73], bonnet: 0.95, flank: 0.84 },
+  coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.075, nose: [0.449, 0.1, 1.9], tail: [0.39, 0.13, -2.1], bonnet: 0.72, flank: 0.79, drop: 0.135 },
+  truck: { url: new URL('./models/truck.glb', import.meta.url).href, factory: '#f1f1ee', tuck: -0.011, nose: [0.66, 0.17, 2.18], tail: [0.85, 0.075, -2.11], bonnet: 1.02, flank: 0.88 },
+  roadster: { url: new URL('./models/roadster.glb', import.meta.url).href, factory: '#b30f16', tuck: 0.088, nose: [0.48, 0.08, 1.72], tail: [0.395, 0.04, -1.86], bonnet: 0.5, flank: 0.7, drop: 0.13 },
+  boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0a3fa8', tuck: 0.082, nose: [0.52, -0.04, 2.12], tail: [0.555, 0.09, -2.05], bonnet: 0.88, flank: 0.78 },
 }
 /** One of the two kinds of picture a car is in. */
 export interface Skin {
@@ -103,7 +103,9 @@ function mixed() {
 function panes() {
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.06, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 2.6 })
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 finish;\nvarying vec2 vFinish;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;')
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 finish;\nuniform float opacity;\nvarying vec2 vFinish;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;')
+      // Shut windows, and lamps without a cover: nothing clear is drawn where nothing is laid over anything.
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (opacity == 1.0 && finish.y < 0.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);')
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vFinish;')
       .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(0.75, 0.8, 0.84), vec3(0.022, 0.03, 0.036), vFinish.y);')
@@ -182,7 +184,7 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   const { coach, wheels, glow, brakeLights } = car
   // Dark corners are in the colours of the vertices: no textures, nothing more to fetch.
   const looks: Record<string, THREE.Material> = {
-    paint: new THREE.MeshPhysicalMaterial({ color: paint ?? source.factory, vertexColors: true, metalness: 0.35, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.5 }),
+    paint: new THREE.MeshPhysicalMaterial({ color: paint ?? source.factory, vertexColors: true, metalness: 0.5, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9 }),
     parts: mixed(),
     panes: panes(),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, emissive: '#fff0c8', emissiveIntensity: 0.12, envMapIntensity: 1.5 }),
@@ -235,6 +237,7 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   }
   car.lamp = looks.lamp as THREE.MeshStandardMaterial
   car.coat = looks.paint as THREE.MeshPhysicalMaterial
+  car.panes = looks.panes as THREE.MeshStandardMaterial
   car.skin = skin
   if (glow) glow.front.needsUpdate = true
   return true

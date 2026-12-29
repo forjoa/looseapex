@@ -1,5 +1,5 @@
 // A car of the game seen through the camera of a photograph, or through any other.
-// Usage: node tools/look.mjs url jobs.json   jobs: [{ car, out, size: [w, h], stage?, plain?, lit?, paint?, black?, views: [{ out, f, at: [x, y, z], right, down, forward }] }]
+// Usage: node tools/look.mjs url jobs.json   jobs: [{ car, out, size: [w, h], stage?, plain?, lit?, views: [{ out, back?, f, at: [x, y, z], right, down, forward }] }]
 // Cameras are in metres of the game's car, over the ground at the middle between its axles.
 import { readFileSync } from 'node:fs'
 import { launch } from './browser.mjs'
@@ -44,7 +44,7 @@ await Promise.all(jobs.map(async (job) => {
       if (job.plain) {
         for (const o of scene.children) if (!o.isLight && o !== root) o.visible = false
         scene.fog = null
-        scene.background = cam.constructor && view.sun.color.clone().set("#ff00ff")
+        scene.background = cam.constructor && view.sun.color.clone().set(v.back ?? '#ff00ff')
       }
       renderer.setPixelRatio(1)
       renderer.setSize(w, h, false)

@@ -4,14 +4,16 @@ The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v
 
 ## the cars
 
-| car | triangles on screen | file | since |
+| car | triangles on screen | file | outline against the photographs |
 | --- | --- | --- | --- |
-| boxer | 19.8k | 97 kB | v4.13.0 |
-| coupe | 16.5k | 78 kB | v4.13.1 |
-| crossover | 21.8k | 102 kB | v4.13.2 |
-| hatch | 18.3k | 87 kB | v4.13.3 |
-| truck | 20.6k | 108 kB | v4.13.4, wheels closed at the back in v4.13.6 |
-| roadster | 15.5k | 74 kB | v4.13.5 |
+| boxer | 21.1k | 117 kB | half within 3.6 mm |
+| coupe | 20.0k | 100 kB | 3.4 mm |
+| crossover | 21.9k | 122 kB | 3.5 mm |
+| hatch | 20.4k | 108 kB | 2.9 mm |
+| truck | 21.1k | 114 kB | 3.3 mm |
+| roadster | 18.4k | 94 kB | 3.8 mm |
+
+Second generation, v4.18.0. The first (v4.13) was drawn by eye and read as about 65 % of the real car: the owner's verdict. These were measured: cameras and proportions come out of free photographs, see `tools/models-src/README.md`. The outline column is of the smooth body, before lamps, mirrors and wheels; four fifths of it lie within 6 to 10 mm.
 
 Made by the scripts in `tools/models-src/`, see the readme there. A CC0 model was looked for once, for the boxer, and none was found; after the owner's verdict the others were modelled here from the start.
 
@@ -28,7 +30,38 @@ Made by the scripts in `tools/models-src/`, see the readme there. A CC0 model wa
 
 Pictures only: no config, no physics, no collider changed.
 
+## the look
+
+```mermaid
+flowchart TD
+  F[car.glb] --> P[paint<br/>flake under lacquer]
+  F --> S[parts<br/>rubber, plastic, chrome:<br/>finish in the vertices]
+  F --> W[panes<br/>windows and lamp covers,<br/>drawn last]
+  E[generated sky: horizon,<br/>dark hills, road] --> P & S & W
+  Q{tier} -->|medium, high| A[lacquer, glass one sees through]
+  Q -->|minimal, low| O[no lacquer, windows shut and dark,<br/>lamps without covers]
+  A & O --> W
+```
+
+- wheels have the real car's size. The physics may roll on a bigger one, up to 4 cm: the game hangs the axle that much lower and the car still stands on the ground
+- what is behind the glass is one lining, seats, a dashboard and a driver, all in the mesh of the parts: one draw call more than before for the glass, and that is all
+
 ## what it costs
+
+v4.18.0 against v4.17.1, low tier, 1366x768, same laptop, four runs each, each build first as often as the other. GPU time a frame:
+
+| car | pass | highway | draw calls | no graphics card, whole frame (two runs) |
+| --- | --- | --- | --- | --- |
+| crossover | 1.44 → 1.39 ms | 1.09 → 1.06 ms | +1 | 208 → 214 ms |
+| boxer | 1.36 → 1.37 ms | 0.98 → 0.97 ms | +1 | 205 → 210 ms |
+| hatch | 1.37 → 1.35 ms | 1.06 → 1.04 ms | +1 | 275 → 208 ms |
+| coupe | 1.37 → 1.38 ms | 1.10 → 1.08 ms | +1 | 213 → 221 ms |
+| roadster | 1.35 → 1.38 ms | 0.99 → 1.01 ms | +1 | 224 → 215 ms |
+| truck | 1.43 → 1.40 ms | 1.06 → 1.02 ms | +1 | 237 → 236 ms |
+
+Runs of the same build differ by up to 0.11 ms, and by 15 ms and more without a graphics card: no difference that can be told from noise. High tier, boxer on the pass: 1.89 → 1.82 ms.
+
+### the first generation, against cars built in code
 
 1366x768, low tier, AMD Lucienne laptop graphics, `CAR=... node tools/perf.mjs`, mean of three runs each way, against the build before it, in which the same car was built in code. Runs of the same build differ by up to 0.14 ms on the GPU and more on the CPU. From the crossover on it is four runs, each build first as often as the other.
 
