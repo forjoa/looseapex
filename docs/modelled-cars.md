@@ -12,8 +12,13 @@ The cars are modelled in Blender and fetched as files. Spec: `docs/car-visuals-v
 | hatch | 20.4k | 108 kB | 2.9 mm |
 | truck | 21.1k | 114 kB | 3.3 mm |
 | roadster | 18.4k | 94 kB | 3.8 mm |
+| six | 20.0k | 110 kB | 2.8 mm |
+| rotary | 20.2k | 105 kB | 3.2 mm |
+| fastback | 19.2k | 101 kB | 3.5 mm |
+| tourer | 18.4k | 102 kB | 2.8 mm |
+| saloon | 21.8k | 114 kB | 3.0 mm |
 
-Second generation, v4.18.0. The first (v4.13) was drawn by eye and read as about 65 % of the real car: the owner's verdict. These were measured: cameras and proportions come out of free photographs, see `tools/models-src/README.md`. The outline column is of the smooth body, before lamps, mirrors and wheels; four fifths of it lie within 6 to 10 mm.
+Second generation, v4.18.0. The first (v4.13) was drawn by eye and read as about 65 % of the real car: the owner's verdict. These were measured: cameras and proportions come out of free photographs, see `tools/models-src/README.md`. The last five joined in v4.19.0, made the same way. The outline column is of the smooth body, before lamps, mirrors and wheels; four fifths of it lie within 6 to 10 mm.
 
 Made by the scripts in `tools/models-src/`, see the readme there. A CC0 model was looked for once, for the boxer, and none was found; after the owner's verdict the others were modelled here from the start.
 

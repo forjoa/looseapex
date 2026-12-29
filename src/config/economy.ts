@@ -45,7 +45,7 @@ export const economy = {
  */
 export const tuning = {
   /** The bike is left as it is: with more power it only falls over more often. */
-  cars: ['crossover', 'boxer', 'hatch', 'coupe', 'roadster', 'truck'] as readonly string[],
+  cars: ['crossover', 'boxer', 'hatch', 'coupe', 'roadster', 'truck', 'six', 'rotary', 'fastback', 'tourer', 'saloon'] as readonly string[],
   /** Times the power of the standard car. */
   power: [1.08, 1.16, 1.25],
   price: [4000, 10_000, 22_000],

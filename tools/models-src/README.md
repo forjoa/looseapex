@@ -70,3 +70,49 @@ None of them ships. All on Wikimedia Commons.
 | `truck-fl.jpg` | [Toyota Hilux, EMS 2024, Essen (P1032078).jpg](https://commons.wikimedia.org/wiki/File:Toyota_Hilux,_EMS_2024,_Essen_%28P1032078%29.jpg) | Matti Blume | CC BY-SA 4.0 |
 | `truck-front.jpg` | [Toyota GR DKR Hilux T1+ (53048552885).jpg](https://commons.wikimedia.org/wiki/File:Toyota_GR_DKR_Hilux_T1%2B_%2853048552885%29.jpg) | Andrew Basterfield | CC BY-SA 2.0 |
 | `truck-back.jpg` | [EMS 2024, Essen (P1032080).jpg](https://commons.wikimedia.org/wiki/File:EMS_2024,_Essen_%28P1032080%29.jpg) | Matti Blume | CC BY-SA 4.0 |
+| `rotary-front.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (1).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%281%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-fl.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (2).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%282%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-side.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (3).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%283%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-rl.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (4).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%284%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-back.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (5).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%285%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-fl2.jpg` | [Mazda RX-7 Spirit R (FD3S) (front three-quarter view) at Mazda Museum.jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_Spirit_R_%28FD3S%29_%28front_three-quarter_view%29_at_Mazda_Museum.jpg) | Aos.1905 | CC BY 4.0 |
+| `rotary-mirror.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (6).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%286%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-lamp.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (7).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%287%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-tail.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (8).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%288%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `rotary-rim.jpg` | [Mazda RX-7 SPIRIT R Type A (GF-FD3S) (9).jpg](https://commons.wikimedia.org/wiki/File:Mazda_RX-7_SPIRIT_R_Type_A_%28GF-FD3S%29_%289%29.jpg) | Tokumeigakarinoaoshima | CC BY-SA 4.0 |
+| `six-fl.jpg` | [2001 Nissan Skyline GT-R V-Spec II R34 (79241).jpg](https://commons.wikimedia.org/wiki/File:2001_Nissan_Skyline_GT-R_V-Spec_II_R34_%2879241%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `six-rr.jpg` | [2001 Nissan Skyline GT-R V-Spec II R34 (56664).jpg](https://commons.wikimedia.org/wiki/File:2001_Nissan_Skyline_GT-R_V-Spec_II_R34_%2856664%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `six-fr.jpg` | [Nissan Skyline GT-R R34, 09-21-2025.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_R34,_09-21-2025.jpg) | 2000chevymontecarlo | CC BY-SA 4.0 |
+| `six-fl2.jpg` | [Nissan Skyline GT-R R34 V Spec II.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_R34_V_Spec_II.jpg) | TTTNIS | CC0 |
+| `six-back.jpg` | [Nissan Skyline R34 GT-R GF-BNR34 White (7).jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_GT-R_GF-BNR34_White_%287%29.jpg) | Damian B Oh | CC BY-SA 4.0 |
+| `six-side.jpg` | [Nissan Skyline R34 GT-R black.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_GT-R_black.jpg) | Midnight Runner | CC BY-SA 3.0 |
+| `six-rr2.jpg` | [Nissan Skyline GT-R V-Spec II 2.jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_GT-R_V-Spec_II_2.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `six-front.jpg` | [Nissan Skyline R34 GT-R GF-BNR34 White (2).jpg](https://commons.wikimedia.org/wiki/File:Nissan_Skyline_R34_GT-R_GF-BNR34_White_%282%29.jpg) | Damian B Oh | CC BY-SA 4.0 |
+| `fastback-fl.jpg` | [2013 Nissan 370Z (Z34 MY13.5) coupe (2015-06-18) 01.jpg](https://commons.wikimedia.org/wiki/File:2013_Nissan_370Z_%28Z34_MY13.5%29_coupe_%282015-06-18%29_01.jpg) | OSX | Public domain |
+| `fastback-rl.jpg` | [2013 Nissan 370Z (Z34 MY13.5) coupe (2015-06-18) 02.jpg](https://commons.wikimedia.org/wiki/File:2013_Nissan_370Z_%28Z34_MY13.5%29_coupe_%282015-06-18%29_02.jpg) | OSX | Public domain |
+| `fastback-fl2.jpg` | [2016 Nissan 370Z GT V6 3.7.jpg](https://commons.wikimedia.org/wiki/File:2016_Nissan_370Z_GT_V6_3.7.jpg) | Vauxford | CC BY-SA 4.0 |
+| `fastback-rr.jpg` | [2016 Nissan 370Z, Rear Right, 05-21-2020.jpg](https://commons.wikimedia.org/wiki/File:2016_Nissan_370Z,_Rear_Right,_05-21-2020.jpg) | SsmIntrigue | CC BY-SA 4.0 |
+| `fastback-rear2.jpg` | [2018 Nissan 370Z - 52724103060.jpg](https://commons.wikimedia.org/wiki/File:2018_Nissan_370Z_-_52724103060.jpg) | Hugh Llewelyn | CC BY-SA 2.0 |
+| `fastback-front.jpg` | [2010 Nissan 370Z.jpg](https://commons.wikimedia.org/wiki/File:2010_Nissan_370Z.jpg) | Rutger van der Maar | CC BY 2.0 |
+| `fastback-fr.jpg` | [2011 Nissan 370Z GT V6 4.0.jpg](https://commons.wikimedia.org/wiki/File:2011_Nissan_370Z_GT_V6_4.0.jpg) | Vauxford | CC BY-SA 4.0 |
+| `fastback-side.jpg` | [2019 Nissan 370Z Coupe.jpg](https://commons.wikimedia.org/wiki/File:2019_Nissan_370Z_Coupe.jpg) | hugh llewelyn | CC BY-SA 2.0 |
+| `fastback-side1.jpg` | [NISSAN 370Z (3106410873).jpg](https://commons.wikimedia.org/wiki/File:NISSAN_370Z_%283106410873%29.jpg) | MIKI Yoshihito from Sapporo City,Hokkaido., JAPAN | CC BY 2.0 |
+| `fastback-side2.jpg` | [NISSAN 370Z (3106413393).jpg](https://commons.wikimedia.org/wiki/File:NISSAN_370Z_%283106413393%29.jpg) | MIKI Yoshihito from Sapporo City,Hokkaido., JAPAN | CC BY 2.0 |
+| `fastback-fl3.jpg` | [NISSAN 370Z (3106408203).jpg](https://commons.wikimedia.org/wiki/File:NISSAN_370Z_%283106408203%29.jpg) | MIKI Yoshihito from Sapporo City,Hokkaido., JAPAN | CC BY 2.0 |
+| `tourer-a.jpg` | [1996-2002 Toyota Supra.jpg](https://commons.wikimedia.org/wiki/File:1996-2002_Toyota_Supra.jpg) | TTTNIS | CC0 |
+| `tourer-b.jpg` | [1996-2002 Toyota Supra rear.jpg](https://commons.wikimedia.org/wiki/File:1996-2002_Toyota_Supra_rear.jpg) | TTTNIS | CC0 |
+| `tourer-c.jpg` | [1997 Toyota Supra (49477).jpg](https://commons.wikimedia.org/wiki/File:1997_Toyota_Supra_%2849477%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `tourer-back.jpg` | [1997 Toyota Supra (54603).jpg](https://commons.wikimedia.org/wiki/File:1997_Toyota_Supra_%2854603%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `tourer-side.jpg` | [Ryan supra.JPG](https://commons.wikimedia.org/wiki/File:Ryan_supra.JPG) | not named on the page | Public domain |
+| `tourer-d.jpg` | [Toyota E-JZA80 Supra GZ Aerotop (16042321024).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-JZA80_Supra_GZ_Aerotop_%2816042321024%29.jpg) | Jacob Frey 4A | CC BY 2.0 |
+| `tourer-e.jpg` | [Toyota E-JZA80 Supra GZ Aerotop (16042321030).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-JZA80_Supra_GZ_Aerotop_%2816042321030%29.jpg) | Jacob Frey 4A | CC BY 2.0 |
+| `tourer-f.jpg` | [Toyota E-JZA80 Supra 15th Anniversary Limited Edition (16042321062).jpg](https://commons.wikimedia.org/wiki/File:Toyota_E-JZA80_Supra_15th_Anniversary_Limited_Edition_%2816042321062%29.jpg) | Jacob Frey 4A | CC BY 2.0 |
+| `saloon-a.jpg` | [2002 BMW M5 BS O24.jpg](https://commons.wikimedia.org/wiki/File:2002_BMW_M5_BS_O24.jpg) | MrWalkr | CC BY-SA 4.0 |
+| `saloon-b.jpg` | [2001 BMW M5 1.jpg](https://commons.wikimedia.org/wiki/File:2001_BMW_M5_1.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `saloon-c.jpg` | [2001 BMW M5 (81341).jpg](https://commons.wikimedia.org/wiki/File:2001_BMW_M5_%2881341%29.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `saloon-d.jpg` | [BMW M5 (13833138594).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%2813833138594%29.jpg) | ilikewaffles11 | CC BY 2.0 |
+| `saloon-e.jpg` | [BMW M5 (13832796285).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%2813832796285%29.jpg) | ilikewaffles11 | CC BY 2.0 |
+| `saloon-side.jpg` | [8new.JPG](https://commons.wikimedia.org/wiki/File:8new.JPG) | Uber-goober74 | Public domain |
+| `saloon-front.jpg` | [2003 BMW M5 (E39) (6307329802).jpg](https://commons.wikimedia.org/wiki/File:2003_BMW_M5_%28E39%29_%286307329802%29.jpg) | Spanish Coches | CC BY 2.0 |
+| `saloon-f.jpg` | [BMW M5 (2002) - Flickr - The Car Spy (15).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%282002%29_-_Flickr_-_The_Car_Spy_%2815%29.jpg) | The Car Spy | CC BY 2.0 |
+| `saloon-g.jpg` | [BMW E39 M5 (25287930372).jpg](https://commons.wikimedia.org/wiki/File:BMW_E39_M5_%2825287930372%29.jpg) | Adam Court | CC BY 2.0 |

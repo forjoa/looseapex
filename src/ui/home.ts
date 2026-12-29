@@ -62,6 +62,11 @@ const about: Record<string, string> = {
   coupe: 'Light, square, loves a slide',
   roadster: 'Small, red, roof is cloth',
   truck: 'Half a metre of legs, goes anywhere',
+  six: 'Two turbos, four driven wheels',
+  rotary: 'Lives for high revs, light and nervous',
+  fastback: 'Short, wide, pulls from anywhere',
+  tourer: 'Waits, then the turbos arrive',
+  saloon: 'Four doors, eight cylinders',
   bike: 'Leans, wheelies, whips. Good luck.',
 }
 const title = (s: string) => s.replace(/^the /, '').replace(/^./, (l) => l.toUpperCase())
@@ -75,6 +80,7 @@ export class Home {
   private root = document.createElement('main')
   private settings: Settings
   private onCar: (cfg: CarConfig, paint: string | null) => void
+  private actions: { hear(cfg: CarConfig): void; hush(): void }
   private garage: GaragePanel | null = null
   private parent: HTMLElement
   private trouble: () => void
@@ -88,12 +94,13 @@ export class Home {
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; league(): void; car(cfg: CarConfig, paint: string | null): void; change(): void; trouble(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; league(): void; car(cfg: CarConfig, paint: string | null): void; hear(cfg: CarConfig): void; hush(): void; change(): void; trouble(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
     this.purse = new Purse(wallet)
     this.onCar = actions.car
+    this.actions = actions
     this.onChange = actions.change
     this.trouble = actions.trouble
     this.parent = parent
@@ -194,6 +201,8 @@ export class Home {
           return this.shownCar.id
         },
         changed: () => this.draw(),
+        hear: () => this.actions.hear(cars[this.shownCar.id]),
+        hush: () => this.actions.hush(),
       })
       this.garage.root.toggleAttribute('data-locked', this.choice.place === 'dare')
       this.garage.open(this.shownCar.id)

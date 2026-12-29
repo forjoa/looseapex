@@ -491,7 +491,8 @@ export class Vehicle {
 
     if (reverse > 0) return this.forwardSpeed < -d.reverseTopSpeed ? 0 : -reverse * d.reverseForce
     if (throttle === 0) return 0
-    return throttle * Math.min(d.maxForce, d.power / Math.max(speed, 1)) * (this.shiftTimer > 0 ? 0.55 : 1)
+    const breath = d.breath ? table(d.breath, target / d.maxRpm) : 1
+    return throttle * Math.min(d.maxForce, d.power / Math.max(speed, 1)) * (this.shiftTimer > 0 ? 0.55 : 1) * breath
   }
 
   /** One gear up or down. A box that would break the engine or the teeth says no. */
@@ -544,7 +545,7 @@ export class Vehicle {
     const pull = (d.power * table(TORQUE, revs)) / (revs * top)
     // Too slow for the gear: it bogs down.
     const bog = this.gear > 1 ? clamp(wheels / (idle * 1.6), 0.18, 1) : 1
-    return throttle * Math.min(d.maxForce, pull) * bog
+    return throttle * Math.min(d.maxForce, pull) * bog * (d.breath ? table(d.breath, revs) : 1)
   }
 
   private readBody() {

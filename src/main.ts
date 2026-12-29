@@ -24,6 +24,7 @@ import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDares, loadDays, longestStreak, saveDare, saveDay, saveRush, streak } from './days.ts'
 import { mineAt } from './garage.ts'
+import { voiceFor } from './sounds.ts'
 import { newPaints, paintOf } from './paints.ts'
 import { Leagues } from './league.ts'
 import { loadPlayer } from './player.ts'
@@ -69,7 +70,7 @@ async function start() {
   view.inside = settings.inside[seat]
   view.snap()
   const quality = new Quality(view, settings.quality, first)
-  const audio = new Audio(car.id)
+  const audio = new Audio(car.id, voiceFor(car.id))
   audio.setVolume(settings.volume, settings.engine, settings.effects)
   audio.load()
   audio.raining = stage.weather === 'rain'
@@ -317,6 +318,7 @@ async function start() {
   const play = (c: Choice) => {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
+    audio.silence()
     if (c.place === place && mineAt(c.car, stage) === car && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry')) {
       home?.close()
       home = null
@@ -359,7 +361,7 @@ async function start() {
       const { ClipPanel } = await import('./clip/panel.ts')
       clip = new ClipPanel(hud.root, {
         stage, car, paint: paint.color, trace, like: race, pick: 'best', camera: 'chase', slow: false, clean: true,
-        raining: !!stage.cruise && settings.cruise.rain, lamps: view.lamps,
+        voice: voiceFor(car.id), raining: !!stage.cruise && settings.cruise.rain, lamps: view.lamps,
         labels: { mode, car: car.name, result, dare: stage.cruise ? 'no clock, just road' : result ? 'can you beat it?' : 'come and drive it',
           // Asked for as the card is drawn: the server may still be driving the run when the filming starts.
           get rank() { return over && race.best?.trace && race.best.trace === race.last ? rank : null } },
@@ -774,14 +776,20 @@ async function start() {
     }
     view.render(Math.min(elapsed / 1000, 0.1) * feel.pace, acc / STEP)
     if (audio.engine) audio.engine.inside = view.inside
-    audio.update(race.vehicle, true)
+    audio.update(race.vehicle, !home)
     hud.update(ghostIndex())
   })
   touch.boosts = !race.terrain
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
+    home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), hear: (cfg) => {
+      audio.change(cfg.id, voiceFor(cfg.id))
+      audio.demo(cfg)
+    }, hush: () => {
+      audio.silence()
+      audio.change(car.id, voiceFor(car.id))
+    }, change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
     view.show = true
     if (invited) {
       // Read once: a reload is not another invitation.

@@ -14,10 +14,10 @@ export class Soundtrack {
   private now = 0
   private ear: { open: BiquadFilterNode; gain: GainNode; pan: StereoPannerNode } | null = null
 
-  constructor(car: string, seconds: number) {
+  constructor(car: string, seconds: number, voice: string | null = null) {
     this.ctx = new OfflineAudioContext(2, Math.ceil(RATE * seconds), RATE)
     Object.defineProperty(this.ctx, 'currentTime', { get: () => this.now })
-    this.audio = new Audio(car)
+    this.audio = new Audio(car, voice)
     // A clip has its sound, whatever this player has turned down.
     this.audio.setVolume(1, 1, 1)
     this.audio.load()
