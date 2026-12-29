@@ -19,6 +19,8 @@ const dirt = c(P.dirt)
 const asphalt = c(P.asphalt)
 const sand = c(P.sand)
 const ledge = c(P.ledge)
+const quay = c('#9a9690')
+const pavement = c('#b3a795')
 
 /** Everything static on the ground, cut into chunks that can be culled by distance. */
 export class TerrainMesh {
@@ -151,6 +153,11 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
   out.lerp(grain > 0.55 ? rock : rockDark, bare)
   const edge = t.edge[k]
   const floor = t.arena && Math.hypot(t.x0 + x - t.arena.x, t.z0 + z - t.arena.z)
+  if (t.land?.kind === 'port') {
+    // Concrete round the yard, and the wall of the quay under it.
+    out.copy(floor! < t.arena!.radius || edge < 1 ? asphalt : quay).multiplyScalar(lerp(0.93, 1.05, grain) * (y < -1 ? 0.7 : 1))
+    return
+  }
   if (t.arena && floor! < t.arena.radius) {
     if (floor! < t.arena.asphalt) out.copy(asphalt)
     else if (t.snow[k] > 0.5) out.copy(patch > 0.5 ? snow : snowShade)
@@ -171,6 +178,9 @@ function shade(t: Terrain, ix: number, iz: number, out: THREE.Color) {
     }
   } else if (t.circuit) {
     if (edge < 14 && t.surfaceAt(t.x0 + x, t.z0 + z) === 'gravel') out.copy(gravel).lerp(sand, 0.45)
+  } else if (t.inTown(t.near[k]) && edge < 15) {
+    // Stone pavements up to the doors.
+    out.lerp(pavement, 0.95 * smoothstep(15, 12, edge + grain * 2))
   } else if (edge < 5) {
     const near = t.locate(t.x0 + x, t.z0 + z)
     const loose = near && ['dirt', 'mud', 'wetDirt'].includes(t.road.surface[Math.round(near.index)]) ? dirt : gravel
@@ -256,7 +266,7 @@ function roadGeometry(t: Terrain, from: number, to: number) {
       quad(i, -h0 - KERB, -h0, -h1 - KERB, -h1, 0.07, 0.05)
       continue
     }
-    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? (t.woods ? '#6f5a42' : '#927556') : s === 'wetDirt' ? '#614c3b' : P.gravel).multiplyScalar(wear)
+    color.set(s === 'snow' ? '#f4f5fa' : s === 'dirt' ? (t.woods ? '#6f5a42' : '#927556') : s === 'wetDirt' ? '#614c3b' : t.inTown(i) ? '#c9bfae' : P.gravel).multiplyScalar(wear)
     const rim = s === 'snow' ? 0.16 : 0.035
     const out = 1.4 + 0.5 * t.noise.noise(i / 2.3, 1)
     const out1 = 1.4 + 0.5 * t.noise.noise((i + 1) / 2.3, 1)

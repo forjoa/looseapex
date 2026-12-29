@@ -3,7 +3,7 @@ import { carById, crossover } from './config/cars.ts'
 import { cruises, isCruise, type CruiseName } from './config/cruises.ts'
 import { cleanCode } from './config/league.ts'
 import type { StageConfig } from './config/stage.ts'
-import { changeable, circuits, isStage, stageIn, type StageName } from './config/stages.ts'
+import { changeable, circuits, isStage, nightly, stageIn, type StageName } from './config/stages.ts'
 import { isWeather, type Weather } from './config/weather.ts'
 import { mineAt } from './garage.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
@@ -15,7 +15,7 @@ export type Place = StageName | CruiseName | Everyday
 export type Everyday = 'daily' | 'rush' | 'dare'
 const inLinks: Record<Everyday, string> = { daily: 'day', rush: 'rush', dare: 'dare' }
 export const isEveryday = (place: string | null): place is Everyday => place !== null && Object.hasOwn(inLinks, place)
-export const places: readonly Place[] = ['highway', 'rush', 'pass', 'dare', 'daily', 'serpent', 'coast', 'forest', 'mesa', 'bowl', ...circuits, 'cruise-coast', 'cruise-mountain', 'cruise-forest']
+export const places: readonly Place[] = ['highway', 'rush', 'pass', 'dare', 'daily', 'serpent', 'coast', 'forest', 'mesa', 'bowl', 'touge', 'docks', 'xalapa', ...circuits, 'cruise-coast', 'cruise-mountain', 'cruise-forest']
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {
@@ -41,6 +41,7 @@ export interface Route {
 const LAST = 'looseapex:last'
 const CAR = 'looseapex:car'
 const WEATHER = 'looseapex:weather'
+const LIGHT = 'looseapex:light'
 
 export function readRoute(url = new URL(location.href)): Route {
   const challenge = url.hash.startsWith('#r=') ? url.hash.slice(3) : null
@@ -65,19 +66,25 @@ export function readRoute(url = new URL(location.href)): Route {
     if (sky === null && isWeather(was)) weather = was
   }
   if (!changeable.includes(place)) weather = 'dry'
+  // A link says which light it means; the menu remembers.
+  if (!home && nightly.includes(place)) atNight(url.searchParams.get('light') === 'night')
   write(LAST, place)
   write(WEATHER, weather)
   const stage = stageAt(place, day ?? today(), weather)
   return { stage, place, day, weather: changeable.includes(place) ? weather : null, car: mineAt(car.id, stage), own: car.id, challenge, home, board: url.searchParams.has('board') ? (url.searchParams.get('board') === 'tuned' ? 'tuned' : 'all') : null, league: cleanCode(url.searchParams.get('league')) }
 }
 
+/** Day or night, on the roads that have both. It is light and nothing else: the board is the same. */
+export const isNight = () => read(LIGHT) === 'night'
+export const atNight = (dark: boolean) => write(LIGHT, dark ? 'night' : 'day')
+
 /** What a place is on a given day. */
 export const stageAt = (place: Place, day: string, weather: Weather): StageConfig =>
-  isCruise(place) ? cruises[place] : place === 'daily' ? dailyStage(day) : place === 'rush' ? rushStage(day) : place === 'dare' ? dareStage(day) : stageIn(place, changeable.includes(place) ? weather : 'dry')
+  nightly.includes(place) ? { ...stageIn(place as StageName, 'dry'), night: isNight() } : isCruise(place) ? cruises[place] : place === 'daily' ? dailyStage(day) : place === 'rush' ? rushStage(day) : place === 'dare' ? dareStage(day) : stageIn(place, changeable.includes(place) ? weather : 'dry')
 
 export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null, board: '' | 'all' | 'tuned' = '') {
   const url = new URL(location.href)
-  url.search = isEveryday(place) ? `?${inLinks[place]}=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
+  url.search = isEveryday(place) ? `?${inLinks[place]}=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}${nightly.includes(place) && isNight() ? '&light=night' : ''}`
   if (board) url.search += board === 'tuned' ? '&board=tuned' : '&board'
   url.hash = challenge && `r=${challenge}`
   return url.href

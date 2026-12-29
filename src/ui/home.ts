@@ -1,13 +1,13 @@
 import type { CarConfig } from '../config/car.ts'
 import { cars, keyOf } from '../config/cars.ts'
 import { byNight, isCruise } from '../config/cruises.ts'
-import { changeable } from '../config/stages.ts'
+import { changeable, nightly } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
 import { loadDares, loadDays, longestStreak, streak } from '../days.ts'
 import { Feats } from '../feats.ts'
 import { mineAt } from '../garage.ts'
 import { has, paintOf, paints } from '../paints.ts'
-import { stageAt, type Place } from '../route.ts'
+import { atNight, isNight, stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
 import { today } from '../sim/daily.ts'
 import { bestRun } from '../sim/ghost.ts'
@@ -38,6 +38,11 @@ const groups: readonly { id: string; name: string; line: string; cards: readonly
     ['forest', 'Forest', 'Narrow, muddy, misty'],
     ['mesa', 'Mesa', 'Open desert, any line'],
     ['bowl', 'Bowl', 'Drift for points'],
+  ] },
+  { id: 'yours', name: 'Yours', line: 'You asked for these in the comments.', cards: [
+    ['touge', 'Touge 峠', 'Down a mountain in Japan, hairpin after hairpin'],
+    ['docks', 'Docks 港', 'Drift between containers'],
+    ['xalapa', 'Xalapa', 'Old streets, cloud forest, coffee'],
   ] },
   { id: 'circuits', name: 'Circuits', line: 'Flying laps. Your best one counts.', cards: [
     ['hills', 'Hills', 'A blind crest, then the drop'],
@@ -122,6 +127,7 @@ export class Home {
         <div class="choices">
           <div class="picker" role="group" aria-label="View"><button data-inside="1">First person</button><button data-inside="">Behind</button></div>
           <div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-sky="${w}">${title(w)}</button>`).join('')}</div>
+          <div class="picker hour" role="group" aria-label="Light"><button data-hour="">Day</button><button data-hour="1">Night</button></div>
         </div>
         <div class="go"><button class="play">Play</button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
       </div>
@@ -132,7 +138,7 @@ export class Home {
       if (this.closePanels()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
-      const { place, turn, inside, sky, tab } = b.dataset
+      const { place, turn, inside, sky, tab, hour } = b.dataset
       if (b.classList.contains('play')) actions.play(this.choice)
       else if (b.dataset.board !== undefined) actions.board(this.choice)
       else if (tab) this.openTab(Number(tab))
@@ -144,7 +150,10 @@ export class Home {
       else if (b.dataset.league !== undefined) actions.league()
       else if (turn) this.turnCar(Number(turn))
       else if (sky) this.set({ weather: sky as Weather })
-      else if (inside !== undefined) this.look(!!inside)
+      else if (hour !== undefined) {
+        atNight(!!hour)
+        this.set({})
+      } else if (inside !== undefined) this.look(!!inside)
     })
     this.draw()
   }
@@ -246,7 +255,7 @@ export class Home {
     for (const b of root.querySelectorAll<HTMLElement>('[data-place]')) {
       const id = b.dataset.place as Place
       const stage = stageAt(id, today(), weather)
-      b.style.backgroundImage = `url(./cards/${stage.card ?? (isCruise(id) ? byNight(id, this.dark) : id)}.jpg)`
+      b.style.backgroundImage = `url(./cards/${stage.card ?? (isCruise(id) ? byNight(id, this.dark) : nightly.includes(id) && isNight() ? `${id}-night` : id)}.jpg)`
       b.setAttribute('aria-pressed', String(id === byDay(place)))
       const best = bestRun(stage, keyOf(mineAt(this.choice.car, stage)))
       if (stage.target) {
@@ -266,6 +275,8 @@ export class Home {
     root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)
     for (const b of root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-pressed', String(b.dataset.sky === weather))
+    root.querySelector<HTMLElement>('.hour')!.hidden = !nightly.includes(place)
+    for (const b of root.querySelectorAll<HTMLElement>('[data-hour]')) b.setAttribute('aria-pressed', String(!!b.dataset.hour === isNight()))
     for (const b of root.querySelectorAll<HTMLElement>('[data-inside]')) b.setAttribute('aria-pressed', String(!!b.dataset.inside === this.settings.inside[this.group]))
   }
 

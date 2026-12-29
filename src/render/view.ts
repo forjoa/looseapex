@@ -299,6 +299,7 @@ export class View {
     // Volumetric headlight cones: additive, only when the lamps earn them.
     const dark = this.highway ? this.highway.dark : this.dim && this.lamps ? 0.8 : 0
     this.cones.visible = dark > 0.25
+    this.particles.dim(this.highway ? dark : this.dim ? 0.8 : 0)
     if (this.cones.visible) (this.cones.children[0] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.opacity = 0.055 * dark
 
     const pixels = this.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360))

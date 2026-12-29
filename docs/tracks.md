@@ -36,6 +36,30 @@ flowchart LR
 7. **the highway** (v3.0) — four lanes of traffic without an end. not a stage against the clock but one life for points.
 8. **rush hour** (v3.1) — the highway of the day, the same for everyone.
 9. **the serpent** (v4.8) — asphalt that never stops turning, 900 degrees to the kilometre. asked for by álvaro, 27 dec: the roads were "very straight", and boring for it. he was right about the coast (244) and half right about the pass (627). gates stand on the short straights between bends, never where the last corner throws a beginner out.
+10. **the touge** (v4.20) — a mountain road in japan, driven downhill. asked for in the comments. its question is weight: every hairpin arrives with the hill still pushing. 727 degrees to the kilometre, five hairpins of 20 m, 87 m down. day or night
+11. **the docks** (v4.20) — the rules of the bowl on asphalt: a container terminal, six zones, a few boxes to go round, the sea behind a low wall. day or night
+12. **xalapa** (v4.20) — xalapa, veracruz, asked for by people who live there. inspired by the place, not a map of it: the cathedral with one tower, streets of painted houses, los lagos, macuiltépetl, coffee on the way to coatepec. the climb is `wet`, because the chipichipi never lets it dry
+
+## places
+
+what belongs to one place in the world hangs from `land` in the stage. the simulation decides where things stand, since a car can hit them; the picture only draws them.
+
+```mermaid
+flowchart LR
+    S[StageConfig.land<br/>japan, port, xalapa] --> T[terrain<br/>quay, lake, higher hills]
+    S --> P[placeThings<br/>src/sim/things.ts]
+    T --> P
+    P --> C[box colliders<br/>same on the server]
+    P --> M[ThingsMesh<br/>one draw call per kind and block]
+    S --> K[mountains people know<br/>on the skyline]
+    H[day or night<br/>chosen in the menu] --> M
+    H --> L[light and sky]
+    H -. never .-> B[board, ghosts, clock]
+```
+
+- a new thing is a shape in `src/render/things-mesh.ts` and, if a car should feel it, a box in `src/sim/things.ts`
+- nothing thin that collides stands right behind a rail: a car over the rail would be caught between the two. bots of all levels drive every stage in the tests to find such traps
+- night costs no lights: discs on the ground under the lamps, and lamps that glow by themselves
 
 ## daily stage system
 

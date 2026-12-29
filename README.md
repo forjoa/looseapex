@@ -51,7 +51,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 | settings, pause | Esc | view | sliders button |
 | in the menu: road, tab | left and right, up and down | X | on screen |
 | back to the menu | M | on screen | on screen |
-| change stage: the highway, rush hour, the pass, today, the serpent, the coast, the forest, the mesa, the bowl, the circuits (before or after a run) | T | X | buttons |
+| change stage: the highway, rush hour, the pass, today, the serpent, the coast, the forest, the mesa, the bowl, the touge, the docks, xalapa, the circuits (before or after a run) | T | X | buttons |
 | gears, if you set them to manual | E up, Q down | RB, LB (A is the handbrake) | + and - |
 | change car: twelve of them, crossover first (before or after a run) | V | LB | buttons |
 | change weather on the pass, the coast and the forest: dry, rain, snow (before or after a run) | B | d-pad up | buttons |
@@ -67,6 +67,8 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 **the forest** is narrow and misty. you cannot see the next corner, so read the note at the top: 1 is a hairpin, 6 is barely a corner.
 
 **the bike** turns because it leans, so ask a moment early, and brake before you turn. gas and handbrake in a straight line lift the front; in the air the gas lifts the nose, the brakes drop it and steering throws it sideways. let go before you land.
+
+**yours** in the menu holds what people asked for: the touge and the docks in japan, by day or by night, and xalapa, veracruz. the night has no board of its own, it is only light.
 
 **rain and snow** are other stages on the same road, with their own boards. brake earlier: wet asphalt lets go sooner, wet dirt is soap, and in the snow you start turning before the corner does. the daily stage picks its own weather.
 
@@ -101,4 +103,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v4.19: twelve vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.20: twelve vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

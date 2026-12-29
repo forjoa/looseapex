@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
 
+export interface Landmark { towards: number; width: number; height: number; snow: number; top: number; chest?: boolean }
+
 /** Gradient dome plus a ring of far peaks. Drawn after the land, so only the pixels that show cost anything. */
-export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = false): THREE.Group {
+export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = false, landmarks: readonly Landmark[] = []): THREE.Group {
   const group = new THREE.Group()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1400, 24, 12),
@@ -101,5 +103,48 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = 
     ring.frustumCulled = false
     group.add(ring)
   }
+  if (landmarks.length) group.add(standing(landmarks, haze))
   return group
+}
+
+/** Single mountains in front of the ring, hazed like it. */
+function standing(landmarks: readonly Landmark[], haze: THREE.Color) {
+  const [pos, col]: number[][] = [[], []]
+  const v = (p: readonly [number, number, number], k: THREE.Color) => (pos.push(...p), col.push(k.r, k.g, k.b))
+  const FAR = 940
+  for (const m of landmarks) {
+    const [s, c] = [Math.sin(m.towards), Math.cos(m.towards)]
+    const at = (x: number, y: number, near = 0): [number, number, number] => [s * (FAR - near) + c * x, y, c * (FAR - near) - s * x]
+    const rock = new THREE.Color(P.peakNear).lerp(haze, 0.32)
+    const foot = haze.clone()
+    const cap = new THREE.Color(P.peakCap).lerp(haze, 0.12)
+    // Slopes that steepen towards the top, the way a volcano has them.
+    const N = 9
+    const half = (t: number) => (m.width / 2) * (m.top + (1 - m.top) * (1 - t) ** 1.35)
+    const tone = (t: number, lit: number) => (m.snow && t > 1 - m.snow ? cap : foot.clone().lerp(rock, Math.min(1, t * 2.4 + 0.15))).clone().multiplyScalar(lit)
+    for (let i = 0; i < N; i++) {
+      const [t0, t1] = [i / N, (i + 1) / N]
+      const [y0, y1] = [-60 + t0 * m.height, -60 + t1 * m.height]
+      // A lit side and a shaded one, and the edge between them wanders.
+      const edge = (t: number, k: number) => half(t) * (0.12 + 0.1 * Math.sin(k * 2.3))
+      for (const [a0, b0, a1, b1, lit] of [[-half(t0), edge(t0, i), -half(t1), edge(t1, i + 1), 0.92], [edge(t0, i), half(t0), edge(t1, i + 1), half(t1), 1.06]]) {
+        const [k0, k1] = [tone(t0 + 0.001, lit), tone(t1 - 0.001, lit)]
+        v(at(a0, y0), k0); v(at(b0, y0), k0); v(at(a1, y1), k1)
+        v(at(b0, y0), k0); v(at(b1, y1), k1); v(at(a1, y1), k1)
+      }
+    }
+    if (m.chest) {
+      const y = m.height - 62
+      const w = m.width * 0.05
+      const k = rock.clone().multiplyScalar(0.86)
+      v(at(-w, y, 2), k); v(at(w, y, 2), k); v(at(-w * 0.9, y + 26, 2), k); v(at(w, y, 2), k); v(at(w * 0.9, y + 26, 2), k); v(at(-w * 0.9, y + 26, 2), k)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }))
+  mesh.renderOrder = 9.5
+  mesh.frustumCulled = false
+  return mesh
 }

@@ -4,6 +4,7 @@ import { GROUP_CAR, GROUP_PROP, groups, type Rapier } from './ground.ts'
 import type { Terrain } from './terrain.ts'
 import { CELL } from './terrain.ts'
 import { rng, smoothstep } from './util.ts'
+import { placeThings, solids, type Thing } from './things.ts'
 import { atan2, cos, hypot, sin } from './dmath.ts'
 
 export interface Prop {
@@ -29,13 +30,14 @@ export interface Props {
   huts: Prop[]
   gates: GateProp[]
   barrels: Prop[]
+  things: Thing[]
 }
 
 /** Decide where everything stands. Deterministic: same seed, same mountain. */
 export function placeProps(t: Terrain, stage: StageConfig): Props {
   const r = rng(stage.seed * 7919)
   const { road } = t
-  const props: Props = { trees: [], rocks: [], rails: [], chevrons: [], poles: [], huts: [], gates: [], barrels: [] }
+  const props: Props = { trees: [], rocks: [], rails: [], chevrons: [], poles: [], huts: [], gates: [], barrels: [], things: [] }
 
   // Gates first: nothing may stand in them.
   road.gates.forEach((g, i) => {
@@ -69,6 +71,10 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     return { x, z, y: t.heightAt(x, z) }
   }
 
+  if (stage.land?.kind === 'port') {
+    props.things = placeThings(t, stage.land, r)
+    return props
+  }
   if (stage.wild) return placeWild(t, props, r)
   if (t.circuit) return placeCircuit(t, props, r, t.circuit.trees)
   if (stage.woods) return placeWoods(t, props, r, stage.woods.room)
@@ -77,7 +83,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   const last = road.lap ? road.to : road.count - 1
   // Rails on the outside of tight corners, chevrons behind them as the braking reference.
   // By the sea every right-hander has a wall on the water side. On the left ones, cutting is at your own risk.
-  const walled = (k: number) => Math.abs(k) > 1 / 52 || (t.sea !== null && k < -1 / 260)
+  const walled = (k: number) => Math.abs(k) > 1 / 52 || (t.sea !== null && k < -1 / 260) || (stage.land?.kind === 'japan' && Math.abs(k) > 1 / 90)
   for (let i = road.from + 6; i < last - 7; i += 2) {
     const k = road.curvature[i]
     const outside = -Math.sign(k)
@@ -99,14 +105,15 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
   }
   // Marker poles along both edges: they give speed something to be measured against.
   for (let i = road.from + 4; i < last - 3; i += road.surface[i] === 'snow' ? 8 : 12)
-    for (const side of [1, -1]) props.poles.push({ ...beside(i, side, 0.9), yaw: road.yaw[i], scale: road.surface[i] === 'snow' ? 1.7 : 1, tone: r() })
+    for (const side of [1, -1]) if (!t.inTown(i)) props.poles.push({ ...beside(i, side, 0.9), yaw: road.yaw[i], scale: road.surface[i] === 'snow' ? 1.7 : 1, tone: r() })
 
   const clearOfGates = (x: number, z: number) => props.gates.every((g) => near(g, x, z) > (g.half + 4) * (g.half + 4))
   const slope = (x: number, z: number) => hypot(t.heightAt(x + 1.5, z) - t.heightAt(x - 1.5, z), t.heightAt(x, z + 1.5) - t.heightAt(x, z - 1.5)) / 3
 
   // A handful of shepherd huts by the lower road, or white houses facing the water.
   const shepherds = [[34, 1, 13], [88, -1, 15], [132, 1, 14], [318, -1, 14], [690, 1, 16]] as const
-  const spots = t.sea ? t.sea.houses.map((s, n) => [Math.round(s * road.count), -1, 14 + (n % 3) * 5] as const) : shepherds
+  if (stage.land) props.things = placeThings(t, stage.land, r)
+  const spots = stage.land ? [] : t.sea ? t.sea.houses.map((s, n) => [Math.round(s * road.count), -1, 14 + (n % 3) * 5] as const) : shepherds
   for (const [i, side, out] of spots) {
     if (i >= road.count) continue
     const p = beside(i, side, out)
@@ -114,11 +121,13 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     if (t.sample(t.edge, p.x, p.z) < 8) continue
     props.huts.push({ ...p, y: p.y - 0.4, yaw: road.yaw[i] + side * 0.25, scale: 1, tone: r() })
   }
-  const clearOfHuts = (x: number, z: number) => props.huts.every((h) => near(h, x, z) > 81)
+  const clearOfHuts = (x: number, z: number) => props.huts.every((h) => near(h, x, z) > 81) && props.things.every((h) => near(h, x, z) > h.room * h.room) && (!t.lake || near(t.lake, x, z) > (t.lake.radius + 5) * (t.lake.radius + 5))
 
   const width = t.nx * CELL
   const depth = t.nz * CELL
-  for (let n = 0; n < 9000; n++) {
+  const verge: { x: number; z: number }[] = []
+  const thick = stage.land?.trees ?? 1
+  for (let n = 0; n < 9000 * thick; n++) {
     const x = t.x0 + r() * width
     const z = t.z0 + r() * depth
     const [a, b, tone] = [r(), r(), r()]
@@ -128,7 +137,7 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     const forest = t.noise.fbm(x / 60 + 40, z / 60 + 11, 2)
     // Keep run-off space, more of it on the outside of corners where people arrive too fast.
     const hit = t.locate(x, z)
-    let room = 7
+    let room = thick > 1 ? 5.5 : 7
     if (hit) {
       const k = t.at(road.curvature, hit.index)
       if (Math.abs(k) > 1 / 90 && Math.sign(hit.lateral) !== Math.sign(k)) room = 12
@@ -140,7 +149,12 @@ export function placeProps(t: Terrain, stage: StageConfig): Props {
     if (a < 0.13 && steep < 1.2) {
       const scale = 0.5 + b * b * 2.4
       props.rocks.push({ x, y: y - scale * 0.25, z, yaw: tone * 6.28, scale, tone, snowy: snow > 0.55 })
-    } else if (steep < 0.85 && forest + smoothstep(26, 8, edge) * 0.16 - snow * 0.22 > a * 0.75 - 0.22) {
+    } else if (steep < 0.85 && forest + smoothstep(26, 8, edge) * 0.16 - snow * 0.22 > a * 0.75 - (thick > 1 ? 0.42 : 0.22)) {
+      // Where a car can end up among them there is always a way out.
+      if (thick > 1 && edge < 16) {
+        if (verge.some((p) => near(p, x, z) < 30)) continue
+        verge.push({ x, z })
+      }
       props.trees.push({ x, y: y - 0.25, z, yaw: b * 6.28, scale: 0.75 + tone * 0.75, tone: b, frost: snow })
     }
   }
@@ -302,6 +316,13 @@ export function addPropColliders(rapier: Rapier, world: RAPIER.World, t: Terrain
     add(rapier.ColliderDesc.cuboid(2.6, 2, 3.6).setTranslation(p.x, p.y + 1.6, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.1))
   for (const p of props.barrels)
     add(rapier.ColliderDesc.cylinder(1.5, p.scale).setTranslation(p.x, p.y + 1, p.z).setFriction(0.05).setRestitution(0.2))
+  for (const p of props.things)
+    for (const [x, y, z, hx, hy, hz] of solids[p.kind] ?? []) {
+      const [c, s] = [cos(p.yaw), sin(p.yaw)]
+      add(rapier.ColliderDesc.cuboid(hx * p.scale, hy * p.scale, hz * p.scale)
+        .setTranslation(p.x + (x * c + z * s) * p.scale, p.y + y * p.scale, p.z + (z * c - x * s) * p.scale)
+        .setRotation(yawQuat(p.yaw)).setFriction(0.05).setRestitution(0.1))
+    }
   // Rails are slippery on purpose: leaning on one costs speed, it does not grab the car.
   for (const p of props.rails)
     add(rapier.ColliderDesc.cuboid(0.12, 0.6, p.length / 2 + 0.15).setTranslation(p.x, p.y + 0.5, p.z).setRotation(yawQuat(p.yaw)).setFriction(0.02).setRestitution(0.05))

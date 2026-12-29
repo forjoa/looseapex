@@ -46,6 +46,8 @@ export interface StageConfig {
   endless?: boolean
   /** On such a road, where everyone is to meet the same traffic: the number that decides it. */
   cars?: number
+  /** Present where the things beside the road belong to one place in the world. */
+  land?: LandConfig
   /** Present where trees line the road from start to finish. */
   woods?: WoodsConfig
   /** No clock, no gates, no end: a loop to drive for its own sake. */
@@ -77,6 +79,25 @@ export interface CircuitConfig {
   /** Hills around the road, as a share of a mountain stage. Trees, as a share of its forest. */
   hills: number
   trees: number
+}
+
+/** Shares are of the length of the road, sides 1 for left and -1 for right. */
+export interface LandConfig {
+  kind: 'japan' | 'port' | 'xalapa'
+  /** Gates of a shrine over the road. */
+  torii?: readonly number[]
+  /** Samples of the road between street lamps. */
+  lamps?: number
+  /** How much higher the hills beside the road are than elsewhere, and how many trees grow on them. */
+  hills?: number
+  trees?: number
+  /** Where houses stand along both sides. */
+  town?: readonly [from: number, to: number]
+  /** How far one can see, as a share of a clear day, and how hard it drizzles. */
+  mist?: number
+  drizzle?: number
+  lake?: { at: number; side: 1 | -1; out: number; radius: number }
+  signs?: readonly (readonly [at: number, side: 1 | -1, text: string, small: string])[]
 }
 
 export interface WoodsConfig {

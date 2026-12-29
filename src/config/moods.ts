@@ -66,6 +66,28 @@ export const moods = {
     hemiSky: '#d8d6d0', hemiGround: '#7a6a4c',
     grass: '#6d7436', grassDry: '#a08a42', gravel: '#7d6a4c', rock: '#85807a', rockDark: '#5c5a54', rockTop: '#8f8f66',
   },
+  // A mountain in Japan in April, late in the afternoon.
+  sakura: {
+    sunDir: [0.66, 0.36, 0.6], sunPower: 3.2,
+    sun: '#ffd9b4', skyTop: '#5e8fc4', skyMid: '#e6c4cc', horizon: '#ffdcc4', fog: '#dcc3c8',
+    hemiSky: '#d2d6ee', hemiGround: '#7d7470',
+    grass: '#5f7d42', grassDry: '#8b9a52', rock: '#7e7c80', rockDark: '#575560', rockTop: '#8f9a80', gravel: '#8a8076',
+    peakFar: '#8f9cc0', peakNear: '#6f86a0', peakCap: '#fdf6f4',
+  },
+  harbour: {
+    sunDir: [0.7, 0.28, 0.5], sunPower: 3.0,
+    sun: '#ffc48c', skyTop: '#4b74ad', skyMid: '#dcae9c', horizon: '#ffc48e', fog: '#d3b3a6',
+    hemiSky: '#c8cfe6', hemiGround: '#7f7a7c', grass: '#8f8f8c', grassDry: '#9a9790', rock: '#8b8a8c', rockDark: '#6a686e', gravel: '#8f8c88', sand: '#a7a29a',
+    peakFar: '#8c96b8', peakNear: '#75809e', peakCap: '#fff1e2',
+  },
+  // The drizzle of the mountains of Veracruz: wet green, white air, and the sun not far behind it.
+  chipichipi: {
+    sunDir: [0.5, 0.6, 0.55], sunPower: 2.6,
+    sun: '#fff0d2', skyTop: '#8fb0c4', skyMid: '#c6d6d8', horizon: '#f0ead6', fog: '#c3d2cf',
+    hemiSky: '#dbe6e6', hemiGround: '#6f7058',
+    grass: '#4c7a35', grassDry: '#6f8f3e', dirt: '#8a5a40', gravel: '#77695a', rock: '#73766c', rockDark: '#4f534c', rockTop: '#6f8a56',
+    peakFar: '#8fa3b4', peakNear: '#6f8f86', peakCap: '#f6fafb',
+  },
   // Goes on top of any other: only the light, the ground stays what it is.
   night: {
     sunDir: [0.62, 0.42, 0.6], sunPower: 0.8, skyPower: 1.05,
