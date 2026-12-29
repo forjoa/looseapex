@@ -168,6 +168,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
       coach.add(b)
     }
   }
+  if (!ghost && !lean) body.add(belly(cfg, shape.wheelY))
   const wheelGeo = lean ? bikeWheel(cfg.wheels.radius, 0.072) : buildWheel(cfg.wheels.radius, shape.wheel)
   for (let i = 0; i < 4; i++) {
     const pivot = new THREE.Group()
@@ -186,6 +187,20 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   const car: CarModel = { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow, skin: null, lamp: null, coat: null, ready: Promise.resolve(false) }
   if (!ghost) car.ready = dress(car, cfg, paint)
   return car
+}
+
+/** Only there while there are shadow maps: see View.setShadows. */
+export const unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })
+/**
+ * What is between the wheels of a real car: engine, floor, seats. These shells have open arches and
+ * no floor, and low sun shone right through them: a bright patch in the middle of the shadow. A
+ * box that nobody sees and that only casts one.
+ */
+function belly({ wheels: { frontZ, rearZ, halfTrack, radius } }: CarConfig, y: number) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2 * (halfTrack - 0.16), radius * 1.15, frontZ - rearZ + 2 * radius + 0.5), unseen)
+  mesh.position.set(0, y + radius * 0.325, (frontZ + rearZ) / 2)
+  mesh.castShadow = true
+  return mesh
 }
 
 let haloTex: THREE.CanvasTexture | null = null
