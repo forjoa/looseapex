@@ -2,6 +2,11 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.20.1 — softer smoke
+
+- the road cut the new smoke off in straight lines. it stands on the road now, and fades out at its edges
+- at night smoke and dust are as dark as the night
+
 ## v4.20.0 — smoke, japan and xalapa
 
 - **tyre smoke.** on dry asphalt a sliding tyre burns: the further sideways, the more, the thicker and the longer it hangs. it comes out of the same pool of particles as the dust, so weak machines draw less of it and lose nothing
