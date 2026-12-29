@@ -77,14 +77,14 @@ test('the server drives a rush hour again, on its own board, which closes', asyn
   assert.ok(isOpen('rush-2027-01-09:5', noon) && !isOpen('rush-2027-01-08:5', noon) && isOpen('highway:5', noon))
 })
 
-test('streaks and paints: everything can be earned, and stays earned', () => {
+test('streaks and paints: what is not for sale can be earned, and stays earned', () => {
   const days = { '2027-01-01': 1, '2027-01-02': 1, '2027-01-03': 1, '2027-01-07': 1 }
   assert.equal(streak(days, Date.parse('2027-01-20T12:00:00Z')), 0)
   assert.equal(longestStreak(days), 3)
   assert.equal(longestStreak({}), 0)
   const got = (goals: number, d: number) => paints.filter((p) => earned(p, goals, d)).length
   assert.equal(got(0, 0), 2)
-  assert.equal(got(feats.length, 30), paints.length)
+  assert.equal(got(feats.length, 30), paints.filter((p) => !p.item).length)
   assert.equal(new Set(paints.map((p) => p.color)).size, paints.length)
   assert.ok(rush.counts >= 500)
 })
