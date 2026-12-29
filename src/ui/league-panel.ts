@@ -15,7 +15,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: object = {}, .
 const button = (text: string, act: () => void, className = 'second') => el('button', { type: 'button', textContent: text, className, onclick: act })
 /** What a board is called. The roads of the day come first. */
 const roads = new Map(allStages.map((s) => [boardOf(s), s.name.replace(/^the /, '')]))
-const nameOf = (board: string): string => (isTuned(board) ? `${nameOf(board.slice(0, -1))}, tuned` : board.startsWith('day-') ? "today's road" : board.startsWith('rush-') ? 'rush hour today' : roads.get(board) ?? board)
+const nameOf = (board: string): string => (isTuned(board) ? `${nameOf(board.slice(0, -1))}, tuned` : board.startsWith('dare-') ? "today's challenge" : board.startsWith('day-') ? "today's road" : board.startsWith('rush-') ? 'rush hour today' : roads.get(board) ?? board)
 const carName = (id: string) => carById(id)?.name.replace(/^the /, '') ?? id
 
 /** Friends: make a league, join one, and see who is ahead. Fetched when it is first opened. */
@@ -235,7 +235,7 @@ export class LeaguePanel {
     const by = new Map<string, League['bests']>()
     for (const b of l.bests) by.set(b.board, [...(by.get(b.board) ?? []), b])
     if (!by.size) return el('p', { className: 'note', textContent: 'Nobody has finished a road here yet. The first run takes it.' })
-    const rows = [...by].sort(([a], [b]) => Number(/^(day|rush)-/.test(b)) - Number(/^(day|rush)-/.test(a)) || nameOf(a).localeCompare(nameOf(b))).map(([board, bests]) => {
+    const rows = [...by].sort(([a], [b]) => Number(/^(day|rush|dare)-/.test(b)) - Number(/^(day|rush|dare)-/.test(a)) || nameOf(a).localeCompare(nameOf(b))).map(([board, bests]) => {
       bests.sort((a, b) => (a.score === null ? a.ticks - b.ticks : b.score! - a.score))
       const say = (b: (typeof bests)[number]) => (b.score === null ? formatTime(b.ticks) : formatScore(b.score))
       const mine = bests.findIndex((b) => b.player === me)

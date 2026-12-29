@@ -5,6 +5,8 @@
 @media (orientation: portrait) { .panel.shop { top: auto; bottom: 0; transform: translateX(-50%); width: min(100vw, 640px); max-height: 62dvh; padding: 14px 16px max(14px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; } }
 .shop header { display: flex; align-items: center; gap: 8px; }
 .shop header button { width: 44px; height: 44px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.12); font: 700 26px/1 system-ui, sans-serif; cursor: pointer; }
+/* The car of the day is the car of the day. */
+.shop[data-locked] header button { display: none; }
 .shop h2 { min-width: 6.2em; font: italic 900 26px/1 system-ui, sans-serif; letter-spacing: -0.03em; }
 .shop header p { margin-left: auto; font-weight: 700; white-space: nowrap; } .shop header b { font: italic 900 24px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #ffd75e; }
 .shop .picker { flex: none; margin: 12px 0; }

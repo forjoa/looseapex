@@ -56,7 +56,7 @@ export class Meter {
 
   constructor(run: Run, stage: Pick<StageConfig, 'id'>) {
     this.run = run
-    this.extra = /^(day|rush)-/.test(stage.id) ? E.daily : 1
+    this.extra = /^(day|rush|dare)-/.test(stage.id) ? E.daily : 1
     const { tune } = run.vehicle.cfg
     if (tune) this.extra *= tuning.pays[tune - 1]
     this.ideal = idealTime(run)

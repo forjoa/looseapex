@@ -119,6 +119,8 @@ const noteText = (n: Note) => (n.kind !== 'corner' ? n.kind : n.grade === 1 ? 'h
 export interface StageInfo {
   /** One line under the banner: which stage, which day. */
   title: string
+  /** What the challenge asks for. */
+  target?: { ticks: number; score?: number }
 }
 
 export interface HudActions {
@@ -151,10 +153,12 @@ export class Hud {
   private notes: Note[]
   private calling = ''
   private settings: Settings
+  private target: StageInfo['target']
 
   constructor(race: Run, settings: Settings, stage: StageInfo, actions: HudActions) {
     this.race = race
     this.settings = settings
+    this.target = stage.target
     this.notes = race.drift || !race.terrain || race.cruise || race.terrain.wild ? [] : paceNotes(race.terrain.road)
     document.body.classList.toggle('arena', !!race.drift || !race.terrain)
     document.body.classList.toggle('highway', !race.terrain)
@@ -323,7 +327,7 @@ export class Hud {
   refreshBest() {
     const { best, rival } = this.race
     const own = best ? `best ${formatRun(best)}` : 'first run'
-    this.text('best', rival ? `${own}, to beat ${formatRun(rival)}` : own)
+    this.text('best', this.target && !rival ? `${best ? own : 'today'}, target ${formatRun(this.target)}` : rival ? `${own}, to beat ${formatRun(rival)}` : own)
   }
 
   message(text: string, tone: '' | 'good' | 'bad' = '', seconds = 1.8) {
@@ -370,11 +374,15 @@ export class Hud {
   }
 
   finish({ ticks, score, best, delta, rival, penalties }: Extract<RaceEvent, { type: 'finish' }>, extra: string[], more = '') {
+    const { target } = this
+    const over = !target ? null : score === undefined ? ticks - target.ticks : score - target.score!
+    const met = over !== null && (score === undefined ? over <= 0 : over >= 0)
     const won = rival !== null && (score === undefined ? rival < 0 : rival > 0)
     const difference = score === undefined ? formatDelta : formatPoints
-    this.text('resultTag', won ? 'challenge won' : best ? (delta === null ? 'first time on the board' : 'new best') : 'finished')
+    this.text('resultTag', won ? 'challenge won' : met ? 'target met' : over !== null ? 'not yet' : best ? (delta === null ? 'first time on the board' : 'new best') : 'finished')
     this.text('resultTime', score === undefined ? formatTime(ticks) : formatScore(score))
     const parts: string[] = []
+    if (over !== null) parts.push(`${difference(over)} on the target`)
     if (rival !== null) parts.push(`${difference(rival)} on the challenge`)
     if (delta !== null) parts.push(`${difference(delta)} on your ${best ? 'old best' : 'best'}`)
     if (penalties && score === undefined) parts.push(`includes ${penalties * 5} s of penalties`)
@@ -382,7 +390,7 @@ export class Hud {
     if (!parts.length && this.race.terrain) parts.push('your ghost will be waiting')
     this.el.extra.innerHTML = more
     this.text('resultSub', parts.join(', '))
-    this.el.resultTime.dataset.tone = best || won ? 'good' : ''
+    this.el.resultTime.dataset.tone = (over === null ? best : met) || won ? 'good' : ''
     this.text('share', 'Challenge a friend')
     this.text('toBoard', 'Leaderboard')
     this.el.link.hidden = true

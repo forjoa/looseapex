@@ -7,20 +7,27 @@ import { changeable, circuits, isStage, stageIn, type StageName } from './config
 import { isWeather, type Weather } from './config/weather.ts'
 import { mineAt } from './garage.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
+import { dareStage } from './sim/dare.ts'
 import { rushStage } from './sim/rush.ts'
 
-export type Place = StageName | CruiseName | 'daily' | 'rush'
-export const places: readonly Place[] = ['highway', 'rush', 'pass', 'daily', 'serpent', 'coast', 'forest', 'mesa', 'bowl', ...circuits, 'cruise-coast', 'cruise-mountain', 'cruise-forest']
+export type Place = StageName | CruiseName | Everyday
+/** New every day, by the name each has in links. */
+export type Everyday = 'daily' | 'rush' | 'dare'
+const inLinks: Record<Everyday, string> = { daily: 'day', rush: 'rush', dare: 'dare' }
+export const isEveryday = (place: string | null): place is Everyday => place !== null && Object.hasOwn(inLinks, place)
+export const places: readonly Place[] = ['highway', 'rush', 'pass', 'dare', 'daily', 'serpent', 'coast', 'forest', 'mesa', 'bowl', ...circuits, 'cruise-coast', 'cruise-mountain', 'cruise-forest']
 
 /** What the address asks for. The page reloads to change stage or car: loading takes a second. */
 export interface Route {
   stage: StageConfig
   place: Place
-  /** Set on daily stages and in the rush hour. */
+  /** Set on daily stages, on the challenge and in the rush hour. */
   day: string | null
   /** null where the player has no say in it. */
   weather: Weather | null
   car: CarConfig
+  /** The car this player has chosen, whatever this place is driven in. */
+  own: string
   /** Encoded run to race against, if the link carried one. */
   challenge: string | null
   /** A bare link: show the menu first. */
@@ -38,23 +45,22 @@ const WEATHER = 'looseapex:weather'
 export function readRoute(url = new URL(location.href)): Route {
   const challenge = url.hash.startsWith('#r=') ? url.hash.slice(3) : null
   const car = carById(url.searchParams.get('car')) ?? carById(read(CAR)) ?? crossover
-  const rush = url.searchParams.has('rush')
-  let day = url.searchParams.get(rush ? 'rush' : 'day')
+  const kind = (Object.keys(inLinks) as Everyday[]).find((k) => url.searchParams.has(inLinks[k]))
+  let day = kind ? url.searchParams.get(inLinks[kind]) : null
   if (day === 'today') day = today()
   // Nobody gets to practise tomorrow.
   if (day !== null && (!isDay(day) || day > today())) day = today()
   const asked = url.searchParams.get('stage')
   const sky = url.searchParams.get('weather')
   let weather: Weather = isWeather(sky) ? sky : 'dry'
-  let place: Place = day ? (rush ? 'rush' : 'daily') : isStage(asked) || isCruise(asked) ? asked : 'pass'
+  let place: Place = day && kind ? kind : isStage(asked) || isCruise(asked) ? asked : 'pass'
   const home = day === null && !url.searchParams.has('stage') && !challenge
   if (home) {
     // The menu stands in front of what this player drove last; a first visit gets the highway.
     place = 'highway'
     const last = read(LAST)
-    const everyDay = last === 'daily' || last === 'rush'
-    if (everyDay) day = today()
-    if (everyDay || isStage(last) || isCruise(last)) place = last
+    if (isEveryday(last)) day = today()
+    if (isEveryday(last) || isStage(last) || isCruise(last)) place = last
     const was = read(WEATHER)
     if (sky === null && isWeather(was)) weather = was
   }
@@ -62,16 +68,16 @@ export function readRoute(url = new URL(location.href)): Route {
   write(LAST, place)
   write(WEATHER, weather)
   const stage = stageAt(place, day ?? today(), weather)
-  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car: mineAt(car.id, !!stage.endless), challenge, home, board: url.searchParams.has('board') ? (url.searchParams.get('board') === 'tuned' ? 'tuned' : 'all') : null, league: cleanCode(url.searchParams.get('league')) }
+  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car: mineAt(car.id, stage), own: car.id, challenge, home, board: url.searchParams.has('board') ? (url.searchParams.get('board') === 'tuned' ? 'tuned' : 'all') : null, league: cleanCode(url.searchParams.get('league')) }
 }
 
 /** What a place is on a given day. */
 export const stageAt = (place: Place, day: string, weather: Weather): StageConfig =>
-  isCruise(place) ? cruises[place] : place === 'daily' ? dailyStage(day) : place === 'rush' ? rushStage(day) : stageIn(place, changeable.includes(place) ? weather : 'dry')
+  isCruise(place) ? cruises[place] : place === 'daily' ? dailyStage(day) : place === 'rush' ? rushStage(day) : place === 'dare' ? dareStage(day) : stageIn(place, changeable.includes(place) ? weather : 'dry')
 
 export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null, board: '' | 'all' | 'tuned' = '') {
   const url = new URL(location.href)
-  url.search = place === 'daily' ? `?day=${day ?? today()}` : place === 'rush' ? `?rush=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
+  url.search = isEveryday(place) ? `?${inLinks[place]}=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
   if (board) url.search += board === 'tuned' ? '&board=tuned' : '&board'
   url.hash = challenge && `r=${challenge}`
   return url.href

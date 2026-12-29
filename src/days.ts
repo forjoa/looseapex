@@ -4,6 +4,8 @@ type Days = Record<string, number>
 /** Best result per day: ticks on the daily stage, points in the rush hour. Small enough to keep forever, unlike ghosts. */
 const STAGE = 'looseapex:days'
 const RUSH = 'looseapex:rush'
+/** Only days on which the mark of the challenge was reached. */
+const DARE = 'looseapex:dares'
 
 function load(key: string): Days {
   try {
@@ -21,8 +23,9 @@ function save(key: string, days: Days) {
   }
 }
 
-/** Every day with a run in it. Either of the two will do: a streak is about turning up. */
-export const loadDays = (): Days => ({ ...load(RUSH), ...load(STAGE) })
+/** Every day with a run in it. Any of the three will do: a streak is about turning up. */
+export const loadDays = (): Days => ({ ...load(DARE), ...load(RUSH), ...load(STAGE) })
+export const loadDares = (): Days => load(DARE)
 
 export function saveDay(day: string, ticks: number) {
   const days = load(STAGE)
@@ -31,6 +34,11 @@ export function saveDay(day: string, ticks: number) {
 export function saveRush(day: string, score: number) {
   const days = load(RUSH)
   if (!(days[day] >= score)) save(RUSH, { ...days, [day]: score })
+}
+
+export function saveDare(day: string, result: number) {
+  const days = load(DARE)
+  if (days[day] === undefined) save(DARE, { ...days, [day]: result })
 }
 
 /** Days in a row, ending today or, if today is still open, yesterday. */

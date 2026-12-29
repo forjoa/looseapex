@@ -30,8 +30,9 @@ export function chooseStep(car: string, step: number) {
   }
 }
 
-/** The car as this player drives it there. On the highway everyone has the standard one. */
-export function mineAt(car: string, endless: boolean): CarConfig {
+/** The car as this player drives it there. On the highway everyone has the standard one, and the challenge brings its own. */
+export function mineAt(car: string, stage: { endless?: boolean; only?: string } = {}): CarConfig {
+  if (stage.only) return cars[stage.only]
   const cfg = Object.hasOwn(cars, car) ? cars[car] : cars.crossover
-  return endless ? cfg : tuned(cfg, stepOf(cfg.id))
+  return stage.endless ? cfg : tuned(cfg, stepOf(cfg.id))
 }
