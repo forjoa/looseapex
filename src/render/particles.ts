@@ -6,6 +6,7 @@ attribute vec4 life; // birth, duration, start size, end size
 attribute vec4 look; // rgb, gravity
 uniform float time;
 uniform float scale;
+uniform float widest;
 uniform vec3 shade;
 varying vec4 vColor;
 varying float vSoft;
@@ -27,7 +28,7 @@ void main() {
   gl_Position = projectionMatrix * mvPosition;
   gl_Position.z = mix(gl_Position.z, near4.z / near4.w * gl_Position.w, smoke);
   vSoft = smoke;
-  gl_PointSize = min(size * scale / -mvPosition.z, 260.0);
+  gl_PointSize = min(size * scale / -mvPosition.z, widest);
   // Fade when right in front of the lens so spray never blinds the driver.
   float near = smoothstep(1.2, 4.0, -mvPosition.z);
   // What rises is smoke, and thicker than dust.
@@ -70,7 +71,7 @@ export class Particles {
     this.material = new THREE.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, scale: { value: 700 }, shade: { value: new THREE.Vector3(1, 1, 1) } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, scale: { value: 700 }, widest: { value: 260 }, shade: { value: new THREE.Vector3(1, 1, 1) } }]),
       transparent: true,
       depthWrite: false,
       fog: true,
@@ -98,6 +99,8 @@ export class Particles {
     this.time += dt
     this.material.uniforms.time.value = this.time
     this.material.uniforms.scale.value = pixelHeight / (2 * tanHalfFov)
+    // No puff may fill the picture, on any screen: 260 px were a quarter of 1080, and a speck on a dense phone.
+    this.material.uniforms.widest.value = Math.max(260, pixelHeight * 0.24)
     if (!this.pending) return
     const n = Math.min(this.pending, this.capacity)
     const start = (this.head - n + this.capacity) % this.capacity
