@@ -83,7 +83,7 @@ export class Home {
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; league(): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
@@ -93,7 +93,7 @@ export class Home {
     this.root.className = 'home'
     this.root.innerHTML = `
       <header><h1>looseapex</h1><p>Drive it better than last time.</p>
-        <div class="pockets"><button class="purse" data-purse aria-haspopup="dialog" title="Your apex points"><b></b> AP</button></div></header>
+        <div class="pockets"><button data-league aria-haspopup="dialog" title="Friends league">League</button><button class="purse" data-purse aria-haspopup="dialog" title="Your apex points"><b></b> AP</button></div></header>
       <nav>
         <div class="tabs" role="tablist" aria-label="What to drive">${groups.map((g, i) => `<button role="tab" id="tab-${g.id}" aria-controls="cards" data-tab="${i}">${g.name}<i>${g.cards.length}</i></button>`).join('')}</div>
         <p></p>
@@ -111,7 +111,7 @@ export class Home {
         </div>
         <div class="go"><button class="play">Play</button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
       </div>
-      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who.</footer>`
+      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who. Boards and leagues know the nickname you give them, nothing else.</footer>`
     this.colours.className = 'panel paints'
     this.colours.hidden = true
     this.colours.setAttribute('role', 'dialog')
@@ -139,6 +139,7 @@ export class Home {
       else if (place) this.pick(place as Place)
       else if (b.dataset.paints !== undefined) this.openPaints()
       else if (b.dataset.purse !== undefined) this.purse.open()
+      else if (b.dataset.league !== undefined) actions.league()
       else if (turn) this.turnCar(Number(turn))
       else if (sky) this.set({ weather: sky as Weather })
       else if (inside !== undefined) this.look(!!inside)

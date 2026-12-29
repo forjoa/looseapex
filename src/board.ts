@@ -1,5 +1,5 @@
 import type { StageConfig } from './config/stage.ts'
-import { loadPlayer, publicId, savePlayer, type Player } from './player.ts'
+import { loadPlayer, publicId, savePlayer } from './player.ts'
 import { boardOf } from './sim/board-id.ts'
 import { cleanName } from './sim/player-name.ts'
 
@@ -34,15 +34,18 @@ export class Board {
   readonly id: string
   /** Public half of the key: marks my own row. */
   me = ''
-  private player: Player | null
 
   constructor(stage: StageConfig) {
     this.id = boardOf(stage)
-    this.player = loadPlayer()
   }
 
+  /** Asked every time: joining a league gives a player a name as well. */
+  private get player() {
+    return loadPlayer()
+  }
+  /** Empty until this player has put a run on a public board: a name in a league is not a yes to that. */
   get name() {
-    return this.player?.name ?? ''
+    return this.player?.friends ? '' : this.player?.name ?? ''
   }
 
   /** today: only bests set today. */
@@ -67,8 +70,8 @@ export class Board {
     const key = this.player?.key ?? crypto.randomUUID()
     const s = await ask<Standings>('/api/run', { board: this.id, key, name, trace })
     seen.clear()
-    this.player = { key, name }
-    savePlayer(this.player)
+    savePlayer({ key, name })
+    this.me = ''
     await this.identify()
     return s
   }
@@ -78,14 +81,13 @@ export class Board {
     if (!this.player) return
     await ask('/api/forget', { key: this.player.key })
     seen.clear()
-    this.player = null
-    this.me = ''
     savePlayer(null)
+    this.me = ''
   }
 
   private async identify() {
-    if (!this.player || this.me) return
-    this.me = await publicId(this.player.key)
+    const { player } = this
+    if (player && !this.me) this.me = await publicId(player.key)
   }
 }
 

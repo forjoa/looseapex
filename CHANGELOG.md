@@ -2,6 +2,16 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.15.0 — friends league
+
+- a table of your own. make a league, send the link or its six letters, and whoever opens it is in with a nickname. no account, no password
+- two tables: points from everything you all drive, and who is fastest on every road. points begin again every Monday if you want, bests on the roads stay
+- the server drives every run again and counts the points itself. nobody can send it a number, the same run is only paid once, and nobody is paid for more hours than there have been
+- no connection? the runs wait on your device and are sent when it is back, and the last table is still there to look at
+- being in a league does not put you on the public boards: that is still only for runs you post there yourself
+- the one who made it can turn the weekly start on and off and take people out. you can leave whenever you want, and removing your runs in settings takes you out of the leagues too
+- same roads, same times, same boards
+
 ## v4.14.0 — apex points
 
 - one kind of points for everything you drive: apex points, AP. slides pay by angle and by metres, near misses on the highway pay by how close they were, a finished run pays by its pace, and half of that again if you hit nothing and never went back

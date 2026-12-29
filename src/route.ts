@@ -1,6 +1,7 @@
 import type { CarConfig } from './config/car.ts'
 import { carById, crossover } from './config/cars.ts'
 import { cruises, isCruise, type CruiseName } from './config/cruises.ts'
+import { cleanCode } from './config/league.ts'
 import type { StageConfig } from './config/stage.ts'
 import { changeable, circuits, isStage, stageIn, type StageName } from './config/stages.ts'
 import { isWeather, type Weather } from './config/weather.ts'
@@ -25,6 +26,8 @@ export interface Route {
   home: boolean
   /** A link to a board: open it at once. */
   board: boolean
+  /** The code of a league, if the link is an invitation. */
+  league: string | null
 }
 
 const LAST = 'looseapex:last'
@@ -58,7 +61,7 @@ export function readRoute(url = new URL(location.href)): Route {
   write(LAST, place)
   write(WEATHER, weather)
   const stage = stageAt(place, day ?? today(), weather)
-  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge, home, board: url.searchParams.has('board') }
+  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge, home, board: url.searchParams.has('board'), league: cleanCode(url.searchParams.get('league')) }
 }
 
 /** What a place is on a given day. */
@@ -79,6 +82,9 @@ export function homeUrl() {
   url.search = url.hash = ''
   return url.href
 }
+
+/** An invitation to a league: the menu, with the code. */
+export const leagueUrl = (code: string) => `${homeUrl()}?league=${code}`
 
 const GO = 'looseapex:go'
 /** The next page starts by itself: whoever pressed Play has already waited once. */

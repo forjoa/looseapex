@@ -398,8 +398,14 @@ export class Hud {
   banked(e: Earnings, balance: number) {
     const all = sumOf(e)
     this.el.earned.hidden = !all
-    this.el.earned.innerHTML = `<b>+${formatScore(all)} AP</b> ${EARNED.filter((r) => e[r]).map((r) => `${reasonNames[r]} ${formatScore(e[r]!)}`).join(', ')}<span>${formatScore(balance)} in the wallet</span>`
+    this.el.earned.innerHTML = `<b>+${formatScore(all)} AP</b> ${EARNED.filter((r) => e[r]).map((r) => `${reasonNames[r]} ${formatScore(e[r]!)}`).join(', ')}<span>${formatScore(balance)} in the wallet<i></i></span>`
     this.earning(all)
+  }
+
+  /** What became of the run in the leagues. */
+  counted(now: boolean) {
+    const i = this.el.earned.querySelector('i')
+    if (i) i.textContent = now ? ', counted in your league' : ', waiting to be counted in your league'
   }
 
   /** After sharing: say what happened, or hand over the link when the clipboard is off limits. */

@@ -1,24 +1,13 @@
-import { createHash } from 'node:crypto'
 import { today } from '../src/sim/daily.ts'
 import { cleanName } from '../src/sim/player-name.ts'
+import { KEY, limit, PLAYER, playerOf, Refusal, type Sql } from './common.ts'
+import { act, drive, forgetLeagues, preview, renamed } from './league.ts'
 import { beat, isOwner, names, numbers, page } from './numbers.ts'
 import { isOpen, stageOf, verify } from './verify.ts'
 
-/** Parameterised query in, rows out. Neon in production, PGlite in tests. */
-export type Sql = (text: string, params: unknown[]) => Promise<Record<string, unknown>[]>
+export type { Sql }
 
 const TOP = 10
-const KEY = /^[\w-]{20,64}$/
-const PLAYER = /^[0-9a-f]{32}$/
-const playerOf = (key: string) => createHash('sha256').update(key).digest('hex').slice(0, 32)
-
-class Refusal extends Error {
-  status: number
-  constructor(status: number, code: string) {
-    super(code)
-    this.status = status
-  }
-}
 
 const headers = {
   'access-control-allow-origin': '*',
@@ -28,16 +17,6 @@ const headers = {
   'cache-control': 'no-store',
 }
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers })
-
-/** Replays cost CPU. Best effort, per instance, in memory only: addresses are never stored. */
-const recent = new Map<string, number[]>()
-function limit(who: string, most = 20, ms = 60_000) {
-  const now = Date.now()
-  const times = (recent.get(who) ?? []).filter((t) => now - t < ms)
-  if (times.length >= most) throw new Refusal(429, 'slow down')
-  recent.set(who, [...times, now])
-  if (recent.size > 5000) recent.clear()
-}
 
 export async function handle(request: Request, sql: Sql): Promise<Response> {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers })
@@ -60,8 +39,21 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
       const n = await numbers(sql)
       return url.searchParams.has('json') ? json(n) : new Response(page(n), { headers: { ...quiet, 'content-type': 'text/html; charset=utf-8' } })
     }
+    const from = request.headers.get('x-real-ip') ?? 'local'
+    if (route === 'GET /api/league') {
+      limit(`league ${from}`, 30)
+      return json(await preview(sql, url.searchParams.get('code')))
+    }
+    if (route === 'POST /api/league') {
+      limit(`league ${from}`, 30)
+      return json(await act(sql, await read(request, 1000), from))
+    }
+    if (route === 'POST /api/drive') {
+      limit(`drive ${from}`, 30)
+      return json(await drive(sql, await read(request)))
+    }
     if (route === 'POST /api/run' || route === 'POST /api/forget') {
-      limit(request.headers.get('x-real-ip') ?? 'local')
+      limit(from)
       const body = await read(request)
       return json(route === 'POST /api/run' ? await submit(sql, body) : await forget(sql, body))
     }
@@ -143,12 +135,15 @@ async function submit(sql: Sql, body: Record<string, unknown>) {
   )
   // A new name is a new name everywhere.
   await sql('update runs set name = $2 where player = $1 and name <> $2', [player, name])
+  // The board does not wait for the leagues, nor fall with them.
+  await renamed(sql, player, name).catch(console.error)
   return board(sql, id, player)
 }
 
-/** Takes every run of this player off every board. */
+/** Takes every run of this player off every board, and the player out of every league. */
 async function forget(sql: Sql, { key }: Record<string, unknown>) {
   if (typeof key !== 'string' || !KEY.test(key)) throw new Refusal(400, 'bad request')
   const gone = await sql('delete from runs where player = $1 returning board', [playerOf(key)])
+  await forgetLeagues(sql, playerOf(key))
   return { removed: gone.length }
 }

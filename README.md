@@ -82,6 +82,8 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. it is on this device, under your name if you have one, and it is for the shop that comes later ([how](docs/points-and-leagues.md)).
 
+**friends league:** a private table for you and whoever you send the link to. points from all driving, bests on every road, a new start every Monday if you like. a nickname and a code, no account ([how](docs/points-and-leagues.md)).
+
 to drift: turn in, tap the handbrake, keep the gas on, and steer into the slide to hold it. more gas opens it, lifting closes it. nothing steers for you: the catch is yours.
 
 ## develop
@@ -99,4 +101,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v4.14: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.15: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

@@ -8,13 +8,14 @@ import { rush } from './config/highway.ts'
 import { weathers, type Weather } from './config/weather.ts'
 import { byNight, isCruise } from './config/cruises.ts'
 import { applyMood } from './config/moods.ts'
-import { changeable } from './config/stages.ts'
+import { allStages, changeable } from './config/stages.ts'
 import { surfaces } from './config/surfaces.ts'
 import type { ClipPanel } from './clip/panel.ts'
 import { Cruise } from './cruise.ts'
 import { Feats } from './feats.ts'
 import { Feel } from './feel.ts'
 import type { Controls } from './input/controls.ts'
+import type { LeaguePanel } from './ui/league-panel.ts'
 import { GamepadInput } from './input/gamepad.ts'
 import { looksLikeWheel, nameOf } from './input/wheel.ts'
 import { Keyboard } from './input/keyboard.ts'
@@ -22,12 +23,14 @@ import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
 import { newPaints, paintOf } from './paints.ts'
+import { Leagues } from './league.ts'
 import { loadPlayer } from './player.ts'
 import { Pulse } from './pulse.ts'
-import { chooseCar, homeUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
+import { chooseCar, homeUrl, leagueUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
+import { boardOf } from './sim/board-id.ts'
 import { prettyDay, today } from './sim/daily.ts'
-import { FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
+import { bestRun, FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
 import { Meter } from './sim/meter.ts'
 import { Replay } from './sim/replay.ts'
@@ -41,7 +44,7 @@ import { openWallet } from './wallet.ts'
 const boot = document.querySelector<HTMLElement>('#boot')!
 
 async function start() {
-  const { stage, place, day, weather, car, challenge, home: atHome, board: lookAtBoard } = readRoute()
+  const { stage, place, day, weather, car, challenge, home: atHome, board: lookAtBoard, league: invited } = readRoute()
   applyMood(stage.mood, stage.night)
   // Imported late on purpose: materials read the palette the mood has just painted.
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
@@ -51,6 +54,7 @@ async function start() {
   const wallet = openWallet(new Feats().done.size, Object.keys(loadDays()).length)
   wallet.setName(loadPlayer()?.name ?? '')
   const meter = new Meter(race, stage)
+  const leagues = new Leagues()
 
   const first = firstTier(settings.quality)
   // Smooth edges cannot be switched off later, and weak GPUs pay dearly for them.
@@ -254,6 +258,7 @@ async function start() {
   const leaveBoard = async () => {
     try {
       await here.board.leave()
+      leagues.forget()
       at.board = here.board = new Board(stage)
       standings = null
       hud.canLeave(false)
@@ -261,6 +266,31 @@ async function start() {
     } catch (e) {
       hud.message(explain(e), 'bad', 4)
     }
+  }
+
+  /** Friends. Everything about it is fetched when somebody asks for it. */
+  let league: LeaguePanel | null = null
+  const openLeague = async (code: string | null = null) => {
+    try {
+      const { LeaguePanel } = await import('./ui/league-panel.ts')
+      league ??= new LeaguePanel(hud.root, leagues, code, leagueUrl, () => {
+        wallet.setName(leagues.name)
+        hud.canLeave(true)
+        if (leagues.list.length === 1) void sendBests()
+      })
+      league.open()
+    } catch {
+      hud.message('the league needs a connection the first time', 'bad', 4)
+    }
+  }
+  /** Bests from before joining go on the league's roads, one per road, without points. */
+  const sendBests = async () => {
+    for (const s of allStages) {
+      const [first] = Object.keys(cars).flatMap((id) => { const r = bestRun(s, id); return r ? [{ id, value: r.score === undefined ? r.ticks : -r.score }] : [] }).sort((a, b) => a.value - b.value)
+      const trace = first && loadGhost(s, first.id)?.trace
+      if (trace?.physics === game.physics) await leagues.drove(boardOf(s), trace, true)
+    }
+    if (league?.isOpen) void leagues.refresh().catch(() => {})
   }
 
   const toggleCamera = () => {
@@ -412,6 +442,7 @@ async function start() {
     // Out of the wheel setup, back to the settings it came from.
     if (wheelPanel.isOpen) return code === 'Escape' ? wheelPanel.close() : undefined
     if (clipping) return code === 'Escape' ? clip?.close() : undefined
+    if (league?.isOpen) return code === 'Escape' ? void league.close() : undefined
     useDevice('keyboard')
     if (home && hud.boardOpen) {
       if (code === 'Escape' || code === 'KeyL') hud.openBoard(false)
@@ -448,6 +479,7 @@ async function start() {
     // Trying out the buttons of a wheel in its setup.
     if (wheelPanel.isOpen) return
     if (clipping) return action === 'respawn' || action === 'settings' ? clip?.close() : undefined
+    if (league?.isOpen) return action === 'respawn' || action === 'settings' ? void league.close() : undefined
     useDevice(pad.map ? 'wheel' : 'gamepad')
     if (home && hud.boardOpen) {
       if (action === 'settings' || action === 'respawn') hud.openBoard(false)
@@ -593,13 +625,14 @@ async function start() {
   const arcade = race.terrain ? null : new Arcade(race, audio, hud)
   if (arcade) arcade.music = settings.music
   hud.setPhase('waiting')
-  hud.canLeave(!!here.board.name)
+  hud.canLeave(!!loadPlayer())
 
   /** Points for the run just finished: into the wallet, whatever it was. */
   const bank = () => {
     if (!meter.done) return
     wallet.earn(meter.done, `${place}, ${car.name.replace('the ', '')}`)
     hud.banked(meter.done, wallet.balance)
+    if (race.last) void leagues.drove(here.board.id, race.last).then((now) => now !== null && hud.counted(now))
   }
   /** What the run has earned. */
   const news = () => {
@@ -731,8 +764,13 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
+    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
     view.show = true
+    if (invited) {
+      // Read once: a reload is not another invitation.
+      history.replaceState(null, '', homeUrl())
+      void openLeague(invited)
+    }
   } else if (cruise) {
     startsNow()
     cruise.openTape()
@@ -742,7 +780,7 @@ async function start() {
   boot.remove()
 
   // A handle for the console and for the automated browser checks in tools/.
-  Object.assign(window, { looseapex: { race, view, quality, audio, settings, cruise, wallet, meter } })
+  Object.assign(window, { looseapex: { race, view, quality, audio, settings, cruise, wallet, meter, leagues } })
 }
 
 start().catch((error: unknown) => {
