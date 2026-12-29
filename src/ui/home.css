@@ -188,3 +188,6 @@ body[data-device='touch'].highway .tank { width: 30vw; }
 .how div { margin-top: 6px; } .how dt { font-weight: 700; } .how dd { margin: 0; font-size: 14px; font-weight: 500; opacity: 0.85; }
 .wallet .fine { margin-top: 10px; font-size: 13px; font-weight: 500; opacity: 0.85; }
 @media (max-height: 460px) { .home .pockets button { min-height: 38px; } .wallet .big { font-size: 40px; } }
+.earned i { font-style: normal; }
+/* A phone held upright has no room beside the name: under the settings button, then. */
+@media (orientation: portrait) and (max-width: 640px) { .home .pockets { top: calc(max(10px, env(safe-area-inset-top)) + 52px); right: var(--edge); } .home .pockets button { min-height: 40px; } }

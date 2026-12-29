@@ -1,4 +1,4 @@
-# apex points
+# apex points and the friends league
 
 one currency for everything that is driven. this page says what is there now and what it was built to carry later. balance lives in [economy.ts](../src/config/economy.ts) and nowhere else.
 
@@ -27,3 +27,30 @@ flowchart LR
     W --> H[menu and result]
     C[catalogue: empty] -.-> P[shop, later] -.->|spend| W
 ```
+
+## the friends league
+
+- **make, invite, join.** a league has a name and a code of six letters and digits, none of which look alike. the link is the menu with `?league=CODE`. whoever opens it types a nickname and is in. at most 50 people in a league and five leagues a person
+- **two tables.** points from all driving since the league was made, or since Monday (UTC) when it is weekly, and the best of everyone on every road. bests stay when the points begin again. bests from before joining are sent once and pay nothing
+- **who is who.** the same random key that proves runs on the public boards. it never leaves the browser except to the server, which keeps only its hash. somebody who is only in a league is not put on the public boards
+- **offline.** the panel shows the last table it saw. finished runs wait in an outbox (40 runs at most, oldest go first) and are sent again when the connection is back. a road of the day still counts a week later. the wallet pays at once either way
+- **what it costs a player:** the panel is fetched when somebody opens it, nothing is sent while driving, and without a league nothing is sent at all
+
+### why the numbers can be believed
+
+the browser sends inputs, never points. the server (`server/league.ts`) drives them again with the same meter the browser has and writes down what comes out. on top of that:
+
+| | |
+| --- | --- |
+| the same run twice | refused, for anybody, however its inputs are packed or cut |
+| a run that does not end where it says | refused |
+| more driving than there has been time since joining, plus half an hour | refused |
+| more than four hours of driving a day | not paid |
+| another version of the rules or of the physics | refused |
+| too many requests | 30 runs, 10 codes a minute and 10 new leagues an hour from one address. counted in memory, never stored |
+
+what this does not stop: somebody who writes a program that really drives well. its runs are real runs. a league is private, and the one who made it can take people out.
+
+### where it runs
+
+on what was there: the function on vercel and the postgres on neon, both on the free tier. the tables (`pilots`, `leagues`, `members`, `points`, `bests`, `paid`) make themselves. traces of league runs are driven and thrown away, only their hash stays. the game itself is still a static page and works without any of it.

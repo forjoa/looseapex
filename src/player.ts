@@ -7,22 +7,28 @@ export interface Player {
   /** Proves these runs are mine. Never shown, never in a link. */
   key: string
   name: string
+  /** Known to a league of friends only: nothing goes on the public boards until they post there themselves. */
+  friends?: true
 }
+
+/** For where nothing can be stored: the name lasts for this visit. */
+let visitor: Player | null = null
 
 export function loadPlayer(): Player | null {
   try {
     const p = JSON.parse(localStorage.getItem(KEY) ?? 'null')
-    return p && typeof p.key === 'string' && cleanName(p.name) ? p : null
+    return p && typeof p.key === 'string' && cleanName(p.name) ? p : visitor
   } catch {
-    return null
+    return visitor
   }
 }
 export function savePlayer(p: Player | null) {
+  visitor = p
   try {
     if (p) localStorage.setItem(KEY, JSON.stringify(p))
     else localStorage.removeItem(KEY)
   } catch {
-    // Private mode: the name lasts for this visit.
+    // Private mode.
   }
 }
 /** The public half of the key: marks my own row. */

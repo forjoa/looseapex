@@ -22,3 +22,5 @@ create table if not exists counts (
   n integer not null,
   primary key (day, what)
 );
+
+-- Leagues have tables of their own, made by the server when it first needs them: see TABLES in league.ts.
