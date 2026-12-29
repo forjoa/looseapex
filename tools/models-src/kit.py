@@ -165,12 +165,12 @@ def ring(part,poly,kind,out,inn,col,up=.003,step=.09,mirror=True,sink=0.):
     p=fine(poly,step);a,b=land(grow(p,out),kind),land(grow(p,-inn),kind);na,nb=normal(a),normal(b);n=len(p);T_=[]
     for i in range(n): j=(i+1)%n;T_+=[(i,j,n+j),(i,n+j,n+i)]
     put(part,np.concatenate([a+na*up,b+nb*(up-sink)]),np.concatenate([na,nb]),T_,col,mirror)
-def frame(out,holes,col='#0a0a0c',part='satin'):
+def frame(out,holes,col='#0a0a0c',part='satin',kind='side',up=.004,step=.10,mirror=True):
     """The black surround of the side windows, in one piece: everything between the outer line and the panes."""
     bm=bmesh.new();e=[]
-    for q in [fine(out,.10)]+[fine(h,.10) for h in holes]:
+    for q in [fine(out,step)]+[fine(h,step) for h in holes]:
         v=[bm.verts.new((a,b,0)) for a,b in q];e+=[bm.edges.new((v[i],v[(i+1)%len(v)])) for i in range(len(v))]
-    bmesh.ops.triangle_fill(bm,use_beauty=True,edges=e);bm.verts.index_update();uv=np.array([x.co[:2] for x in bm.verts]);t=np.array([[x.index for x in f.verts] for f in bm.faces]);bm.free();c=uv[t].mean(1);t=t[~np.any([inside(c,h) for h in holes],0)];q=land(uv,'side');n=normal(q);put(part,q+n*.004,n,t,col,True)
+    bmesh.ops.triangle_fill(bm,use_beauty=True,edges=e);bm.verts.index_update();uv=np.array([x.co[:2] for x in bm.verts]);t=np.array([[x.index for x in f.verts] for f in bm.faces]);bm.free();c=uv[t].mean(1);t=t[~np.any([inside(c,h) for h in holes],0)];q=land(uv,kind);n=normal(q);put(part,q+n*up,n,t,col,mirror)
 def glaze(poly,kind,col='#ffffff',part='glass',up=-.006,step=.12,mirror=True): stick(part,poly,kind,col,up,step,mirror)
 def lamp(poly,kind,deep=.07,wall='#8f959c',back='#5d6268',shrink=.012,mirror=True,part='rim',cover='clear',tint_='#ffffff',step=.05):
     """A lamp with a depth: an opening, walls that go in, something at the back of it, clear glass over it. Gives back what is needed to put bulbs in."""
