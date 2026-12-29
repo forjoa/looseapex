@@ -33,15 +33,18 @@ def flare(z,h,out,inner,wide,axles,hub,low=.15):
 def body(K):
     """K: plan, sect, front, rear, deck, crown, roof, green: curves. nose, tail: how the ends are rounded, seen from above.
     under: how far the body reaches down, along the car; without it, floor everywhere.
+    hatch: the tail runs on up to the roof, and how soft it meets it.
     side, bow, stern, lid, top, cab: soft corrections on top. r: how soft the edges are. See the cars."""
     s={k:spline(K[k]) for k in('plan','sect','front','rear','deck','crown','roof','green')};S=K['span'];zf,zr=S
     c={k:sheet(K[k],a,b) for k,a,b in(('side',(zr,zf),(.15,1.05)),('bow',(.15,1.0),(0,.85)),('stern',(.15,1.1),(0,.85)),('lid',(zr,zf),(0,.8)),('top',(-2.,1.4),(0,.7)),('cab',(-2.,1.2),(.75,1.55))) if k in K}
     o=lambda k,u,v:c[k](u,v) if k in c else 0.
-    n4,n2,np_=K['nose'];t4,t2,tp=K['tail'];G=K['glass'];r=K['r'];fl=K['flare'];ax=K['axles'];hub=K['hub'];low=spline(K['under']) if 'under' in K else (lambda z:K['floor']);lo=K['waist']
+    n4,n2,np_=K['nose'];t4,t2,tp=K['tail'];G=K['glass'];r=K['r'];fl=K['flare'];ax=K['axles'];hub=K['hub'];low=spline(K['under']) if 'under' in K else (lambda z:K['floor']);lo=spline(K['waist']) if isinstance(K['waist'],(list,tuple)) else (lambda z:K['waist'])
     def f(x,h,z):
         a=np.abs(x);side=a-(s['plan'](z)+s['sect'](h)+o('side',z,h)+flare(z,h,*fl,ax,hub))
         nose=z-(s['front'](h)-n4*a**np_-n2*a*a+o('bow',h,a));tail=-z-(s['rear'](h)-t4*a**tp-t2*a*a+o('stern',h,a))
         top=h-(s['deck'](z)-s['crown'](z)*(a/.8)**2+o('lid',z,a));b=smax(side,top,r['side']);b=smax(b,nose,r['nose']);b=smax(b,tail,r['tail']);b=smax(b,low(z)-h,r['floor'])
         w=np.where(z>G['mid'],z+G['wf']*a*a*clip((z-G['mid'])/.5,0,1),z-G['wr']*a*a*clip((G['zr']-z)/.45,0,1))
-        g=smax((h-(s['roof'](w)-G['crown']*(a/.55)**2+o('top',z,a)))*G['kt'],(a-(s['green'](h)-G['tf']*clip((z-G['zf'])/.8,0,1)**2-G['tr']*clip((G['zr']-z)/1.,0,1)**1.6+o('cab',z,h)))*.92,r['roof']);return smin(b,smax(g,lo-h,.02),r['join'])
+        g=smax((h-(s['roof'](w)-G['crown']*(a/.55)**2+o('top',z,a)))*G['kt'],(a-(s['green'](h)-G['tf']*clip((z-G['zf'])/.8,0,1)**2-G['tr']*clip((G['zr']-z)/1.,0,1)**1.6+o('cab',z,h)))*.92,r['roof'])
+        if K.get('hatch'): g=smax(g,tail,K['hatch'])
+        return smin(b,smax(g,lo(z)-h,.02),r['join'])
     return f

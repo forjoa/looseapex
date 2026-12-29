@@ -12,13 +12,7 @@ BACK=both([(0,-1.042),(.30,-1.036),(.466,-1.022),(.588,-1.44),(.35,-1.515),(0,-1
 for d in(DOOR,REAR): opening(grow(d,-.006),'side')
 for d in(SCR,BACK): opening(grow(d,-.010),'top',mirror=False)
 FRAME=S('side',[(1066,184),(1040,162),(960,107),(905,71),(845,37),(770,14),(655,7),(520,8),(470,26),(420,60),(380,98),(350,130),(362,150),(400,157),(684,167)])
-def frame(out,holes):
-    """The black surround of the side windows, in one piece: everything between the outer line and the panes."""
-    bm=bmesh.new();e=[]
-    for q in [fine(out,.10)]+[fine(h,.10) for h in holes]:
-        v=[bm.verts.new((a,b,0)) for a,b in q];e+=[bm.edges.new((v[i],v[(i+1)%len(v)])) for i in range(len(v))]
-    bmesh.ops.triangle_fill(bm,use_beauty=True,edges=e);bm.verts.index_update();uv=np.array([x.co[:2] for x in bm.verts]);t=np.array([[x.index for x in f.verts] for f in bm.faces]);bm.free();c=uv[t].mean(1);t=t[~np.any([inside(c,h) for h in holes],0)];q=land(uv,'side');n=normal(q);put('satin',q+n*.004,n,t,B,True)
-frame(FRAME,[DOOR,REAR])
+frame(FRAME,[DOOR,REAR],B)
 for d in(DOOR,REAR): ring('trim',d,'side',0,.012,B,.004,.12,sink=.012);glaze(grow(d,-.010),'side')
 for d in(SCR,BACK): ring('trim',d,'top',.004,.026,B,.004,.12,False,sink=.006);glaze(grow(d,-.018),'top',step=.15,mirror=False)
 cabin((-.12,.44),.28,(.52,.87,.64),back=(-.90,.46,.52,.44),high=.62)
@@ -95,5 +89,5 @@ def wheel():
     """Seven gold spokes that widen towards the rim."""
     G='#c99a3c';tyre(.306,.102,.212);barrel(.212,.102,'#c99a3c',.032,.013);brake(.140,'#8a8d93','#b3231c')
     spokes(7,[(.030,.046,.052,.036),(.070,.034,.058,.034),(.120,.032,.064,.030),(.165,.040,.068,.026),(.200,.066,.070,.022)],G);hub(.056,.056,G,5,.036,'#2a2114')
-lining(shell(),.80,-1.50,.70,.20)
+lining(shell(),.80,-1.50,.70,.13)
 finish('boxer',wheel,.708,(1.28,-1.24,-.624),'#1d49b8')

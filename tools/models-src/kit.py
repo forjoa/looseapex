@@ -11,8 +11,8 @@ import skin
 def solve(p,d,lo,hi,n=0):
     """First crossing coming in from outside: p + d*t, t from hi down to lo. The skin tells about how far away it is, so the steps are as long as that allows."""
     f=C['f'];N=len(p);t=np.full(N,float(hi));a=t.copy();b=np.full(N,np.nan);on_=np.arange(N)
-    for k in range(90):
-        v=f(*(p[on_]+d[on_]*t[on_,None]).T);hit=v<=0;b[on_[hit]]=t[on_[hit]];go=on_[~hit];a[go]=t[go];t[go]-=np.maximum(v[~hit]*.55,.005);on_=go[t[go]>lo]
+    for k in range(130):
+        v=f(*(p[on_]+d[on_]*t[on_,None]).T);hit=v<=0;b[on_[hit]]=t[on_[hit]];go=on_[~hit];a[go]=t[go];t[go]-=np.clip(v[~hit]*.55,.005,.08);on_=go[t[go]>lo]
         if not len(on_): break
     miss=np.isnan(b);b=np.where(miss,hi,b);a=np.where(miss,hi,a)
     for _ in range(18):
@@ -30,14 +30,19 @@ def flat(h,rays=None):
 def grid():
     # The lowest rings follow the underside: a bumper that ends higher up has them closer together.
     U,top_=C.get('under'),C.get('bend',.48);rows=[]
-    for h in C['rings']:
+    n_=len(C['rings'])
+    for i,h in enumerate(C['rings']):
         q=flat(h)
+        # Where the bonnet comes down lower than a ring stands, the ring goes under it instead of over it.
+        if h>=top_:
+            for _ in range(2): q=flat(np.minimum(h,C['shoulder'](q[:,2],q[:,0])-.009*(n_-i)))
         if U is not None and h<top_:
             for _ in range(2): q=flat(U(q[:,2])+.003+(h-C['rings'][0])*(top_-U(q[:,2])-.003)/(top_-C['rings'][0]))
         rows.append(q)
     last=C['rings'][-1];P=rows[-1];H=C['shoulder'](P[:,2],P[:,0])
     for _ in range(3): Q=flat(H);H=C['shoulder'](Q[:,2],Q[:,0])
-    for k in C['steps']: rows.append(flat(last+(H-last)*k))
+    low_=rows[-1][:,1]
+    for k in C['steps']: rows.append(flat(low_+(H-low_)*k))
     S=rows[-1];K=len(S);n=np.arange(K);e=11;zf,zr=S[0,2]-.16,S[-1,2]+.16;spine=np.interp(n,[0,e,K-1-e,K-1],[zf,C['FP']-.02,C['RP']+.02,zr]);spine[e+1:K-e-1]=S[e+1:K-e-1,2];top=[];A=C['across'];up=np.array([0,1.,0])
     for i in range(K):
         w=np.r_[0,np.linspace(0,.12,40)[1:],np.linspace(.12,1,260)[1:]];a=S[i];xz=np.stack([a[0]*(1-w),0*w,a[2]+(spine[i]-a[2])*w],1);q=solve(xz.copy(),np.tile(up,(len(w),1)),.3,C['top'],120);q[0]=a
@@ -134,20 +139,39 @@ def fine(p,step):
     p=np.asarray(p,float);out=[]
     for a,b in zip(p,np.roll(p,-1,0)): n=max(1,int(np.ceil(np.linalg.norm(b-a)/step)));out+=[a+(b-a)*i/n for i in range(n)]
     return np.array(out)
+def crosses(p):
+    """Whether an outline runs over itself."""
+    m=len(p);x=lambda a,b,c:(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    for i in range(m):
+        for j in range(i+2,m-(i==0)):
+            a,b,c,e=p[i],p[i+1],p[j],p[(j+1)%m]
+            if x(a,b,c)*x(a,b,e)<0 and x(c,e,a)*x(c,e,b)<0: return True
+    return False
 def opening(poly,kind,inn=.12,out=.35,mirror=True):
-    """Cuts this outline out of the shell."""
-    p=np.asarray(poly,float);q=land(p,kind);m=q.mean(0);d=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d/=np.linalg.norm(d);t=(q-m)@d;base=q-t[:,None]*d;n=len(q);v=np.concatenate([base+d*(t.min()-inn),base+d*(t.max()+out)])
-    F=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)];C['holes'].append((v,F))
+    """Cuts this outline out of the shell: along the direction it faces, or the nearest one from which it does not overlap itself."""
+    p=np.asarray(poly,float);q=land(p,kind);m=q.mean(0);d0=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d0/=np.linalg.norm(d0)
+    for w in(0,.12,-.12,.25,-.25,.4,-.4,.55,-.55,.7):
+        d=d0 if kind=='top' else np.array([d0[0]*math.cos(w)+d0[2]*math.sin(w),0,d0[2]*math.cos(w)-d0[0]*math.sin(w)]);t=(q-m)@d;base=q-t[:,None]*d;e=np.array([1.,0,0]) if kind=='top' else np.array([d[2],0,-d[0]]);u=np.cross(d,e)
+        if not crosses(np.stack([base@e,base@u],1)): break
+    else: raise ValueError(f'this outline cannot be cut out: {kind} {np.round(p.mean(0),2)}')
+    n=len(q);v=np.concatenate([base+d*(t.min()-inn),base+d*(t.max()+out)])
+    F=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[((i+1)%n,i,n+i,n+(i+1)%n) for i in range(n)];C['holes'].append((v,F))
     if mirror: C['holes'].append((v*[-1,1,1],F))
 def ring(part,poly,kind,out,inn,col,up=.003,step=.09,mirror=True,sink=0.):
     """A band along an outline: a seal, a frame. sink: how much deeper its inner edge lies."""
     p=fine(poly,step);a,b=land(grow(p,out),kind),land(grow(p,-inn),kind);na,nb=normal(a),normal(b);n=len(p);T_=[]
     for i in range(n): j=(i+1)%n;T_+=[(i,j,n+j),(i,n+j,n+i)]
     put(part,np.concatenate([a+na*up,b+nb*(up-sink)]),np.concatenate([na,nb]),T_,col,mirror)
+def frame(out,holes,col='#0a0a0c',part='satin'):
+    """The black surround of the side windows, in one piece: everything between the outer line and the panes."""
+    bm=bmesh.new();e=[]
+    for q in [fine(out,.10)]+[fine(h,.10) for h in holes]:
+        v=[bm.verts.new((a,b,0)) for a,b in q];e+=[bm.edges.new((v[i],v[(i+1)%len(v)])) for i in range(len(v))]
+    bmesh.ops.triangle_fill(bm,use_beauty=True,edges=e);bm.verts.index_update();uv=np.array([x.co[:2] for x in bm.verts]);t=np.array([[x.index for x in f.verts] for f in bm.faces]);bm.free();c=uv[t].mean(1);t=t[~np.any([inside(c,h) for h in holes],0)];q=land(uv,'side');n=normal(q);put(part,q+n*.004,n,t,col,True)
 def glaze(poly,kind,col='#ffffff',part='glass',up=-.006,step=.12,mirror=True): stick(part,poly,kind,col,up,step,mirror)
 def lamp(poly,kind,deep=.07,wall='#8f959c',back='#5d6268',shrink=.012,mirror=True,part='rim',cover='clear',tint_='#ffffff',step=.05):
     """A lamp with a depth: an opening, walls that go in, something at the back of it, clear glass over it. Gives back what is needed to put bulbs in."""
-    opening(grow(poly,-.002),kind,deep+.25,.2,mirror);p=fine(poly,step);q=land(p,kind);m=q.mean(0);d=np.array([0,0,1.]) if kind=='front' else np.array([0,0,-1.]);n=len(p);c=q*1.;low=m+(q-m)*(1-shrink/np.maximum(np.linalg.norm(q-m,axis=1,keepdims=True),.02));low=low-d*deep
+    opening(grow(poly,-.002),kind,.05,.2,mirror);p=fine(poly,step);q=land(p,kind);m=q.mean(0);d=np.array([0,0,1.]) if kind=='front' else np.array([0,0,-1.]);n=len(p);c=q*1.;low=m+(q-m)*(1-shrink/np.maximum(np.linalg.norm(q-m,axis=1,keepdims=True),.02));low=low-d*deep
     v=[];t=[];N=[]
     for i in range(n): j=(i+1)%n;k=len(v);v+=[c[i],c[j],low[j],low[i]];e=np.cross(c[j]-c[i],low[i]-c[i]);e/=np.linalg.norm(e)+1e-9;e=e if e@(m-d*deep/2-(c[i]+low[j])/2)>0 else -e;N+=[e]*4;t+=[(k,k+1,k+2),(k,k+2,k+3)]
     put(part,v,N,t,wall,mirror);uv,tt=sheet(p,.2);z=land(uv,kind);s=m+(z-m)*.985-d*deep;put(part,s,np.tile(d,(len(s),1)),tt,back,mirror);
@@ -275,8 +299,18 @@ def shell():
         for s in(1,-1):
             bpy.ops.mesh.primitive_cylinder_add(vertices=36,radius=C['arch'],depth=.8,location=(s*(C['deep']+.4),-z,C['hub']),rotation=(0,math.pi/2,0));c=bpy.context.object;c.data.materials.append(well);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER'
     gone=bpy.data.materials.new('gone')
-    for q in C['holes']:
-        m_=bpy.data.meshes.new('h');m_.from_pydata([(x,-z,h) for x,h,z in q[0]],[],q[1]);m_.materials.append(gone);bm=bmesh.new();bm.from_mesh(m_);bmesh.ops.triangulate(bm,faces=bm.faces[:]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]);bm.to_mesh(m_);bm.free();c=bpy.data.objects.new('h',m_);bpy.context.scene.collection.objects.link(c);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER'
+    def bake(): bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=me;return len(me.polygons)
+    count=bake()
+    for v,F in C['holes']:
+        before=o.data.copy()
+        # A cut that takes the whole car with it is made again a hair deeper and to the side.
+        for go in range(6):
+            w=np.array(v);n=len(w)//2;d=w[n]-w[0];d/=np.linalg.norm(d);w[:n]-=d*.011*go;w+=np.array([.0004,.0007,-.0005])*go;m_=bpy.data.meshes.new('h');m_.from_pydata([(x,-z,h) for x,h,z in w],[],F);m_.materials.append(gone);bm=bmesh.new();bm.from_mesh(m_);bmesh.ops.triangulate(bm,faces=bm.faces[:],ngon_method='EAR_CLIP')
+            if bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+            bm.to_mesh(m_);bm.free();c=bpy.data.objects.new('h',m_);bpy.context.scene.collection.objects.link(c);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER';now=bake();bpy.data.objects.remove(c)
+            if now>count*.8: count=now;break
+            o.data=before.copy()
+        else: raise RuntimeError(f'could not cut {w.mean(0).round(2)}')
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();v=np.array([(x.co.x,x.co.z,-x.co.y) for x in e.vertices]);names=[m.name if m else '' for m in e.materials];skin=[];hole=[]
     for t in e.loop_triangles:
         if 'gone' not in names[t.material_index]: (hole if 'well' in names[t.material_index] else skin).append(tuple(t.vertices))
