@@ -1,4 +1,4 @@
-import { EARNED, type Reason } from '../config/economy.ts'
+import { EARNED, itemById, type Reason } from '../config/economy.ts'
 import type { Entry, Wallet } from '../wallet.ts'
 
 export const reasonNames: Record<Reason, string> = { drift: 'drift', pass: 'near misses', pace: 'pace', clean: 'clean run', welcome: 'welcome' }
@@ -11,7 +11,7 @@ const how: readonly [string, string][] = [
 ]
 const line = (e: Entry) => {
   const why = e.why === 'spend' ? 'bought' : EARNED.filter((r) => (e.why as Partial<Record<Reason, number>>)[r]).map((r) => reasonNames[r]).join(', ')
-  return [`${e.amount > 0 ? '+' : '−'}${fmt(Math.abs(e.amount))}`, e.what, why]
+  return [`${e.amount > 0 ? '+' : '−'}${fmt(Math.abs(e.amount))}`, e.why === 'spend' ? itemById(e.what)?.name ?? e.what : e.what, why]
 }
 
 /** The wallet, opened from the menu: how much, what for, and how to get more. */
@@ -35,7 +35,7 @@ export class Purse {
     const reasons = EARNED.filter((r) => w.by[r])
     root.innerHTML = `<h2>Apex points</h2>
       <p class="big">${fmt(w.balance)}</p>
-      <p class="sub">${w.name ? '<span></span>, earned' : 'Earned'} by driving, never sold. The shop comes later: whatever you earn now will count there.</p>
+      <p class="sub">${w.name ? '<span></span>, earned' : 'Earned'} by driving, never sold. Spend them in the garage.</p>
       ${reasons.length ? `<dl class="numbers">${reasons.map((r) => `<div><dt>${fmt(w.by[r])}</dt><dd>${reasonNames[r]}</dd></div>`).join('')}</dl>` : ''}
       <ul class="ledger"></ul>
       <details ${w.entries.length ? '' : 'open'}><summary>How to earn them</summary><dl class="how">${how.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="fine">Points are paid when the run is finished. Standing still and going round in circles pay next to nothing.</p></details>

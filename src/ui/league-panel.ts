@@ -2,7 +2,7 @@ import { carById } from '../config/cars.ts'
 import { cleanCode, league as L } from '../config/league.ts'
 import { allStages } from '../config/stages.ts'
 import { explain, type Invitation, type League, type Leagues } from '../league.ts'
-import { boardOf } from '../sim/board-id.ts'
+import { boardOf, isTuned } from '../sim/board-id.ts'
 import { formatScore, formatTime } from './hud.ts'
 import './league.css'
 
@@ -15,7 +15,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: object = {}, .
 const button = (text: string, act: () => void, className = 'second') => el('button', { type: 'button', textContent: text, className, onclick: act })
 /** What a board is called. The roads of the day come first. */
 const roads = new Map(allStages.map((s) => [boardOf(s), s.name.replace(/^the /, '')]))
-const nameOf = (board: string) => (board.startsWith('day-') ? "today's road" : board.startsWith('rush-') ? 'rush hour today' : roads.get(board) ?? board)
+const nameOf = (board: string): string => (isTuned(board) ? `${nameOf(board.slice(0, -1))}, tuned` : board.startsWith('day-') ? "today's road" : board.startsWith('rush-') ? 'rush hour today' : roads.get(board) ?? board)
 const carName = (id: string) => carById(id)?.name.replace(/^the /, '') ?? id
 
 /** Friends: make a league, join one, and see who is ahead. Fetched when it is first opened. */

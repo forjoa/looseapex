@@ -6,8 +6,10 @@ export interface Paint {
   /** Highway goals reached, or days driven in a row. */
   goals?: number
   days?: number
+  /** Or bought: the id in the catalogue. */
+  item?: string
 }
-/** Earned by driving, never sold. Only a colour: a painted car is not a faster one. */
+/** Earned by driving, or bought with points. Only a colour: a painted car is not a faster one. */
 export const paints: readonly Paint[] = [
   { id: 'factory', name: 'factory', color: null },
   // The crossover came in this until v3.3.0, and somebody missed it.
@@ -23,9 +25,21 @@ export const paints: readonly Paint[] = [
   { id: 'racing', name: 'racing green', color: '#17573a', days: 7 },
   { id: 'violet', name: 'violet', color: '#8c4fe6', days: 14 },
   { id: 'onyx', name: 'onyx', color: '#17171c', days: 30 },
+  { id: 'tangerine', name: 'tangerine', color: '#ff8a1e', item: 'paint-tangerine' },
+  { id: 'sky', name: 'sky', color: '#4aa8e8', item: 'paint-sky' },
+  { id: 'sand', name: 'sand', color: '#d8bd8c', item: 'paint-sand' },
+  { id: 'lilac', name: 'lilac', color: '#b9a0e6', item: 'paint-lilac' },
+  { id: 'petrol', name: 'petrol', color: '#0f6673', item: 'paint-petrol' },
+  { id: 'lime', name: 'lime', color: '#a5d61c', item: 'paint-lime' },
+  { id: 'burgundy', name: 'burgundy', color: '#5c1027', item: 'paint-burgundy' },
+  { id: 'electric', name: 'electric', color: '#1f3dff', item: 'paint-electric' },
+  { id: 'flamingo', name: 'flamingo', color: '#ff3d9a', item: 'paint-flamingo' },
+  { id: 'copper', name: 'copper', color: '#a8532a', item: 'paint-copper' },
 ]
 export const paintById = (id: string | null | undefined) => paints.find((p) => p.id === id) ?? paints[0]
-export const earned = (p: Paint, goals: number, days: number) => goals >= (p.goals ?? 0) && days >= (p.days ?? 0)
+export const earned = (p: Paint, goals: number, days: number) => !p.item && goals >= (p.goals ?? 0) && days >= (p.days ?? 0)
+/** Bought or earned: this player's to use. */
+export const has = (p: Paint, goals: number, days: number, wallet: { owns(id: string): boolean }) => (p.item ? wallet.owns(p.item) : earned(p, goals, days))
 export const howTo = (p: Paint) => (p.goals ? `${p.goals} goals` : p.days ? `${p.days}-day streak` : 'always yours')
 
 const CHOICE = 'looseapex:paint'

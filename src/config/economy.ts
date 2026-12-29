@@ -39,7 +39,20 @@ export const economy = {
   welcome: { goal: 40, day: 25, most: 1500 },
 } as const
 
-/** What can be bought, one day. The shop is not open: this is the shape it will have. */
+/**
+ * Power, in steps. It is for the fun of a quicker car and never for a better place: tuned cars have
+ * boards of their own, and the meter takes back what the extra pace would pay.
+ */
+export const tuning = {
+  /** The bike is left as it is: with more power it only falls over more often. */
+  cars: ['crossover', 'boxer', 'hatch', 'coupe', 'roadster', 'truck'] as readonly string[],
+  /** Times the power of the standard car. */
+  power: [1.08, 1.16, 1.25],
+  price: [4000, 10_000, 22_000],
+  /** Share of the points a run is paid: measured, so that more power does not earn more. */
+  pays: [0.98, 0.96, 0.93],
+} as const
+
 export type ItemType = 'car' | 'paint' | 'upgrade'
 export interface Item {
   /** Never reused: it is what a wallet remembers. */
@@ -53,4 +66,18 @@ export interface Item {
   /** Another item that has to be owned first: the second step of an upgrade needs the first. */
   after?: string
 }
-export const catalogue: readonly Item[] = []
+const paint = (id: string, price: number): Item => ({ id: `paint-${id}`, type: 'paint', name: id, price })
+export const powerId = (car: string, step: number) => `power-${car}-${step}`
+/**
+ * The shop. A good minute is worth 100 to 200 points and a slow one 10 to 30: the first paint is one
+ * evening for anybody, all the power of one car is hours of driving well.
+ */
+export const catalogue: readonly Item[] = [
+  paint('tangerine', 400), paint('sky', 400), paint('sand', 400), paint('lilac', 400),
+  paint('petrol', 900), paint('lime', 900), paint('burgundy', 900),
+  paint('electric', 2500), paint('flamingo', 2500), paint('copper', 2500),
+  ...tuning.cars.flatMap((car) => tuning.price.map((price, i): Item => ({
+    id: powerId(car, i + 1), type: 'upgrade', name: `power +${i + 1}`, price, car, ...(i && { after: powerId(car, i) }),
+  }))),
+]
+export const itemById = (id: string) => catalogue.find((i) => i.id === id)

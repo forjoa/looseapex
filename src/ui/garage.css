@@ -1,0 +1,27 @@
+/* The garage leaves the car in sight: beside it on a wide screen, under it on a tall one. */
+.panel.shop { z-index: 3; display: flex; flex-direction: column; width: min(50vw, 540px); max-height: calc(100dvh - 24px); padding: 20px; background: rgb(35 31 43 / 0.98); }
+.panel.shop[hidden] { display: none; }
+@media (orientation: landscape) { .panel.shop { left: 12px; transform: translateY(-50%); } }
+@media (orientation: portrait) { .panel.shop { top: auto; bottom: 0; transform: translateX(-50%); width: min(100vw, 640px); max-height: 62dvh; padding: 14px 16px max(14px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; } }
+.shop header { display: flex; align-items: center; gap: 8px; }
+.shop header button { width: 44px; height: 44px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.12); font: 700 26px/1 system-ui, sans-serif; cursor: pointer; }
+.shop h2 { min-width: 6.2em; font: italic 900 26px/1 system-ui, sans-serif; letter-spacing: -0.03em; }
+.shop header p { margin-left: auto; font-weight: 700; white-space: nowrap; } .shop header b { font: italic 900 24px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; color: #ffd75e; }
+.shop .picker { flex: none; margin: 12px 0; }
+.shop .goods { min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 3px; }
+.shop h3 { margin-top: 16px; font: italic 900 18px/1.1 system-ui, sans-serif; letter-spacing: -0.02em; } .shop .sub { font-size: 14px; }
+.shop .note { margin-top: 8px; font-weight: 700; color: var(--good); } .shop .note:empty { display: none; }
+.shop .deal { display: flex; gap: 8px; margin-top: 12px; } .shop .deal button { margin: 0; } .shop .deal .second { flex: 0 0 96px; min-height: 50px; }
+.shop .main:disabled { background: rgb(255 246 230 / 0.12); color: var(--paper); cursor: default; }
+.coats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .shop .sub + .coats { margin-top: 8px; }
+.coats button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; min-height: 54px; padding: 6px 10px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.12); font: 600 15px/1.15 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.coats i { width: 24px; height: 24px; grid-row: span 2; border-radius: 50%; border: 2px solid var(--paper); background: conic-gradient(#e4471f, #ffc23d, #1f8f8a, #2c5aa8, #6a3fb0, #e4471f); }
+.coats span { grid-column: 2; font-size: 12px; font-weight: 500; } .coats b { font-weight: 700; } .coats span:empty { display: none; }
+.coats button:disabled { background: rgb(255 246 230 / 0.05); cursor: default; } .coats button:disabled i { opacity: 0.55; }
+.coats button[aria-pressed='true'], .steps button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--paint); }
+.steps { display: grid; gap: 8px; margin-bottom: 10px; }
+.steps button { position: relative; display: grid; grid-template-columns: 1fr auto; min-height: 58px; padding: 9px 14px 14px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.12); font: 500 14px/1.25 system-ui, sans-serif; text-align: left; cursor: pointer; overflow: hidden; }
+.steps b { font: italic 900 19px/1.1 system-ui, sans-serif; letter-spacing: -0.02em; } .steps span { grid-row: 2; } .steps em { grid-row: 1 / 3; grid-column: 2; align-self: center; font: 700 16px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.steps i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--paint); }
+@media (orientation: portrait) and (max-width: 420px) { .coats { gap: 6px; } .coats button { padding: 6px 8px; column-gap: 6px; font-size: 14px; } .coats i { width: 20px; height: 20px; } }
+@media (max-height: 460px) { .panel.shop { width: min(56vw, 540px); max-height: calc(100dvh - 8px); padding: 10px 14px; } .shop .picker { margin: 6px 0; padding: 2px; } .shop .picker button { min-height: 34px; } .shop header button { height: 36px; } .shop h2 { font-size: 20px; } .shop .deal { margin-top: 6px; } .shop .deal button:nth-child(n) { min-height: 42px; } .coats button { min-height: 44px; font-size: 13px; padding: 4px 8px; } }

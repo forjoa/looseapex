@@ -3,7 +3,7 @@ import { carById } from '../src/config/cars.ts'
 import { game } from '../src/config/game.ts'
 import type { StageConfig } from '../src/config/stage.ts'
 import { allStages } from '../src/config/stages.ts'
-import { boardOf } from '../src/sim/board-id.ts'
+import { boardOf, isTuned } from '../src/sim/board-id.ts'
 import { dailyStage, isDay, today } from '../src/sim/daily.ts'
 import { rushStage } from '../src/sim/rush.ts'
 import { Meter, type Earnings } from '../src/sim/meter.ts'
@@ -18,6 +18,12 @@ export const dayOf = (board: string) => parts(board)?.[2] ?? null
 
 /** The stage behind a board name, or null. */
 export function stageOf(board: string): StageConfig | null {
+  if (isTuned(board)) {
+    // The highway is the same for every car.
+    const plain = board.slice(0, -1)
+    const stage = isTuned(plain) ? null : stageOf(plain)
+    return stage?.endless ? null : stage
+  }
   for (const fixed of allStages) if (board === boardOf(fixed)) return fixed
   const [, kind, day] = parts(board) ?? []
   if (!kind || !isDay(day) || day > today()) return null
@@ -31,24 +37,24 @@ export const isOpen = (board: string, now = Date.now()) => (dayOf(board) ?? '9')
 export type Verdict = { ok: true; car: string; ticks: number; score: number | null } | { ok: false; why: 'version' | 'invalid' }
 
 /** Drives the inputs again and believes only what comes out. */
-export async function verify(stage: StageConfig, text: string): Promise<Verdict> {
+export async function verify(stage: StageConfig, text: string, tuned = false): Promise<Verdict> {
   const trace = await decodeTrace(text)
   const car = carById(trace?.car ?? null)
-  if (!trace || !car) return { ok: false, why: 'invalid' }
+  if (!trace || !car || !!car.tune !== tuned) return { ok: false, why: 'invalid' }
   if (trace.physics !== game.physics) return { ok: false, why: 'version' }
   await RAPIER.init()
   const replay = new Replay(RAPIER, stage, car, trace)
   while (!replay.done) replay.advance(100)
   if (!replay.ghost) return { ok: false, why: 'invalid' }
-  return { ok: true, car: car.id, ticks: replay.ghost.ticks, score: replay.ghost.score ?? null }
+  return { ok: true, car: trace.car, ticks: replay.ghost.ticks, score: replay.ghost.score ?? null }
 }
 
 export type Appraisal = { ok: true; car: string; ticks: number; score: number | null; earnings: Earnings } | { ok: false; why: 'version' | 'invalid' }
 
 /** Drives it again with a meter on: what the run is worth, whatever anybody says it is. */
-export async function appraise(stage: StageConfig, trace: Trace): Promise<Appraisal> {
+export async function appraise(stage: StageConfig, trace: Trace, tuned = false): Promise<Appraisal> {
   const car = carById(trace.car)
-  if (!car) return { ok: false, why: 'invalid' }
+  if (!car || !!car.tune !== tuned) return { ok: false, why: 'invalid' }
   if (trace.physics !== game.physics) return { ok: false, why: 'version' }
   await RAPIER.init()
   const rerun = new Rerun(RAPIER, stage, car, trace)
@@ -60,7 +66,7 @@ export async function appraise(stage: StageConfig, trace: Trace): Promise<Apprai
     while (rerun.step()) meter.step()
     if (run.phase !== 'finished' || run.clock !== trace.ticks || !meter.done) return { ok: false, why: 'invalid' }
     const score = run.terrain ? (run.drift ? Math.floor(run.drift.points) : null) : Math.floor(run.points)
-    return { ok: true, car: car.id, ticks: run.clock, score, earnings: meter.done }
+    return { ok: true, car: trace.car, ticks: run.clock, score, earnings: meter.done }
   } finally {
     rerun.free()
   }

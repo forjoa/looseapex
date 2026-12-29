@@ -74,9 +74,13 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - apex points for all driving, and private leagues with a code. how they work and what they lead to: [points-and-leagues.md](points-and-leagues.md)
 
+## v4.16: the garage (shipped)
+
+- paints and power for points, tuned cars on boards of their own
+
 ## next, in this order
 
-- the shop, then upgrades, then seasons, in the order and with the limits of [points-and-leagues.md](points-and-leagues.md)
+- more to buy, then seasons, in the order and with the limits of [points-and-leagues.md](points-and-leagues.md)
 
 - tuning the highway with real players: how long they last, whether they go again, where it annoys
 - a new car taken from the traffic, earned like the paint. it needs a chassis, a cockpit and tests of its own

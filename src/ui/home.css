@@ -41,15 +41,7 @@
 .car svg { display: block; width: 26px; height: 26px; }
 .home .paint { display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-top: 6px; padding: 0 13px; border-radius: 10px; }
 .paint em { font: 600 14px system-ui, sans-serif; }
-.paint i, .coats i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--paper); background: conic-gradient(#e4471f, #ffc23d, #1f8f8a, #2c5aa8, #6a3fb0, #e4471f); }
-.paints { width: min(94vw, 520px); z-index: 3; }
-.paints h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
-.coats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-.coats button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; min-height: 54px; padding: 6px 10px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.12); font: 600 15px/1.15 system-ui, sans-serif; text-align: left; cursor: pointer; }
-.coats i { width: 24px; height: 24px; grid-row: span 2; }
-.coats span { grid-column: 2; font-size: 12px; font-weight: 500; } .coats b { font-weight: 700; } .coats span:empty { display: none; }
-.coats button:disabled { background: rgb(255 246 230 / 0.05); cursor: default; } .coats button:disabled i { opacity: 0.55; }
-.coats button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--paint); }
+.paint i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--paper); background: conic-gradient(#e4471f, #ffc23d, #1f8f8a, #2c5aa8, #6a3fb0, #e4471f); }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .home .picker button { min-width: 0; min-height: 42px; background: none; border-radius: 10px; }
 .home .picker button[aria-pressed='true'] { background: var(--paper); }
@@ -78,7 +70,6 @@ body.home-open .settings [data-act='home'] { display: none; }
   .cards { gap: 7px; } .cards button { padding: 7px 10px; border-radius: 12px; } .cards[data-group] button:nth-child(n) b { font-size: 17px; }
   .cards:is([data-group='roads'], [data-group='circuits']) button:not(:first-child) span { display: none; } .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
   .garage { gap: 7px; } .car { grid-template-columns: 44px 1fr 44px; } .car button { height: 44px; padding: 9px; } .car b { font-size: 20px; } .car span { display: none; } .home .paint { height: 28px; margin-top: 2px; }
-  .coats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; } .coats button { min-height: 44px; padding: 4px 8px; font-size: 13px; } .coats span { font-size: 11px; } .paints { width: min(96vw, 700px); } .paints .sub { display: none; } .paints h2 { font-size: 20px; }
   .home .picker button { min-height: 36px; padding: 0 9px; font-size: 13px; } .choices { gap: 5px; }
   .home .play { min-height: 50px; font-size: 24px; } .home .go [data-board] { width: 60px; font-size: 11px; border-radius: 14px; } .go [data-board] svg { width: 20px; height: 20px; }
 }
@@ -96,7 +87,7 @@ body.home-open .settings [data-act='home'] { display: none; }
   .cards em { top: 6px; right: 6px; font-size: 11px; padding: 2px 6px; }
   .home .picker button { min-height: 40px; padding: 0 10px; font-size: 14px; }
 }
-@media (orientation: portrait) and (max-width: 420px) { .paints { padding-inline: 14px; } .coats { gap: 6px; } .coats button { padding: 6px 8px; column-gap: 6px; font-size: 14px; } .coats i { width: 20px; height: 20px; } .choices { gap: 6px; } .home .picker { padding: 3px; } .home .picker button { padding: 0 8px; font-size: 13px; } }
+@media (orientation: portrait) and (max-width: 420px) { .choices { gap: 6px; } .home .picker { padding: 3px; } .home .picker button { padding: 0 8px; font-size: 13px; } }
 @media (orientation: portrait) and (max-height: 700px) { .cards { height: 176px; } .home nav p, .cards:is([data-group='roads'], [data-group='circuits'], [data-group='cruise']) button:nth-child(n) span { display: none; } }
 @media (orientation: portrait) and (min-width: 700px) { .cards { height: 420px; } .cards[data-group] button span { display: block; } }
 

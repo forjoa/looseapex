@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.16.0 — the garage
+
+- your points buy something now. ten new paints, from 400 AP: tap one and the car wears it before you pay. the first is within reach in one evening
+- power, in three steps for each of the six cars: 8, 16 and 25 % more. 4,000, 10,000 and 22,000 AP, so it is hours of driving well, and there is no other way to get it
+- more power does not buy a better place. tuned cars have boards of their own, their runs say which step they had and the server drives them again with it, and the same road pays them a little less. on the highway everybody has the standard car
+- standard again with one tap. the thirteen paints that are earned by driving are still earned by driving
+- same roads, same times, same boards for every car as it comes
+
 ## v4.15.0 — friends league
 
 - a table of your own. make a league, send the link or its six letters, and whoever opens it is in with a nickname. no account, no password

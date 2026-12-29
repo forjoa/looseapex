@@ -1,4 +1,5 @@
 import { today } from '../src/sim/daily.ts'
+import { isTuned } from '../src/sim/board-id.ts'
 import { cleanName } from '../src/sim/player-name.ts'
 import { KEY, limit, PLAYER, playerOf, Refusal, type Sql } from './common.ts'
 import { act, drive, forgetLeagues, preview, renamed } from './league.ts'
@@ -94,8 +95,8 @@ async function board(sql: Sql, name: string, player: string | null, fresh = fals
 
 /** Bests from when the cars drove differently: to read, not to beat. One per player, off the older boards of the same road. */
 async function earlier(sql: Sql, name: string) {
-  const [road, version] = name.split(':')
-  const old = Array.from({ length: Number(version) - 1 }, (_, i) => `${road}:${i + 1}`)
+  const [, road, version, plus] = name.match(/^(.+):(\d+)(\+?)$/)!
+  const old = Array.from({ length: Number(version) - 1 }, (_, i) => `${road}:${i + 1}${plus}`)
   if (!old.length) return []
   return sql(
     `select player, name, car, ticks, score, to_char(created_at at time zone 'utc', 'YYYY-MM-DD') as day,
@@ -120,7 +121,7 @@ async function submit(sql: Sql, body: Record<string, unknown>) {
   const stage = stageOf(id)
   if (!stage) throw new Refusal(404, 'no such board')
   if (!isOpen(id)) throw new Refusal(409, 'closed')
-  const verdict = await verify(stage, trace)
+  const verdict = await verify(stage, trace, isTuned(id))
   if (!verdict.ok) throw new Refusal(verdict.why === 'version' ? 409 : 422, verdict.why)
   const player = playerOf(key)
   const { car, ticks, score } = verdict
