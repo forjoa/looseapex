@@ -299,15 +299,16 @@ async function home([width, height]) {
   check(`menu ${width}x${height}: and close to it again`, await page.evaluate(() => document.querySelector('.settings').hidden && !!document.querySelector('.home') && looseapex.race.phase === 'waiting'))
   // The colours: all in sight, the locked ones locked, and a new one on the car at once.
   await page.click('[data-paints]')
+  await page.locator('.shop .coats').first().waitFor()
   const coats = await page.evaluate(() => {
-    const p = document.querySelector('.paints').getBoundingClientRect()
+    const p = document.querySelector('.shop').getBoundingClientRect()
     const b = [...document.querySelectorAll('.coats button')]
-    return { fits: p.top >= 0 && p.bottom <= innerHeight && p.left >= 0 && p.right <= innerWidth, open: b.filter((x) => !x.disabled).map((x) => x.dataset.paint).join() }
+    return { fits: p.top >= 0 && p.bottom <= innerHeight && p.left >= 0 && p.right <= innerWidth, open: b.filter((x) => !x.disabled && !/AP$/.test(x.textContent)).map((x) => x.dataset.paint).join() }
   })
   await page.screenshot({ path: `${out}/paints-${width}x${height}.png` })
   check(`menu ${width}x${height}: paints fit, and only the earned ones open`, coats.fits && coats.open === 'factory,red,midnight,cherry', JSON.stringify(coats))
   await page.click('[data-paint=cherry]')
-  await page.click('.paints .main')
+  await page.click('.shop [data-done]')
   await page.waitForTimeout(150)
   await page.screenshot({ path: `${out}/home-${width}x${height}.png` })
   await page.click('.play')

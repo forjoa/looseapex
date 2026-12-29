@@ -1,6 +1,7 @@
 import { createHash, randomInt } from 'node:crypto'
 import { RATES } from '../src/config/economy.ts'
 import { cleanCode, league as L, weekOf } from '../src/config/league.ts'
+import { isTuned } from '../src/sim/board-id.ts'
 import { today } from '../src/sim/daily.ts'
 import { sumOf } from '../src/sim/meter.ts'
 import { cleanName, cleanText } from '../src/sim/player-name.ts'
@@ -196,7 +197,7 @@ export async function drive(sql: Sql, body: Record<string, unknown>, now = Date.
   const old = body.old === true
   // Nobody has driven for longer than they have been here.
   if (!old && Number(pilot.driven) + trace.ticks > (Number(pilot.here) + L.grace) * 60) throw new Refusal(409, 'too much')
-  const verdict = await appraise(stage, trace)
+  const verdict = await appraise(stage, trace, isTuned(board))
   if (!verdict.ok) throw new Refusal(verdict.why === 'version' ? 409 : 422, verdict.why)
   const { car, ticks, score, earnings } = verdict
   const points = old ? 0 : sumOf(earnings)

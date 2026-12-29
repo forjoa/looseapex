@@ -2,7 +2,8 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Arcade } from './arcade.ts'
 import { Audio } from './audio/audio.ts'
 import { Board, explain, type Standings } from './board.ts'
-import { carById, cars } from './config/cars.ts'
+import { carById, cars, keyOf } from './config/cars.ts'
+import { catalogue } from './config/economy.ts'
 import { game } from './config/game.ts'
 import { rush } from './config/highway.ts'
 import { weathers, type Weather } from './config/weather.ts'
@@ -22,13 +23,14 @@ import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
 import { loadDays, longestStreak, saveDay, saveRush, streak } from './days.ts'
+import { mineAt } from './garage.ts'
 import { newPaints, paintOf } from './paints.ts'
 import { Leagues } from './league.ts'
 import { loadPlayer } from './player.ts'
 import { Pulse } from './pulse.ts'
 import { chooseCar, homeUrl, leagueUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
-import { boardOf } from './sim/board-id.ts'
+import { boardOf, isTuned } from './sim/board-id.ts'
 import { prettyDay, today } from './sim/daily.ts'
 import { bestRun, FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
@@ -50,7 +52,7 @@ async function start() {
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
   const settings = loadSettings()
   const race = newRun(RAPIER, stage, car)
-  race.best = loadGhost(stage, car.id)
+  race.best = loadGhost(stage, keyOf(car))
   const wallet = openWallet(new Feats().done.size, Object.keys(loadDays()).length)
   wallet.setName(loadPlayer()?.name ?? '')
   const meter = new Meter(race, stage)
@@ -143,16 +145,18 @@ async function start() {
   }
 
   /** The board on screen: the one of this road, or of any other from the menu. */
-  const here = { place, day, weather, stage, board: new Board(stage) }
+  const here = { place, day, weather, stage, board: new Board(stage, !!car.tune) }
   let at = here
   let standings: Standings | null = null
   let since = false
   /** Best run on this device, if the server can still drive it. */
   const postable = () => {
-    const best = at === here ? race.best : loadGhost(at.stage, home?.choice.car ?? car.id)
+    const mine = mineAt(home?.choice.car ?? car.id, !!at.stage.endless)
+    if (isTuned(at.board.id) !== !!mine.tune) return null
+    const best = at === here ? race.best : loadGhost(at.stage, keyOf(mine))
     return best?.trace?.physics === game.physics ? best : null
   }
-  const boardTitle = () => `${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}`
+  const boardTitle = () => `${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', tuned' : ''}`
   const boardNote = () => {
     if (!standings) return ''
     const { total, open, rows } = standings
@@ -226,12 +230,12 @@ async function start() {
     const sky = changeable.includes(c.place) ? c.weather : null
     const day = c.place === 'daily' || c.place === 'rush' ? today() : null
     const stage = stageAt(c.place, today(), c.weather)
-    at = { place: c.place, day, weather: sky, stage, board: new Board(stage) }
+    at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, !!stage.endless).tune) }
     since = false
     void loadBoard()
   }
   const shareBoard = async () => {
-    const url = stageUrl(at.place, at.day, '', at.weather, true)
+    const url = stageUrl(at.place, at.day, '', at.weather, isTuned(at.board.id) ? 'tuned' : 'all')
     try {
       if (device === 'touch' && navigator.share) {
         await navigator.share({ title: 'looseapex', text: `The board of ${boardTitle()}`, url })
@@ -259,7 +263,7 @@ async function start() {
     try {
       await here.board.leave()
       leagues.forget()
-      at.board = here.board = new Board(stage)
+      at.board = here.board = new Board(stage, !!car.tune)
       standings = null
       hud.canLeave(false)
       hud.message('your runs are off the boards', '', 3)
@@ -308,7 +312,7 @@ async function start() {
   const play = (c: Choice) => {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
-    if (c.place === place && c.car === car.id && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry')) {
+    if (c.place === place && c.car === car.id && paintOf(car.id) === paint && mineAt(car.id, !!stage.endless) === car && (sky ?? 'dry') === (weather ?? 'dry')) {
       home?.close()
       home = null
       hud.openBoard(false)
@@ -450,7 +454,7 @@ async function start() {
       if (code === 'KeyL') lookAt(home.choice)
       else if (code === 'Enter' || code === 'Space') {
         // A button with the focus gets the key itself.
-        if (!document.activeElement?.closest('.home, .paints')) play(home.choice)
+        if (!document.activeElement?.closest('.home, .shop, .wallet')) play(home.choice)
       } else if (code === 'ArrowRight' || code === 'KeyT') home.turnPlace(1)
       else if (code === 'ArrowLeft') home.turnPlace(-1)
       else if (code === 'ArrowDown') home.turnTab(1)
@@ -607,7 +611,7 @@ async function start() {
       case 'finish':
         pulse.finish()
         bank()
-        if (e.best && race.best) saveGhost(stage, car.id, race.best)
+        if (e.best && race.best) saveGhost(stage, keyOf(car), race.best)
         if (arcade) {
           arcade.after((summary) => {
             hud.finish(e, day ? rushNotes(day) : news(), summary)
@@ -627,17 +631,21 @@ async function start() {
   hud.setPhase('waiting')
   hud.canLeave(!!loadPlayer())
 
+  /** A paint the last run has just made affordable. */
+  let enough = ''
   /** Points for the run just finished: into the wallet, whatever it was. */
   const bank = () => {
     if (!meter.done) return
+    const before = wallet.balance
     wallet.earn(meter.done, `${place}, ${car.name.replace('the ', '')}`)
     hud.banked(meter.done, wallet.balance)
+    enough = catalogue.find((i) => i.type === 'paint' && !wallet.owns(i.id) && i.price > before && i.price <= wallet.balance)?.name ?? ''
     if (race.last) void leagues.drove(here.board.id, race.last).then((now) => now !== null && hud.counted(now))
   }
   /** What the run has earned. */
   const news = () => {
     const fresh = newPaints(arcade?.feats.done.size ?? new Feats().done.size, longestStreak(loadDays()))
-    return fresh.length ? [`new paint: ${fresh.join(', ')}`] : []
+    return [...(fresh.length ? [`new paint: ${fresh.join(', ')}`] : []), ...(enough ? [`enough points for a new paint: ${enough}, in the garage`] : [])]
   }
   const dayNotes = (d: string, ticks: number) => {
     // Only the day itself counts: nobody mends a streak afterwards.
@@ -764,7 +772,7 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings) })
+    home = new Home(hud.root, { place, car: car.id, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
     view.show = true
     if (invited) {
       // Read once: a reload is not another invitation.
@@ -775,7 +783,11 @@ async function start() {
     startsNow()
     cruise.openTape()
   }
-  else if (lookAtBoard) void toggleBoard()
+  else if (lookAtBoard) {
+    const tuned = lookAtBoard === 'tuned' && !stage.endless
+    if (tuned !== !!car.tune) at = { ...here, board: new Board(stage, tuned) }
+    void loadBoard()
+  }
   else if (startsNow()) restart()
   boot.remove()
 

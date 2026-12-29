@@ -1,5 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { CarConfig } from '../config/car.ts'
+import { keyOf } from '../config/cars.ts'
 import { game } from '../config/game.ts'
 import type { StageConfig } from '../config/stage.ts'
 import { neutral, type Controls } from '../input/controls.ts'
@@ -80,7 +81,7 @@ export class Race {
   private warned = false
 
   constructor(rapier: Rapier, stage: StageConfig, car: CarConfig, world?: Pick<Race, 'terrain' | 'props'>) {
-    this.car = car.id
+    this.car = keyOf(car)
     this.cruise = !!stage.cruise
     this.terrain = world?.terrain ?? new Terrain(stage)
     this.drift = stage.arena ? new DriftScore(stage.arena) : null

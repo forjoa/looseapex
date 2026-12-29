@@ -35,8 +35,8 @@ export class Board {
   /** Public half of the key: marks my own row. */
   me = ''
 
-  constructor(stage: StageConfig) {
-    this.id = boardOf(stage)
+  constructor(stage: StageConfig, tuned = false) {
+    this.id = boardOf(stage, tuned)
   }
 
   /** Asked every time: joining a league gives a player a name as well. */

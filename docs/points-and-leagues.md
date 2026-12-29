@@ -18,7 +18,7 @@ a good minute is worth about 100 to 200 anywhere, a slow one 10 to 30. a single 
 
 - `src/sim/meter.ts` reads the simulation and never touches it. the same inputs are worth the same points everywhere, which a test checks on a road, in the bowl and on the highway
 - `src/wallet.ts` is a ledger on this device: every change is a line with a reason, the balance is earned minus spent. old lines are dropped, sums stay. it has a version and a step from each version to the next; a file it cannot read is set aside, and one from a newer game is not touched
-- `Item` and `catalogue` in the config are the shape of the shop: id, type (car, paint, upgrade), price, the car it fits and what has to be owned first. `wallet.spend(item)` buys once, in order, never on credit. the catalogue is empty and there is no button for it yet
+- `catalogue` in the config is the shop: id, type (car, paint, upgrade), price, the car it fits and what has to be owned first. `wallet.spend(item)` buys once, in order, never on credit
 
 ```mermaid
 flowchart LR
@@ -26,6 +26,33 @@ flowchart LR
     E[economy.ts] --> M
     W --> H[menu and result]
 ```
+
+## the garage
+
+| | price | what it does |
+| --- | --- | --- |
+| ten paints | 400, 900 or 2,500 | a colour, on every car |
+| power +1, +2, +3, per car | 4,000, 10,000, 22,000 | 8, 16 and 25 % more power, half of that at the start |
+
+a slow driver has the first paint in about a quarter of an hour. all the power of one car is three hours of nothing but good driving, six or more for most people. what was paid for the time before there were points is never enough for power.
+
+```mermaid
+flowchart LR
+    W[(wallet)] -->|spend| C[catalogue] --> O[owned: ids in the wallet]
+    O --> P[paint: chosen per car]
+    O --> T[power: step chosen per car]
+    T --> K["the car: coupe+2"] --> R[run: inputs and the name coupe+2]
+    R --> S[server drives it with that power] --> B["board pass:5+"]
+```
+
+### why it is not pay to win
+
+- points come from driving and from nowhere else
+- a tuned run carries its step in the name of the car, `coupe+2`, in the trace, on the board and in storage. `carById` makes the car from it, in the browser and on the server, so a run driven with power and sent as a standard car comes out differently and is refused
+- boards with a `+` at the end are for tuned cars, all others for standard ones, and the server turns away what does not fit. the highway has none: everyone has the standard car there
+- the meter pays a tuned run a little less, 0.98, 0.96 and 0.93, which is about what the extra pace would bring. measured with the drivers of `tools/bot.ts` on six cars and six roads
+- the bike has no steps: with more power it only falls over more often
+- somebody can write a step into their own browser without having earned it. it puts them on the tuned boards and nowhere else
 
 ## the friends league
 
@@ -77,31 +104,28 @@ solid is live. dashed is planned: nothing in the game promises it, and none of i
 
 ```mermaid
 flowchart TB
-    subgraph now [live since v4.15]
+    subgraph now [live since v4.16]
         D[a finished run] --> M[meter, economy.ts]
         M --> W[(wallet on this device)]
         D -->|inputs only| R[server drives it again] --> T[(league points and bests)]
+        W -->|spend| G[garage: paints and power]
+        G --> X[tuned cars, on boards of their own]
     end
-    subgraph shop [first: the shop]
-        C[catalogue gets paints and cars] -.-> G[garage: what is owned]
+    subgraph more [first: more to buy]
+        C[cars, tyres, weight]
     end
-    subgraph up [second: upgrades]
-        U[power, tyres, weight, in steps] -.-> X[a tuned car has boards of its own]
-    end
-    subgraph se [third: seasons]
+    subgraph se [second: seasons]
         Q[a league keeps its winners] -.-> Z[a new table every few weeks]
     end
-    W -.->|spend| C
-    G -.-> U
+    G -.-> C
     T -.-> Q
 ```
 
-1. **the shop.** paints first: they change nothing but looks, so they are the safe way to find out whether the prices are right. then cars. every car and paint that is free or earned today stays that way. to do: fill `catalogue`, a panel, and a check of what a wallet owns where a car is chosen. `spend`, `owns` and the order of steps are there and tested
-2. **upgrades.** they change the physics, and that is why they are second. a run has to say which parts the car had, or the server cannot drive it again. so: a new trace version with the parts in it, and separate boards for tuned cars. the public boards of today stay for standard cars, everyone in the same one. points can only be earned by driving, never bought
-3. **seasons.** a weekly league forgets its winner on Monday. a season would keep the last tables and show who won. `points` is stored by day on the server, so past weeks can still be added up. nothing has to be collected first
+1. **more to buy.** cars first, then tyres and weight. every car and paint that is free or earned today stays that way. anything that changes how a car drives goes the way of power: into the name of the car, onto the tuned boards
+2. **seasons.** a weekly league forgets its winner on Monday. a season would keep the last tables and show who won. `points` is stored by day on the server, so past weeks can still be added up. nothing has to be collected first
 
-### known limits, to decide before the shop
+### known limits
 
-- the wallet lives in one browser. clearing its data clears the points, and somebody who opens the developer tools can write any number into it. that is fine while points buy nothing that others see. paints do not change that. anything that gives an advantage must be checked against what the server has counted, not against the wallet
+- the wallet lives in one browser. clearing its data clears the points, and somebody who opens the developer tools can write any number into it. that is fine as long as what they buy gives nobody a place over somebody who drove for it: paints do not, and power has boards of its own
 - the server only counts for people in a league, from the day they join. somebody without one has a wallet and nothing on the server
 - a new phone is a new player. moving a key between devices without an account needs a design of its own

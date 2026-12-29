@@ -11,7 +11,7 @@ import { Terrain } from '../src/sim/terrain.ts'
 import { run } from './helpers.ts'
 
 test('every weather has a board of its own, and dry stages keep theirs', () => {
-  const boards = allStages.map(boardOf)
+  const boards = allStages.map((s) => boardOf(s))
   assert.equal(new Set(boards).size, Object.keys(stages).length + 2 * changeable.length)
   for (const stage of allStages) assert.equal(stageOf(boardOf(stage)), stage)
   assert.equal(stageIn('pass', 'dry'), stages.pass)

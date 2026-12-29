@@ -5,6 +5,7 @@ import { cleanCode } from './config/league.ts'
 import type { StageConfig } from './config/stage.ts'
 import { changeable, circuits, isStage, stageIn, type StageName } from './config/stages.ts'
 import { isWeather, type Weather } from './config/weather.ts'
+import { mineAt } from './garage.ts'
 import { dailyStage, isDay, today } from './sim/daily.ts'
 import { rushStage } from './sim/rush.ts'
 
@@ -25,7 +26,7 @@ export interface Route {
   /** A bare link: show the menu first. */
   home: boolean
   /** A link to a board: open it at once. */
-  board: boolean
+  board: 'all' | 'tuned' | null
   /** The code of a league, if the link is an invitation. */
   league: string | null
 }
@@ -61,17 +62,17 @@ export function readRoute(url = new URL(location.href)): Route {
   write(LAST, place)
   write(WEATHER, weather)
   const stage = stageAt(place, day ?? today(), weather)
-  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car, challenge, home, board: url.searchParams.has('board'), league: cleanCode(url.searchParams.get('league')) }
+  return { stage, place, day, weather: changeable.includes(place) ? weather : null, car: mineAt(car.id, !!stage.endless), challenge, home, board: url.searchParams.has('board') ? (url.searchParams.get('board') === 'tuned' ? 'tuned' : 'all') : null, league: cleanCode(url.searchParams.get('league')) }
 }
 
 /** What a place is on a given day. */
 export const stageAt = (place: Place, day: string, weather: Weather): StageConfig =>
   isCruise(place) ? cruises[place] : place === 'daily' ? dailyStage(day) : place === 'rush' ? rushStage(day) : stageIn(place, changeable.includes(place) ? weather : 'dry')
 
-export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null, board = false) {
+export function stageUrl(place: Place, day: string | null, challenge = '', weather: Weather | null = null, board: '' | 'all' | 'tuned' = '') {
   const url = new URL(location.href)
   url.search = place === 'daily' ? `?day=${day ?? today()}` : place === 'rush' ? `?rush=${day ?? today()}` : `?stage=${place}${weather && weather !== 'dry' ? `&weather=${weather}` : ''}`
-  if (board) url.search += '&board'
+  if (board) url.search += board === 'tuned' ? '&board=tuned' : '&board'
   url.hash = challenge && `r=${challenge}`
   return url.href
 }

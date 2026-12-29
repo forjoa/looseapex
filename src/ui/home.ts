@@ -1,16 +1,18 @@
 import type { CarConfig } from '../config/car.ts'
-import { cars } from '../config/cars.ts'
+import { cars, keyOf } from '../config/cars.ts'
 import { byNight, isCruise } from '../config/cruises.ts'
 import { changeable } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
 import { loadDays, longestStreak, streak } from '../days.ts'
 import { Feats } from '../feats.ts'
-import { choosePaint, earned, howTo, paintOf, paints } from '../paints.ts'
+import { mineAt } from '../garage.ts'
+import { has, paintOf, paints } from '../paints.ts'
 import { stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
 import { today } from '../sim/daily.ts'
 import { bestRun } from '../sim/ghost.ts'
 import type { Wallet } from '../wallet.ts'
+import type { GaragePanel } from './garage-panel.ts'
 import { formatRun, formatScore } from './hud.ts'
 import { Purse } from './purse.ts'
 
@@ -72,7 +74,9 @@ export class Home {
   private root = document.createElement('main')
   private settings: Settings
   private onCar: (cfg: CarConfig, paint: string | null) => void
-  private colours = document.createElement('section')
+  private garage: GaragePanel | null = null
+  private parent: HTMLElement
+  private trouble: () => void
   /** What the player has done so far, for the paints. */
   private goals = new Feats().done.size
   private days = longestStreak(loadDays())
@@ -83,13 +87,15 @@ export class Home {
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; league(): void; car(cfg: CarConfig, paint: string | null): void; change(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; league(): void; car(cfg: CarConfig, paint: string | null): void; change(): void; trouble(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
     this.purse = new Purse(wallet)
     this.onCar = actions.car
     this.onChange = actions.change
+    this.trouble = actions.trouble
+    this.parent = parent
     this.root.className = 'home'
     this.root.innerHTML = `
       <header><h1>looseapex</h1><p>Drive it better than last time.</p>
@@ -112,21 +118,9 @@ export class Home {
         <div class="go"><button class="play">Play</button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
       </div>
       <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who. Boards and leagues know the nickname you give them, nothing else.</footer>`
-    this.colours.className = 'panel paints'
-    this.colours.hidden = true
-    this.colours.setAttribute('role', 'dialog')
-    this.colours.setAttribute('aria-label', 'Paint')
-    this.colours.addEventListener('click', (e) => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>('button')
-      if (b?.dataset.paint) {
-        choosePaint(this.choice.car, b.dataset.paint)
-        this.showCar()
-        this.draw()
-      } else if (b) this.closePaints()
-    })
-    parent.append(this.root, this.colours, this.purse.root)
+    parent.append(this.root, this.purse.root)
     this.root.addEventListener('click', (e) => {
-      // A touch beside the colours only puts them away.
+      // A touch beside a panel only puts it away.
       if (this.closePanels()) return
       const b = (e.target as HTMLElement).closest<HTMLElement>('button')
       if (!b) return
@@ -137,7 +131,7 @@ export class Home {
       // A second tap on the chosen card means go.
       else if (place && place === this.choice.place && e.detail > 1) actions.play(this.choice)
       else if (place) this.pick(place as Place)
-      else if (b.dataset.paints !== undefined) this.openPaints()
+      else if (b.dataset.paints !== undefined) void this.openGarage()
       else if (b.dataset.purse !== undefined) this.purse.open()
       else if (b.dataset.league !== undefined) actions.league()
       else if (turn) this.turnCar(Number(turn))
@@ -181,20 +175,27 @@ export class Home {
     const { car } = this.choice
     this.onCar(Object.values(cars).find((c) => c.id === car)!, paintOf(car).color)
   }
-  private openPaints() {
-    this.colours.hidden = false
-    this.draw()
-    this.colours.querySelector<HTMLElement>('[aria-pressed=true]')?.focus({ preventScroll: true })
+  private async openGarage() {
+    try {
+      const { GaragePanel } = await import('./garage-panel.ts')
+      this.garage ??= new GaragePanel(this.parent, this.wallet, this.choice.car, this.goals, this.days, {
+        show: (paint) => this.onCar(cars[this.choice.car], paint),
+        turn: (by) => {
+          this.turnCar(by)
+          return this.choice.car
+        },
+        changed: () => this.draw(),
+      })
+      this.garage.open(this.choice.car)
+    } catch (e) {
+      console.warn(e)
+      this.trouble()
+    }
   }
   /** Says whether there was anything to close. */
   closePanels() {
     const purse = this.purse.close()
-    return this.closePaints() || purse
-  }
-  private closePaints() {
-    const open = !this.colours.hidden
-    this.colours.hidden = true
-    return open
+    return !!this.garage?.close() || purse
   }
   turnPlace(by: number) {
     const all = groups.flatMap((g) => g.cards.map(([id]) => id))
@@ -207,7 +208,8 @@ export class Home {
     const played = loadDays()
     const n = streak(played)
     const mine = paintOf(car)
-    const got = paints.filter((p) => earned(p, this.goals, this.days))
+    const got = paints.filter((p) => has(p, this.goals, this.days, this.wallet))
+    const at = (id: Place) => keyOf(mineAt(car, !!stageAt(id, today(), weather).endless))
     const open = groupOf(place)
     this.last[open] = byDay(place)
     if (open !== this.shown) {
@@ -224,35 +226,24 @@ export class Home {
       const id = b.dataset.place as Place
       b.style.backgroundImage = `url(./cards/${isCruise(id) ? byNight(id, this.dark) : id}.jpg)`
       b.setAttribute('aria-pressed', String(id === byDay(place)))
-      const best = bestRun(stageAt(id, today(), weather), car)
+      const best = bestRun(stageAt(id, today(), weather), at(id))
       b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
     }
     root.querySelector('.purse b')!.textContent = formatScore(this.wallet.balance)
     const board = root.querySelector<HTMLElement>('[data-board]')!
     board.dataset.board = place
     board.hidden = isCruise(place)
-    const cfg = Object.values(cars).find((c) => c.id === car)!
-    root.querySelector('.car b')!.textContent = title(cfg.name)
+    root.querySelector('.car b')!.textContent = title(mineAt(car, false).name)
     root.querySelector('.car span')!.textContent = about[car] ?? ''
-    root.querySelector('.paint em')!.textContent = `paints ${got.length}/${paints.length}`
+    root.querySelector('.paint em')!.textContent = `Garage, paints ${got.length}/${paints.length}`
     root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
-    if (!this.colours.hidden) this.drawPaints(car)
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)
     for (const b of root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-pressed', String(b.dataset.sky === weather))
     for (const b of root.querySelectorAll<HTMLElement>('[data-inside]')) b.setAttribute('aria-pressed', String(!!b.dataset.inside === this.settings.inside[this.group]))
   }
 
-  private drawPaints(car: string) {
-    const now = paintOf(car)
-    this.colours.innerHTML = `<h2>Paint</h2><p class="sub">Earned by driving: ${this.goals} highway goals so far, longest streak ${this.days} ${this.days === 1 ? 'day' : 'days'}.</p>
-      <div class="coats">${paints.map((p) => {
-        const mine = earned(p, this.goals, this.days)
-        return `<button data-paint="${p.id}" aria-pressed="${p === now}" ${mine ? '' : 'disabled'}><i style="${p.color ? `background:${p.color}` : ''}"></i><b>${p.name}</b><span>${mine ? '' : howTo(p)}</span></button>`
-      }).join('')}</div><button class="main">Done</button>`
-  }
-
   close() {
-    this.colours.remove()
+    this.garage?.root.remove()
     this.purse.root.remove()
     this.root.remove()
   }
