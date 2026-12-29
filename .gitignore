@@ -8,3 +8,4 @@ tools/out
 tools/models-src/**/*.blend
 tools/models-src/**/*-raw.glb
 tools/models-src/**/*.png
+tools/models-src/**/__pycache__
