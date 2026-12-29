@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used is under "Second round" at the end: `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round" at the end, `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -524,5 +524,257 @@ Pictures in `reels/prototype-truck/`: `wheels-before-front.png` and `wheels-afte
 - **Clean:** no HUD, no text, no voice, no music. Chimes and horns are off. What can be read belongs to the world: the kilometre signs over the road, the dial and the boost bar on the dashboard. The game's own speed streaks are on.
 - Magenta dusk, a tunnel, then the neon city. It ends between two cars at 44.2 s, accelerating.
 - No voiceover script: the owner adds a song in Instagram.
+
+# Third round: points and friends league
+
+Filmed after v4.14.0 (apex points), v4.15.0 (friends league) and their documentation were merged, deployed and checked on the live site. Same rig as before: a script drives through the game's normal controls with the game's own physics, one new picture for every one of the 60 a second, rendered at twice the size and scaled down. The note at the top that nothing is slowed down does not hold for two of these: `edit-bed` has slow motion and speed ramps, and `reto-bed` slows its last moment. New drives for all of them, nothing reused from an earlier reel. No voice and no music in any file. The green giant stays out of the picture.
+
+Suggested days, so that formats alternate: `puntos`, `edit`, `roster` · `fisica`, `cozy`, `nieve` · `reto`, `gracias`.
+
+One thing you may notice at full size: in low sun there is a thin ring of light inside the shadow of a wheel. It looks like sun coming through the gap between tyre and wheel arch in the game's own shadow; the cause was not looked into further. Nothing was painted over.
+
+## P1. roster-bed.mp4, six cars, six names
+
+| | |
+| --- | --- |
+| file | `roster-bed.mp4`, no voice in it |
+| cover | `roster-cover.jpg`: the truck in the desert with its name |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 24.10 s, 1446 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 39.8 MB |
+| audio | engine, tyres and wind only, -24.0 LUFS, peak -13.1 dBFS, hiss -33.6 dB |
+| black or frozen frames | none found |
+
+- Crossover, Hatch, Coupe, Truck, Boxer, Roadster: about four seconds each, every car on a road and in a light of its own.
+- The camera walks round each car while it really drives. Largest slip angle 3 degrees: nobody slides here.
+- The names are the ones the game uses, in letters as wide as the picture allows.
+- Engine low on purpose (-24 LUFS), so a song can go over it. No voiceover needed.
+
+## P2. gracias-bed.mp4, thank you to the first ones
+
+| | |
+| --- | --- |
+| file | `gracias-bed.mp4`, no voice in it |
+| cover | `gracias-cover.jpg`: the red roadster, "+30 actualizaciones en cinco días" |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 25.60 s, 1536 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 42.0 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -7.0 dBFS, hiss -22.6 dB |
+| black or frozen frames | none found |
+
+- **Numbers, and where they come from:** five days is from the first commit on 24 December 2026 to 29 December. More than thirty updates: 37 pull requests merged by then.
+- **Numbers left out on purpose:** there is no count of followers or comments in it, because none could be checked from here. The game's own counters say 495 runs started since 27 December, but that includes the owner's own driving and automatic tests, and only 4 people have a time on the boards. Do not quote those as an audience.
+- Post it soon: "esto lleva cinco días" is true for the end of December. After that it is out of date in the voice, the captions and the cover, and has to be made again.
+- Mentions points and leagues, and ends by asking for comments.
+
+### Voiceover script, gracias
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.08 s | Esto lleva cinco días. Cinco. | Esto lleva cinco días |
+| 2.50 s | 5.85 s | Y ya hay gente comentando, probándolo, y pidiendo cosas. | Y ya estáis comentando y pidiendo cosas |
+| 6.30 s | 8.28 s | A los primeros: gracias. De verdad. | A los primeros: gracias |
+| 8.70 s | 13.49 s | Vosotros lo decís, y nosotros lo hacemos. Ya van más de treinta actualizaciones. | +30 actualizaciones en cinco días |
+| 13.95 s | 18.30 s | Las últimas: puntos por conducir bien, y ligas para picaros entre amigos. | Nuevo: puntos y ligas con amigos |
+| 18.75 s | 20.90 s | Gratis, en el navegador, sin cuenta. | Gratis. Sin cuenta |
+| 21.25 s | 23.94 s | ¿Qué hacemos ahora? Lo leo todo en comentarios. | ¿Qué hacemos ahora? Os leo |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P3. fisica-bed.mp4, why drifting is not turning the wheel
+
+| | |
+| --- | --- |
+| file | `fisica-bed.mp4`, no voice in it |
+| cover | `fisica-cover.jpg`: the front wheel of the coupe, turned against the corner |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 25.20 s, 1512 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 37.5 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -7.4 dBFS, hiss -31.4 dB |
+| black or frozen frames | none found |
+
+- The coupe in the bowl holds about 40 degrees of slip at 38 km/h. The front wheels point the other way the whole time: the car turns right, the steering is held to the left. Measured in the run, not staged.
+- The little steering wheel on screen from 15.3 s to 21.7 s is the real steering input of that run, frame by frame, with the direction of the corner written under it.
+- The second shot is the same car cornering on grip, for comparison.
+- Physics in one line for the comments: the rear has lost grip and wants to overtake, the front wheels point where the car is going and hold it.
+
+### Voiceover script, fisica
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.68 s | ¿Sabes por qué derrapar no es girar el volante? | ¿Por qué derrapar no es girar el volante? |
+| 3.00 s | 6.00 s | Si solo giras, el coche entra en la curva, y ya está. | Si solo giras… entras en la curva |
+| 6.45 s | 9.20 s | Derrapas cuando las ruedas de atrás pierden agarre. | Derrapas si atrás pierde agarre |
+| 9.65 s | 12.09 s | Y ahora viene lo raro. Mira las de delante. | Ahora mira las de delante |
+| 12.35 s | 14.81 s | Apuntan al revés, hacia fuera de la curva. | Apuntan al revés |
+| 15.30 s | 18.34 s | Eso es el contravolante, y es lo que evita el trompo. | Contravolante: evita el trompo |
+| 18.80 s | 21.33 s | El gas lo mantiene, el volante lo sujeta. | El gas lo mantiene. El volante lo sujeta |
+| 21.80 s | 24.14 s | ¿Te sale, o acabas mirando hacia atrás? | ¿Te sale, o acabas mirando atrás? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P4. puntos-bed.mp4, earn points, invite a friend
+
+| | |
+| --- | --- |
+| file | `puntos-bed.mp4`, no voice in it |
+| cover | `puntos-cover.jpg`: the game in a phone, points counting up in a drift |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 19.43 s, 1166 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 21.2 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -5.3 dBFS, hiss -32.0 dB |
+| black or frozen frames | none black. In the menus the picture stands still for a few frames at a time, up to a tenth of a second or so between two letters being typed: that is a menu waiting for a finger |
+
+- Everything inside the phone is the real game on the released code, drawn frame by frame: the counter while driving, the result, making a league, the link, joining, the table.
+- The two runs are real too. The hatch earns 426 on the coast (drift 222, pace 136, clean run 68), the boxer 441 on the pass, and the server counted both itself. So the friend is ahead by 15.
+- "Nico", "Lola" and "Los del barrio" are demonstration names in a local copy of the server. The code on screen does not exist on the live site: do not tell people to join it.
+- The game's menus are in English, the captions in Spanish.
+
+### Voiceover script, puntos
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.51 s | Retar a tus amigos ahora es oficial. | Retar a tus amigos ahora es oficial |
+| 2.85 s | 5.32 s | Cada derrape y cada curva te dan puntos. | Cada derrape te da puntos |
+| 5.60 s | 7.82 s | Cuanto mejor conduces, más te llevas. | Mejor conduces, más te llevas |
+| 8.45 s | 10.67 s | Creas tu liga, y mandas el enlace. | Creas tu liga, mandas el enlace |
+| 12.35 s | 14.76 s | Tu amigo pone un nombre, y ya está dentro. | Un nombre, y está dentro |
+| 15.25 s | 17.26 s | Y la tabla no perdona a nadie. | La tabla no perdona |
+| 17.65 s | 19.14 s | ¿A quién retas primero? | ¿A quién retas primero? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P5. reto-bed.mp4, beat this
+
+| | |
+| --- | --- |
+| file | `reto-bed.mp4`, no voice in it |
+| cover | `reto-cover.jpg`: "Supera esto y te sigo" over the final score, 44.592 |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 15.68 s, 941 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 25.0 MB |
+| audio | engine, tyres and wind only, -17.0 LUFS, peak -6.9 dBFS, hiss -25.3 dB |
+| black or frozen frames | none black. The last 0.4 s stand still on the final score, on purpose |
+
+- The bowl, the roadster, one minute: **44,592 points**. The last 15 seconds of one real session, with the game's own score running along. The last few hundredths are slowed down so that the final number can be read.
+- How to try it, for the caption or a pinned comment: Roads, Bowl, roadster, one minute.
+- A script drove it, not a person. It used only the keys a player has, so the score is possible, but do not present it as somebody's personal record.
+- "Y te sigo" is a promise: whoever beats it has to be followed.
+
+### Voiceover script, reto
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.30 s | 2.32 s | Una pista, un coche, un minuto. | Una pista. Un coche. Un minuto |
+| 5.20 s | 8.33 s | Cuarenta y cuatro mil quinientos noventa y dos puntos. | 44.592 puntos |
+| 10.40 s | 12.05 s | Supera esto, y te sigo. | Supera esto y te sigo |
+
+The reel also works without a voice: all of it is on screen. With one, voice at about -14 LUFS and the engine ducked by about 10 dB while it speaks.
+
+## P6. cozy-bed.mp4, slow, at dusk
+
+| | |
+| --- | --- |
+| file | `cozy-bed.mp4`, no voice in it |
+| cover | `cozy-cover.jpg`: the road at dusk over the steering wheel |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 46.00 s, 2760 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 35.9 MB |
+| audio | engine, tyres and wind only, -24.0 LUFS, peak -13.3 dBFS, hiss -50.3 dB |
+| black or frozen frames | none found |
+
+- One take without a cut from the driver's seat of the roadster, 43 to 73 km/h through the bends of the serpentine under a pink sky.
+- Smooth hands: the wheel never jumps and the car never slides (slip under 2 degrees).
+- No text, no HUD, no voice. Engine and wind low (-24 LUFS) for the owner's song. It fades in and out.
+
+No voiceover script: the owner adds a song.
+
+## P7. nieve-bed.mp4, the truck in the snow
+
+| | |
+| --- | --- |
+| file | `nieve-bed.mp4`, no voice in it |
+| cover | `nieve-cover.jpg`: the truck between snowed-in pines |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 19.50 s, 1170 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 30.3 MB |
+| audio | engine, tyres and wind only, -17.1 LUFS, peak -3.5 dBFS, hiss -21.5 dB |
+| black or frozen frames | none found |
+
+- Snow on the pass and in the forest, the truck at 47 to 87 km/h. Do not write a speed under it: it does not sound like much.
+- No slides: 3 degrees of slip at most in every shot.
+- Bad manners in the words, clean driving in the picture.
+
+### Voiceover script, nieve
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.63 s | Dicen que con nieve hay que ir despacito. | Dicen que con nieve, despacito |
+| 2.95 s | 4.58 s | Yo eso no lo he firmado. | Yo eso no lo he firmado |
+| 5.00 s | 7.73 s | Camioneta, ruedas gordas, y cero vergüenza. | Ruedas gordas. Cero vergüenza |
+| 8.20 s | 11.53 s | Sin trompos y sin numeritos. Recto, y con el pie abajo. | Sin numeritos. Pie abajo |
+| 12.00 s | 14.49 s | La carretera estaba cerrada. Para los demás. | Carretera cerrada… para los demás |
+| 15.00 s | 16.86 s | ¿Tú levantas el pie, o sigues? | ¿Levantas el pie… o sigues? |
+
+Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## P8. edit-bed.mp4, cut to Boom, Boom, Boom, Boom!!
+
+| | |
+| --- | --- |
+| file | `edit-bed.mp4`, no voice in it |
+| cover | `edit-cover.jpg`: the boxer head on, lights on, held in slow motion |
+| filmed on | v4.15.0 (`40eb42a`), modelled cars only |
+| duration | 20.48 s, 1229 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 23.3 MB |
+| audio | engine, tyres and wind only, -30.0 LUFS, peak -17.5 dBFS, hiss -36.3 dB |
+| black or frozen frames | none found |
+
+- Boxer and coupe, 25 shots in 56 beats, no text, no voice, engine very low (-30 LUFS). The song is not in the file.
+- Speed ramps, a zoom punch on every beat after the drop, shake, eight short flashes (never more than one a beat), and five drifts held at 16 to 28 % speed and then let go, two of them at more than double speed. The slow parts are real in-between pictures from the simulation, not repeated ones.
+- The near misses on the highway are timed: the gap closes on the beat, not just the cut.
+- Cuts were measured in the finished file: within about 7 ms of the beat, except where a white flash covers the cut and it cannot be measured that finely.
+
+### The song, and where to start it
+
+"Boom, Boom, Boom, Boom!!" by KROMA, Seeko & New Beat Order, 2:28, released 7 November 2025, ISRC CA5KR2600966. Tempo and drops were measured on the official 30-second previews of Apple Music and Deezer, which are the same recording 17.98 s apart. **164 BPM**, a beat is 0.366 s, a bar 1.463 s.
+
+**Start the song 2.93 s (8 beats) before the first big drop, the one that comes after the quiet part without bass.** In the Apple Music preview that drop is at 6.62 s, so the reel starts at 3.69 s of the preview.
+
+**What could not be found out:** at which second of the full song the previews begin. No shop says so, there are no timed lyrics, and the full recording was not downloaded. If Deezer's preview starts at 0:30, as its previews usually do, the drop is at about 0:18.6 of the song and Instagram has to start at about **0:15.7**. That is an estimate. Check it by ear before posting:
+
+1. In Instagram choose the song and drag its start to about 0:15.7.
+2. Play. The bass has to come back exactly at the first white flash, 2.93 s in, when the picture jumps from the drifting coupe to the blue boxer on the highway.
+3. If it comes late, move the start of the song later by the same amount, if early, earlier. If Instagram only moves in bigger steps, add the reel in Edits and slide the song there.
+4. Second check: the bass is gone from about 13.5 s, and comes back at 14.63 s on the second big flash.
+
+| beat | time in the reel | what happens |
+| --- | --- | --- |
+| 0 | 0.00 s | coupe on the highway, slow |
+| 4 | 1.46 s | coupe drifting, slow, faster from 2.56 s |
+| **8** | **2.93 s** | **first drop**: flash, boxer on the highway |
+| 10, 12, 14 | 3.66, 4.39, 5.12 s | cut every two beats, a near miss on beats 9, 11, 13, 15 |
+| 16 to 18 | 5.85 to 6.58 s | boxer drift held |
+| 18 | 6.58 s | flash, snapped fast |
+| 20, 22 | 7.32, 8.05 s | coupe on the highway |
+| 24, 25, 26, 27 | 8.78, 9.15, 9.51, 9.88 s | a cut on every beat |
+| 28 to 30 | 10.24 to 10.98 s | coupe drift held, snapped at 30 |
+| 32, 34 | 11.71, 12.44 s | boxer drift, boxer in the tunnel |
+| 36 to 39.4 | 13.17 to 14.4 s | the music stops: boxer drift held at 16 % |
+| **40** | **14.63 s** | **second drop**: flash, coupe on the highway |
+| 42 | 15.37 s | boxer from inside, into the tunnel |
+| 44, 45, 46, 47 | 16.10, 16.46, 16.83, 17.20 s | a cut on every beat |
+| 48 to 52 | 17.56 to 19.02 s | boxer, slow and fast in turns, beat by beat |
+| 52 to 55 | 19.02 to 20.12 s | coupe drift held, close to the front wheel |
+| 55 | 20.12 s | flash, snapped |
+| 56 | 20.48 s | end |
 
 ALL DONE
