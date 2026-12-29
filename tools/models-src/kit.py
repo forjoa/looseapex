@@ -1,33 +1,21 @@
 """Everything the cars share: a skin that is one smooth function, a grid laid over it, drawings laid
 onto it, a few solid shapes, wheels, the dark corners, and the way out to a file.
 x: to the car's left, h: metres above the ground as it stands in the game, z: forward."""
-import bpy,bmesh,sys,os,math,numpy as np
+import bpy,bmesh,sys,os,math,json,numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 bpy.ops.wm.read_factory_settings(use_empty=True)
-C=dict(f=None,FP=1.5,RP=-1.5,axles=(1.2,-1.2),hub=.3,arch=.35,deep=.5,floor=.2,rings=[],stations=22,steps=(.3,.62,.85,1),shoulder=None,top=1.7,across=14,hide=lambda q,n:np.zeros(len(q),bool),tone=lambda c:np.zeros(len(c),int),tones=[('paint','#ffffff')],well='#060607',cuts=[])
-clip=np.clip
-# ---- curves and soft edges
-def spline(pts):
-    p=np.array(sorted(pts),float);x,y=p[:,0],p[:,1];h=np.diff(x);d=np.diff(y)/h
-    m=np.zeros(len(x));m[1:-1]=np.where(d[1:]*d[:-1]>0,3*(h[1:]+h[:-1])/((2*h[1:]+h[:-1])/np.where(d[:-1]==0,1e-9,d[:-1])+(h[1:]+2*h[:-1])/np.where(d[1:]==0,1e-9,d[1:])),0);m[0],m[-1]=d[0],d[-1]
-    def f(t):
-        t=np.asarray(t,float);c=np.clip(t,x[0],x[-1]);i=np.clip(np.searchsorted(x,c)-1,0,len(h)-1);u=(c-x[i])/h[i]
-        r=(1+2*u)*(1-u)**2*y[i]+u*(1-u)**2*h[i]*m[i]+u*u*(3-2*u)*y[i+1]+u*u*(u-1)*h[i]*m[i+1]
-        return r+(t-c)*np.where(t<x[0],m[0],m[-1])
-    return f
-def smax(a,b,r):
-    k=np.maximum(r-np.abs(a-b),0)/r
-    return np.maximum(a,b)+k*k*r/4
-smin=lambda a,b,r:-smax(-a,-b,r)
-def flare(z,h,out,inner,wide,low=.15):
-    """How far a wing swells round its wheel."""
-    r=np.minimum(*[np.hypot(z-a,h-C['hub']) for a in C['axles']])
-    return out*np.exp(-np.clip((r-inner)/wide,0,None)**2)*np.clip((h-low)/.12,0,1)
-def solve(p,d,lo,hi,n=70):
-    """First crossing coming in from outside: p + d*t, t from hi down to lo."""
-    f=C['f'];ts=np.linspace(hi,lo,n);v=np.stack([f(*(p+d*t).T) for t in ts]);i=np.maximum(np.argmax(v<=0,axis=0),1);a=ts[i-1];b=ts[i]
-    for _ in range(26):
+C=dict(f=None,FP=1.5,RP=-1.5,axles=(1.2,-1.2),hub=.3,arch=.35,deep=.5,floor=.2,rings=[],stations=22,steps=(.3,.62,.85,1),shoulder=None,top=1.7,across=14,hide=lambda q,n:np.zeros(len(q),bool),tone=lambda c:np.zeros(len(c),int),tones=[('paint','#ffffff')],well='#0b0b0d',cuts=[],holes=[],cams={},size={})
+from skin import smax,smin,spline,clip,flare,body
+import skin
+def solve(p,d,lo,hi,n=0):
+    """First crossing coming in from outside: p + d*t, t from hi down to lo. The skin tells about how far away it is, so the steps are as long as that allows."""
+    f=C['f'];N=len(p);t=np.full(N,float(hi));a=t.copy();b=np.full(N,np.nan);on_=np.arange(N)
+    for k in range(130):
+        v=f(*(p[on_]+d[on_]*t[on_,None]).T);hit=v<=0;b[on_[hit]]=t[on_[hit]];go=on_[~hit];a[go]=t[go];t[go]-=np.clip(v[~hit]*.55,.005,.08);on_=go[t[go]>lo]
+        if not len(on_): break
+    miss=np.isnan(b);b=np.where(miss,hi,b);a=np.where(miss,hi,a)
+    for _ in range(18):
         m=(a+b)/2;ins=f(*(p+d*m[:,None]).T)<=0;b=np.where(ins,m,b);a=np.where(ins,a,m)
     return p+d*((a+b)/2)[:,None]
 def normal(p,e=2e-3):
@@ -40,10 +28,25 @@ def rim():
 def flat(h,rays=None):
     r=rays or rim();h=np.broadcast_to(np.asarray(h,float),(len(r),));p=np.array([(0,hh,z) for (z,_),hh in zip(r,h)],float);d=np.array([(math.sin(t),0,math.cos(t)) for _,t in r]);return solve(p,d,.12,1.6,110)
 def grid():
-    rows=[flat(h) for h in C['rings']];last=C['rings'][-1];P=rows[-1];H=C['shoulder'](P[:,2],P[:,0])
+    # The lowest rings follow the underside: a bumper that ends higher up has them closer together.
+    U,top_=C.get('under'),C.get('bend',.48);rows=[]
+    n_=len(C['rings'])
+    for i,h in enumerate(C['rings']):
+        q=flat(h)
+        # Where the bonnet comes down lower than a ring stands, the ring goes under it instead of over it.
+        if h>=top_:
+            for _ in range(2): q=flat(np.minimum(h,C['shoulder'](q[:,2],q[:,0])-.009*(n_-i)))
+        if U is not None and h<top_:
+            if not i:
+                low=U(q[:,2])
+                for _ in range(9): low=low*.5+U(flat(low+.003)[:,2])*.5
+            q=flat(low+.003+(h-C['rings'][0])*(top_-low-.003)/(top_-C['rings'][0]))
+        rows.append(q)
+    last=C['rings'][-1];P=rows[-1];H=C['shoulder'](P[:,2],P[:,0])
     for _ in range(3): Q=flat(H);H=C['shoulder'](Q[:,2],Q[:,0])
-    for k in C['steps']: rows.append(flat(last+(H-last)*k))
-    S=rows[-1];K=len(S);n=np.arange(K);e=11;zf,zr=S[0,2]-.16,S[-1,2]+.16;spine=np.interp(n,[0,e,K-1-e,K-1],[zf,C['FP']-.02,C['RP']+.02,zr]);spine[e+1:K-e-1]=S[e+1:K-e-1,2];top=[];A=C['across'];up=np.array([0,1.,0])
+    low_=rows[-1][:,1]
+    for k in C['steps']: rows.append(flat(low_+(H-low_)*k))
+    S=rows[-1];K=len(S);n=np.arange(K);e=11;zf,zr=S[0,2]-.16,S[-1,2]+.16;spine=np.interp(n,[0,e,K-1-e,K-1],[zf,C['FP']-.02,C['RP']+.02,zr]);spine[e+2:K-e-2]=S[e+2:K-e-2,2];spine[[e+1,K-e-2]]=(spine[[e,K-e-3]]+spine[[e+2,K-e-1]])/2;top=[];A=C['across'];up=np.array([0,1.,0])
     for i in range(K):
         w=np.r_[0,np.linspace(0,.12,40)[1:],np.linspace(.12,1,260)[1:]];a=S[i];xz=np.stack([a[0]*(1-w),0*w,a[2]+(spine[i]-a[2])*w],1);q=solve(xz.copy(),np.tile(up,(len(w),1)),.3,C['top'],120);q[0]=a
         N=normal(q);L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1)+.16*np.linalg.norm(np.diff(N,axis=0),axis=1))];top.append(np.stack([np.interp(np.linspace(0,L[-1],A),L,q[:,k]) for k in range(3)],1))
@@ -57,7 +60,7 @@ def fresh():
 def join(L): return (np.concatenate([a[0] for a in L]),np.concatenate([a[1] for a in L]),np.concatenate([a[2]+o for a,o in zip(L,np.r_[0,np.cumsum([len(a[0]) for a in L])[:-1]])]),np.concatenate([a[3] for a in L]))
 def hexa(c): v=[int(c.lstrip('#')[i:i+2],16)/255 for i in(0,2,4)];return np.array([(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in v])
 def put(part,v,n,t,col='#ffffff',mirror=False):
-    v=np.asarray(v,float);t=np.asarray(t,int);fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
+    v=np.asarray(v,float);t=np.asarray(t,int);t=t[(np.abs(v[t][:,:,0])<1.25).all(1)];fn=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
     if n is None:
         n=np.zeros_like(v)
         for k in range(3): np.add.at(n,t[:,k],fn)
@@ -112,6 +115,96 @@ def rect(x0,y0,x1,y1): return [(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
 def bow(z,r0,r1,a0,a1,n=18):
     """A band round a wheel, as a drawing from the side. Degrees from the front of the car over the top."""
     A=np.radians(np.linspace(a0,a1,n));return [(z+r1*math.cos(a),C['hub']+r1*math.sin(a)) for a in A]+[(z+r0*math.cos(a),C['hub']+r0*math.sin(a)) for a in A[::-1]]
+# ---- measured on photographs: pixels through the camera of the photograph onto the skin
+def _rot(a):
+    t=np.linalg.norm(a);k=a/t;K=np.array([[0,-k[2],k[1]],[k[2],0,-k[0]],[-k[1],k[0],0]]);return np.eye(3)+math.sin(t)*K+(1-math.cos(t))*K@K
+def seen(photo,pts,mirror=True):
+    """Where on the car the pixels of a photograph lie. On its right side: moved over to the left."""
+    c=np.array(C['cams'][photo]);w,h=C['size'][photo];R=_rot(c[1:4]);o=-R.T@c[4:7];p=np.asarray(pts,float);d=np.stack([(p[:,0]-w/2)/math.exp(c[0]),(p[:,1]-h/2)/math.exp(c[0]),np.ones(len(p))],1)@R;d/=np.linalg.norm(d,axis=1,keepdims=True)
+    D=np.linalg.norm(o);O=np.tile(o,(len(p),1));q=solve(O,-d,-(D+3),-(D-3))
+    # Right at the edge of the car a pixel may pass by it: then the place it comes nearest to.
+    ts=np.linspace(D-2.8,D+2.8,700);f=C['f']
+    for i in np.where(np.linalg.norm(q-O,axis=1)<D-2.95)[0]: q[i]=o+d[i]*ts[np.argmin(f(*(o+d[i]*ts[:,None]).T))]
+    return q*[-1,1,1] if mirror and q[:,0].mean()<0 else q
+def on(kind,q):
+    if kind=='side': return q[:,[2,1]]
+    if kind=='top': return q[:,[0,2]]
+    return np.stack([np.arctan2(q[:,0],(q[:,2]-C['FP']) if kind=='front' else (C['RP']-q[:,2])),q[:,1]],1)
+def T(kind,photo,pts,mirror=True): return on(kind,seen(photo,pts,mirror))
+def grid_of(photo,x0,y0,s):
+    """Pixels as they were read off an enlarged piece of a photograph."""
+    return lambda kind,pts,mirror=True:T(kind,photo,[(x/s+x0,y/s+y0) for x,y in pts],mirror)
+def both(half):
+    """A drawing of the left half, closed over the middle: first and last point lie near it."""
+    h=np.asarray(half,float);o=h[::-1]*[-1,1];return np.concatenate([h,o[np.abs(o[:,0])>1e-6]])
+def fine(p,step):
+    """The same outline with points no further apart than step."""
+    p=np.asarray(p,float);out=[]
+    for a,b in zip(p,np.roll(p,-1,0)): n=max(1,int(np.ceil(np.linalg.norm(b-a)/step)));out+=[a+(b-a)*i/n for i in range(n)]
+    return np.array(out)
+def crosses(p):
+    """Whether an outline runs over itself."""
+    m=len(p);x=lambda a,b,c:(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
+    for i in range(m):
+        for j in range(i+2,m-(i==0)):
+            a,b,c,e=p[i],p[i+1],p[j],p[(j+1)%m]
+            if x(a,b,c)*x(a,b,e)<0 and x(c,e,a)*x(c,e,b)<0: return True
+    return False
+def opening(poly,kind,inn=.12,out=.35,mirror=True):
+    """Cuts this outline out of the shell: along the direction it faces, or the nearest one from which it does not overlap itself."""
+    p=np.asarray(poly,float);q=land(p,kind);k=np.linalg.norm(q-np.roll(q,1,0),axis=1)>.005;p,q=p[k],q[k];m=q.mean(0);d0=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d0/=np.linalg.norm(d0)
+    for w in(0,.12,-.12,.25,-.25,.4,-.4,.55,-.55,.7):
+        d=d0 if kind=='top' else np.array([d0[0]*math.cos(w)+d0[2]*math.sin(w),0,d0[2]*math.cos(w)-d0[0]*math.sin(w)]);t=(q-m)@d;base=q-t[:,None]*d;e=np.array([1.,0,0]) if kind=='top' else np.array([d[2],0,-d[0]]);u=np.cross(d,e)
+        if not crosses(np.stack([base@e,base@u],1)): break
+    else: raise ValueError(f'this outline cannot be cut out: {kind} {np.round(p.mean(0),2)}')
+    n=len(q);v=np.concatenate([base+d*(t.min()-inn),base+d*(t.max()+out)])
+    F=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[((i+1)%n,i,n+i,n+(i+1)%n) for i in range(n)];C['holes'].append((v,F))
+    if mirror: C['holes'].append((v*[-1,1,1],F))
+def ring(part,poly,kind,out,inn,col,up=.003,step=.09,mirror=True,sink=0.):
+    """A band along an outline: a seal, a frame. sink: how much deeper its inner edge lies."""
+    p=fine(poly,step);a,b=land(grow(p,out),kind),land(grow(p,-inn),kind);na,nb=normal(a),normal(b);n=len(p);T_=[]
+    for i in range(n): j=(i+1)%n;T_+=[(i,j,n+j),(i,n+j,n+i)]
+    put(part,np.concatenate([a+na*up,b+nb*(up-sink)]),np.concatenate([na,nb]),T_,col,mirror)
+def frame(out,holes,col='#0a0a0c',part='satin',kind='side',up=.004,step=.10,mirror=True):
+    """The black surround of the side windows, in one piece: everything between the outer line and the panes."""
+    bm=bmesh.new();e=[]
+    for q in [fine(out,step)]+[fine(h,step) for h in holes]:
+        v=[bm.verts.new((a,b,0)) for a,b in q];e+=[bm.edges.new((v[i],v[(i+1)%len(v)])) for i in range(len(v))]
+    bmesh.ops.triangle_fill(bm,use_beauty=True,edges=e);bm.verts.index_update();uv=np.array([x.co[:2] for x in bm.verts]);t=np.array([[x.index for x in f.verts] for f in bm.faces]);bm.free();c=uv[t].mean(1);t=t[~np.any([inside(c,h) for h in holes],0)];q=land(uv,kind);n=normal(q);put(part,q+n*up,n,t,col,mirror)
+def glaze(poly,kind,col='#ffffff',part='glass',up=-.006,step=.12,mirror=True): stick(part,poly,kind,col,up,step,mirror)
+def lamp(poly,kind,deep=.07,wall='#8f959c',back='#5d6268',shrink=.012,mirror=True,part='rim',cover='clear',tint_='#ffffff',step=.05):
+    """A lamp with a depth: an opening, walls that go in, something at the back of it, clear glass over it. Gives back what is needed to put bulbs in."""
+    opening(grow(poly,-.002),kind,.05,.2,mirror);p=fine(poly,step);q=land(p,kind);m=q.mean(0);d=np.array([0,0,1.]) if kind=='front' else np.array([0,0,-1.]);n=len(p);c=q*1.;low=m+(q-m)*(1-shrink/np.maximum(np.linalg.norm(q-m,axis=1,keepdims=True),.02));low=low-d*deep
+    v=[];t=[];N=[]
+    for i in range(n): j=(i+1)%n;k=len(v);v+=[c[i],c[j],low[j],low[i]];e=np.cross(c[j]-c[i],low[i]-c[i]);e/=np.linalg.norm(e)+1e-9;e=e if e@(m-d*deep/2-(c[i]+low[j])/2)>0 else -e;N+=[e]*4;t+=[(k,k+1,k+2),(k,k+2,k+3)]
+    put(part,v,N,t,wall,mirror);uv,tt=sheet(p,.2);z=land(uv,kind);s=m+(z-m)*.985-d*deep;put(part,s,np.tile(d,(len(s),1)),tt,back,mirror);
+    if cover: stick(cover,poly,kind,tint_,.001,(.07,.05),mirror)
+    return m,d
+def bulb(at,r,deep=.045,mirror=True,ringcol='#d5d9de',lens='#fff6e0',look=(0,0,1.),glow=.55,seg=16):
+    """A round reflector and the light in it, looking forward."""
+    d=np.array(look,float);d/=np.linalg.norm(d);a=np.cross([0,1.,0],d);a/=np.linalg.norm(a);b=np.cross(d,a);A=np.linspace(0,2*math.pi,seg+1);pr=[(0,r*1.06),(.004,r),(-deep*.55,r*.80),(-deep,r*.42)];V=np.array([np.array(at)+(a*math.cos(t)+b*math.sin(t))*q+d*e for t in A for e,q in pr]);m=len(pr);t_=[];N=np.array([-(a*math.cos(t)+b*math.sin(t))*.75+d*.66 for t in A for _ in pr])
+    for i in range(seg):
+        for j in range(m-1): t_+=[(i*m+j,i*m+j+1,(i+1)*m+j+1),(i*m+j,(i+1)*m+j+1,(i+1)*m+j)]
+    put('rim',V,N,t_,ringcol,mirror);L=[np.array(at)-d*deep*.35]+[np.array(at)-d*deep*.7+(a*math.cos(t)+b*math.sin(t))*r*glow for t in A[:-1]];put('lamp',L,np.array([d]+[(a*math.cos(t)+b*math.sin(t))*.5+d*.86 for t in A[:-1]]),[(0,i,i%seg+1) for i in range(1,seg+1)],lens,mirror)
+# ---- what is behind the glass
+def lining(skin_,z0,z1,h0,ratio=.22,deep=.028,col='#1d1e22'):
+    """The inside of the shell, seen through the windows: the same skin, turned round, a little further in."""
+    v,n,t=skin_;c=v[t].mean(1);t=t[(c[:,2]<z0)&(c[:,2]>z1)&(c[:,1]>h0)];u,i=np.unique(t,return_inverse=True);me=bpy.data.meshes.new('l');me.from_pydata([(x,-z,h) for x,h,z in v[u]-n[u]*deep],[],i.reshape(-1,3)[:,::-1].tolist());o=bpy.data.objects.new('l',me);bpy.context.scene.collection.objects.link(o);bpy.context.view_layer.objects.active=o
+    bm=bmesh.new();bm.from_mesh(me);bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.004);bm.to_mesh(me);bm.free();k=o.modifiers.new('d','DECIMATE');k.ratio=ratio;e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();w=np.array([(x.co.x,x.co.z,-x.co.y) for x in e.vertices]);tt=np.array([x.vertices[:] for x in e.loop_triangles]);put('trim',w,None,tt,col)
+def cabin(seat,floor,dash,wide=.36,back=None,seat_col='#2a2b30',driver=True,wheel_=True,high=.66,head=True,suit='#30343c',helmet='#e9e9e6',lean=.34):
+    """seat: (z, h) of the cushion. dash: (z of its face, h of its top, half width). Dark and simple: it is seen through tinted glass."""
+    z,h=seat;zd,hd,wd=dash;x=wide
+    box('trim',(0,floor,(zd+(back[0] if back else z-.35))/2),(2*wd,.02,abs(zd-(back[0] if back else z-.35))+.3),'#141518');soften('trim',(0,hd-.10,zd+.16),(2*wd,.20,.40),'#17181b',.05)
+    for s in(1,-1):
+        soften('trim',(s*x,h-.05,z+.02),(.48,.15,.50),seat_col,.05,rot=-.10);t=.62;soften('trim',(s*x,h+.02+t/2*math.cos(lean),z-.24-t/2*math.sin(lean)),(.47,t,.13),seat_col,.05,rot=-lean)
+        if head: soften('trim',(s*x,h+.12+t*math.cos(lean),z-.26-t*math.sin(lean)),(.26,.17,.09),seat_col,.035,rot=-lean)
+    if back: zb,hb,wb,tall=back;soften('trim',(0,hb-.05,zb+.22),(2*wb,.14,.44),seat_col,.05);soften('trim',(0,hb+tall/2*math.cos(lean),zb-.05-tall/2*math.sin(lean)),(2*wb,tall,.12),seat_col,.05,rot=-lean)
+    if wheel_:
+        c=np.array([x,hd-.02,zd-.10]);tl=.42;ring_=[c+.18*np.array([math.cos(a),math.sin(a)*math.cos(tl),math.sin(a)*math.sin(tl)]) for a in np.linspace(0,2*math.pi,15)];tube('trim',ring_,.014,'#0b0b0d',5);tube('trim',[ring_[0],c,ring_[7]],.012,'#0b0b0d',4);tube('trim',[c,c+[0,-.12,.25]],.02,'#0b0b0d',5)
+    if driver:
+        hz=z-.26-.50*math.sin(lean);hh=h+high;egg((x,hh,hz+.06),(.125,.145,.150),'trim',helmet,2.2,False,(12,8));egg((x,hh+.012,hz+.10),(.108,.062,.128),'gloss','#0a0c10',2.4,False,(12,6))
+        egg((x,h+.32,hz+.07),(.235,.27,.13),'trim',suit,2.6,False,(12,7));w=[np.array([x+s*.16,hd-.02,zd-.13]) for s in(1,-1)]
+        for s,q in zip((1,-1),w): tube('trim',[(x+s*.22,h+.44,hz+.08),(x+s*.29,h+.24,(hz+zd)/2+.02),q],.045,suit,6);egg(q,(.045,.05,.05),'trim','#17181b',2.2,False,(8,5))
 def pane(z0,z1,x0,x1,k,n=11):
     """A windscreen or a rear window seen from above: foot and head, half widths, and how much it is wrapped."""
     e=np.linspace(-1,1,n);return np.array([(x0*t,z0-k*(x0*t)**2) for t in e]+[(x1*t,z1-k*(x1*t)**2) for t in e[::-1]])
@@ -196,7 +289,8 @@ def shell():
     G=grid();R,K,_=G.shape;v=np.concatenate([G.reshape(-1,3),G.reshape(-1,3)*[-1,1,1]]);O=R*K;F=[]
     for j in range(R-1):
         for i in range(K-1): a,b,c,d=j*K+i,j*K+i+1,(j+1)*K+i+1,(j+1)*K+i;F+=[(a,b,c,d),(O+d,O+c,O+b,O+a)]
-    F+=[tuple(range(K-1,-1,-1))+tuple(O+i for i in range(1,K-1))];bm=bmesh.new();vs=[bm.verts.new((x,-z,h)) for x,h,z in v]
+    # The bottom goes straight across from one side to the other, so that it follows the underside.
+    F+=[(i+1,i,O+i,O+i+1) for i in range(K-1)];bm=bmesh.new();vs=[bm.verts.new((x,-z,h)) for x,h,z in v]
     for f in F:
         try: bm.faces.new([vs[i] for i in f])
         except ValueError: pass
@@ -205,17 +299,38 @@ def shell():
     for (x,h,z),(a,b,c) in C['cuts']: bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(x,-z,h),plane_no=(a,-c,b))
     bmesh.ops.triangulate(bm,faces=bm.faces[:]);bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
     me=bpy.data.meshes.new('shell');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('shell',me);bpy.context.scene.collection.objects.link(o);me.materials.append(bpy.data.materials.new('skin'));well=bpy.data.materials.new('well')
+    gone=bpy.data.materials.new('gone')
+    def bake(): bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));o.modifiers.clear();o.data=me;return len(me.polygons)
+    size=lambda:sum(f.area for f in o.data.polygons)
+    def cut(make,most,what):
+        """A cut that takes too much with it, or nothing, is made again a hair to the side."""
+        before,was=o.data.copy(),size()
+        for go in range(8):
+            c=make(np.array([.0004,.0007,-.0005])*go*(-1)**go);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER';n=bake();bpy.data.objects.remove(c);now=size()
+            if n and was-most<now<was+most and abs(now-was)>1e-5: return
+            o.data=before.copy()
+        raise RuntimeError(f'could not cut {what}')
+    def drum(s,z):
+        def make(d): bpy.ops.mesh.primitive_cylinder_add(vertices=36,radius=C['arch']+d[1],depth=.8,location=(s*(C['deep']+.4)+d[0],-z+d[2],C['hub']+d[1]),rotation=(0,math.pi/2,0));c=bpy.context.object;c.data.materials.append(well);return c
+        return make
+    def prism(v,F):
+        def make(d):
+            w=np.array(v)+d;m_=bpy.data.meshes.new('h');m_.from_pydata([(x,-z,h) for x,h,z in w],[],F);m_.materials.append(gone);bm=bmesh.new();bm.from_mesh(m_);bmesh.ops.triangulate(bm,faces=bm.faces[:],ngon_method='EAR_CLIP')
+            if bm.calc_volume(signed=True)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+            bm.to_mesh(m_);bm.free();c=bpy.data.objects.new('h',m_);bpy.context.scene.collection.objects.link(c);return c
+        return make
     for z in C['axles']:
-        for s in(1,-1):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=36,radius=C['arch'],depth=.8,location=(s*(C['deep']+.4),-z,C['hub']),rotation=(0,math.pi/2,0));c=bpy.context.object;c.data.materials.append(well);k=o.modifiers.new('c','BOOLEAN');k.object=c;k.operation='DIFFERENCE';k.solver='EXACT';k.material_mode='TRANSFER'
+        for s in(1,-1): cut(drum(s,z),1.2,('well',s,z))
+    for v,F in C['holes']: cut(prism(v,F),2.,np.mean(v,0).round(2))
     e=o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles();v=np.array([(x.co.x,x.co.z,-x.co.y) for x in e.vertices]);names=[m.name if m else '' for m in e.materials];skin=[];hole=[]
-    for t in e.loop_triangles: (hole if 'well' in names[t.material_index] else skin).append(tuple(t.vertices))
+    for t in e.loop_triangles:
+        if 'gone' not in names[t.material_index]: (hole if 'well' in names[t.material_index] else skin).append(tuple(t.vertices))
     w=v[np.array(hole)].reshape(-1,3);put('trim',w,None,np.arange(len(w)).reshape(-1,3),C['well'])
-    t=np.array(skin);n=normal(v);hid=C['hide'](v,n);q=v-n*np.where(hid,.02,0)[:,None];c=v[t].mean(1);keep=~hid[t].all(1)&~((n[t][:,:,1]<-.9).all(1)&(c[:,1]<C['floor']+.012));t=t[keep];kind=C['tone'](c[keep])
+    t=np.array(skin);n=normal(v);hid=C['hide'](v,n);q=v-n*np.where(hid,.02,0)[:,None];c=v[t].mean(1);keep=~hid[t].all(1)&~((n[t][:,:,1]<-.9).all(1)&(c[:,1]<(C['floor'] if C.get('under') is None else C['under'](c[:,2]))+.012));t=t[keep];kind=C['tone'](c[keep])
     for k,(part,col) in enumerate(C['tones']):
         s=t[kind==k]
         if len(s): u,i=np.unique(s,return_inverse=True);put(part,q[u],n[u],i.reshape(s.shape),col)
-    print('shell',len(t),'triangles')
+    print('shell',len(t),'triangles');return v,n,t
 # ---- wheels: axle along x, face to +x, about their own middle
 def spin(part,prof,col,seg=26):
     pr=np.array(prof,float);a=np.linspace(0,2*math.pi,seg+1);V=np.array([[(x,r*math.cos(t),r*math.sin(t)) for x,r in pr] for t in a]).reshape(-1,3);m=len(pr);d=np.gradient(pr,axis=0);N=np.array([[(-e[1],e[0]*math.cos(t),e[0]*math.sin(t)) for e in d] for t in a]).reshape(-1,3);N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9;T=[]
@@ -229,7 +344,7 @@ def tyre(R,w,r,blocks=24,lug=.006,seg=28,deep=.012):
     for k in range(blocks):
         for e in(1,-1):
             a=k/blocks*2*math.pi+(math.pi/blocks if e<0 and lug>.01 else 0)
-            if lug<=.01: put('tyre',about([(e*w*.28,R+.001,-.006),(e*w*.9,R-.004,.010),(e*w*.9,R-.004,.018),(e*w*.28,R+.001,.002)],a),np.tile([0,math.cos(a),math.sin(a)],(4,1)),[(0,1,2),(0,2,3)],'#0a0a0c')
+            if lug<=.01: put('tyre',about([(e*w*.20,R+.0012,-.006),(e*w*.80,R-s*.08+.0012,.010),(e*w*.80,R-s*.08+.0012,.018),(e*w*.20,R+.0012,.002)],a),np.tile([0,math.cos(a),math.sin(a)],(4,1)),[(0,1,2),(0,2,3)],'#0a0a0c')
             else:
                 b=2*math.pi/blocks*R*.30;q=[(e*w*.10,R-.012,-b),(e*w*.985,R-.088,-b),(e*w*.985,R-.088,b),(e*w*.10,R-.012,b)];top=[(e*w*x,y+lug,z*.86) for x,y,z in((.12,R-.010,-b),(1.0,R-.035,-b),(1.0,R-.035,b),(.12,R-.010,b))];V=about(q+top,a);put('tyre',V[np.array([(4,5,6),(4,6,7),(0,1,5),(0,5,4),(1,2,6),(1,6,5),(2,3,7),(2,7,6),(3,0,4),(3,4,7)])].reshape(-1,3),None,np.arange(30).reshape(-1,3)[:,::-e],'#232327') # one half is the mirror of the other: turned round, or it is inside out
 def barrel(r,w,col,dish=.02,lip=.010,seg=28):
@@ -257,41 +372,48 @@ def shade(body,wheel,track):
         nonlocal o
         V.append(v);T.append(t+o);o+=len(v)
     for k,(v,n,t,c) in body.items():
-        if not k.startswith('pop'): add(v,t)
+        if not k.startswith('pop') and k not in('glass','clear'): add(v,t)
     for z in C['axles']:
         for s in(1,-1):
             for v,n,t,c in wheel.values(): add(v*[s,1,1]+[s*track,C['hub'],z],t)
     add(np.array([(-4,-.005,-5),(4,-.005,-5),(4,-.005,5),(-4,-.005,5)],float),np.array([(0,2,1),(0,3,2)]));B=BVHTree.FromPolygons([tuple(p) for p in np.concatenate(V)],[tuple(map(int,q)) for q in np.concatenate(T)]);rng=np.random.default_rng(4);D=rng.normal(size=(36,3));D/=np.linalg.norm(D,axis=1,keepdims=True)
     for k,(v,n,t,c) in body.items():
-        if k.split('_')[-1] in('lamp','brake') or k.startswith('pop'): continue
+        if k.split('_')[-1] in('lamp','brake','glass','clear') or k.startswith('pop'): continue
         # Points that share a place share their light: once each.
         key=np.round(np.concatenate([v*200,n*4],1)).astype(int);_,first,back=np.unique(key,axis=0,return_index=True,return_inverse=True);a=np.empty(len(first))
         for i,j in enumerate(first):
             d=D+n[j]*1.02;d/=np.linalg.norm(d,axis=1,keepdims=True);q=Vector(v[j]+n[j]*.012);h=0
             for e in d:
                 r=B.ray_cast(q,Vector(e),.9)
-                if r[0] is not None: h+=1-r[3]/.9*.6
+                # What lies on the skin, a seam or a handle, does not darken the paint round it.
+                if r[0] is not None and r[3]>(.10 if k=='paint' else .03): h+=1-r[3]/.9*.6
             a[i]=1-h/len(d)
         a=a[back.reshape(-1)];body[k]=(v,n,t,c*np.clip(a*1.12,.18,1)[:,None]**(1. if k=='paint' else .8))
-MAT={'paint':((1,1,1),.3,.3,1),'trim':((1,1,1),0,.7,0),'gloss':((1,1,1),0,.07,.6),'lamp':((1,1,1),0,.1,.5),'brake':((.35,.01,.01),0,.15,.5),'rim':((1,1,1),.75,.3,.2),'tyre':((1,1,1),0,.8,0)}
-def finish(name,wheel,track,wheelY,colour='#ffffff',views=None):
-    """wheel: draws one. track: where its middle stands, half. wheelY: height of the axle in the game."""
+MAT={'glass':((.10,.12,.14),0,.05,0),'clear':((.8,.85,.9),0,.05,0),'paint':((1,1,1),.3,.3,1),'trim':((1,1,1),0,.7,0),'satin':((1,1,1),0,.42,.2),'gloss':((1,1,1),0,.07,.6),'lamp':((1,1,1),0,.1,.5),'brake':((.35,.01,.01),0,.15,.5),'rim':((1,1,1),.75,.3,.2),'tyre':((1,1,1),0,.8,0)}
+def finish(name,wheel,track,game,colour='#ffffff',views=None):
+    """wheel: draws one. track: where its middle stands, half. game: (front axle, rear axle, ground) in the game: the car is scaled to that wheelbase."""
+    zf,zr,ground=game;S=(zf-zr)/(C["axles"][0]-C["axles"][1]);mid=(zf+zr)/2
     body=fresh();body['trim']=join([body['trim'],body.pop('tyre')]) if 'tyre' in body else body['trim'];wheel();wh=fresh();shade(body,wh,track);n=0
     for w,D in(('body',body),('wheel',wh)): n+=sum(len(d[2]) for d in D.values())*(4 if w=='wheel' else 1);print('part',w,{k:len(d[2]) for k,d in D.items()})
-    print('TOTAL',name,n,'triangles on screen');lift=wheelY-C['hub'];objs={};[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
+    print('TOTAL',name,n,'triangles on screen');print('scale',round(S,4),'wheel radius in the game',round(max(abs(wh['tyre'][0][:,1]).max(),0)*S,4),'half track',round(track*S,4));objs={};[bpy.data.objects.remove(o) for o in list(bpy.data.objects)]
     def make(nm,data,up):
-        v,nn,t,c=data;me=bpy.data.meshes.new(nm);me.from_pydata([(x,-z,h+up) for x,h,z in v],[],[tuple(map(int,q)) for q in t]);me.update();me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));me.normals_split_custom_set_from_vertices([(a,-d,b) for a,b,d in nn]);at=me.color_attributes.new('Col','FLOAT_COLOR','POINT');at.data.foreach_set('color',np.concatenate([c,np.ones((len(c),1))],1).ravel().astype(np.float32))
+        v,nn,t,c=data;me=bpy.data.meshes.new(nm);me.from_pydata([(x*S,-z*S-(mid if up else 0),h*S+(ground if up else 0)) for x,h,z in v],[],[tuple(map(int,q)) for q in t]);me.update();me.polygons.foreach_set('use_smooth',[True]*len(me.polygons));me.normals_split_custom_set_from_vertices([(a,-d,b) for a,b,d in nn]);at=me.color_attributes.new('Col','FLOAT_COLOR','POINT');at.data.foreach_set('color',np.concatenate([c,np.ones((len(c),1))],1).ravel().astype(np.float32))
         o=bpy.data.objects.new(nm,me);bpy.context.scene.collection.objects.link(o);k=nm.split('_')[-1];m=bpy.data.materials.get('M'+k)
         if not m:
             col,met,ro,coat=MAT[k];col=hexa(colour) if k=='paint' else col;m=bpy.data.materials.new('M'+k);m.use_nodes=True;nt=m.node_tree;b=nt.nodes['Principled BSDF'];a=nt.nodes.new('ShaderNodeVertexColor');a.layer_name='Col';mx=nt.nodes.new('ShaderNodeMix');mx.data_type='RGBA';mx.blend_type='MULTIPLY';mx.inputs[0].default_value=1;mx.inputs[7].default_value=(*col,1);nt.links.new(a.outputs[0],mx.inputs[6]);nt.links.new(mx.outputs[2],b.inputs['Base Color']);b.inputs['Metallic'].default_value=met;b.inputs['Roughness'].default_value=ro;b.inputs['Coat Weight'].default_value=coat;b.inputs['Coat Roughness'].default_value=.04
             if k=='lamp': b.inputs['Emission Color'].default_value=(1,.95,.8,1);b.inputs['Emission Strength'].default_value=.12
         me.materials.append(m);return o
-    for k,d in body.items(): make(k if k.startswith('pop_') else 'body_'+k,d,lift)
+    for k,d in body.items(): make(k if k.startswith('pop_') else 'body_'+k,d,1)
     W=[make('wheel_'+k,d,0) for k,d in wh.items()];out=os.environ.get('OUT',os.path.dirname(os.path.abspath(__file__)));bpy.ops.wm.save_as_mainfile(filepath=f'{out}/{name}.blend');bpy.ops.export_scene.gltf(filepath=f'{out}/{name}-raw.glb',export_format='GLB',export_yup=True,export_apply=False,export_normals=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False,export_materials='EXPORT',export_animations=False)
     if os.environ.get('SKIP'): return
     for z in C['axles']:
         for s in(1,-1):
-            for w in W: q=w.copy();q.location=(s*track,-z,wheelY);q.rotation_euler=(0,0,0 if s>0 else math.pi);bpy.context.scene.collection.objects.link(q)
+            for w in W: q=w.copy();q.location=(s*track*S,-z*S-mid,C['hub']*S+ground);q.rotation_euler=(0,0,0 if s>0 else math.pi);bpy.context.scene.collection.objects.link(q)
     for w in W: w.hide_render=True
-    import preview;preview.GROUND=lift;e=C.get('far',1)
+    import preview;preview.GROUND=ground;e=C.get('far',1)
     preview.shoot(f'{out}/{name}',views or {'side':((9.5*e,.05,.35),(0,.03,.02),60),'f34':((3.6*e,-5.2*e,.75*e),(0,-.2,-.02),52),'r34':((3.6*e,5.2*e,.95*e),(0,.2,.0),52),'front':((0,-9*e,.3),(0,0,.0),75)},(960,560),14)
+def measured(name):
+    """Curves and cameras as they were measured: see measured/ and the readme."""
+    J=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'measured',name+'.json')));K=J['curves'];C.update(f=body(K),cams=J['cams'],size=J['size'],axles=K['axles'],hub=K['hub'],floor=K['floor'],under=spline(K['under']) if 'under' in K else None);return K
+def shoulder(K,drop=.05,z0=-1.9,z1=1.85):
+    d,c=spline(K['deck']),spline(K['crown']);return lambda z,x:d(clip(z,z0,z1))-c(z)*(np.minimum(x,.78)/.8)**2-drop

@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.18.0 — six cars, measured
+
+- all six cars are new, and each has the proportions of the real one it nods to. they were measured on photographs instead of drawn by eye: wheelbase, overhangs, roof, glass and lamps are where they belong
+- windows you can see through, with seats, a dashboard and somebody at the wheel behind them. lamps have a depth, with reflectors under clear covers
+- wheels and tyres of the right size, with their own spokes and tread
+- the truck is a proper desert racer now: blades over the front wheels, an air box on the roof, springs and tubes where a pick-up has its bed
+- paint has something to mirror: hills and a road under the sky. on weak machines windows stay shut and dark, and nothing gets slower
+- pictures only: same roads, same times, same handling
+
 ## v4.17.1 — no light under the car
 
 - in low sun a pale patch stood in the middle of every car's shadow: the light came in through one wheel arch and out through the other. a box of twelve triangles that nobody sees fills the car now

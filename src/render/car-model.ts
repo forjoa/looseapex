@@ -39,6 +39,8 @@ export interface CarModel {
   lamp: THREE.MeshStandardMaterial | null
   /** The paint of a modelled car. */
   coat: THREE.MeshPhysicalMaterial | null
+  /** Windows and lamp covers of a modelled car. */
+  panes: THREE.MeshStandardMaterial | null
   /** Settled either way: nothing about this car changes any more. */
   ready: Promise<boolean>
 }
@@ -184,7 +186,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
     wheels.push(pivot)
   }
   const bike = lean && new BikeParts(cfg, body, wheels, bodyMat, paint, ghost)
-  const car: CarModel = { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow, skin: null, lamp: null, coat: null, ready: Promise.resolve(false) }
+  const car: CarModel = { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow, skin: null, lamp: null, coat: null, panes: null, ready: Promise.resolve(false) }
   if (!ghost) car.ready = dress(car, cfg, paint)
   return car
 }

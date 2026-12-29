@@ -20,12 +20,12 @@ interface Source {
   drop?: number
 }
 const sources: Record<string, Source> = {
-  crossover: { url: new URL('./models/crossover.glb', import.meta.url).href, factory: '#f3f3f1', tuck: 0.028, nose: [0.56, 0.05, 2.12], tail: [0.62, 0.2, -2.0], bonnet: 1.0, flank: 0.86 },
-  hatch: { url: new URL('./models/hatch.glb', import.meta.url).href, factory: '#8d939a', tuck: 0.042, nose: [0.54, 0.166, 2.03], tail: [0.66, 0.39, -1.68], bonnet: 1.13, flank: 0.85 },
-  coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.055, nose: [0.532, 0.16, 1.93], tail: [0.42, 0.15, -2.09], bonnet: 0.78, flank: 0.8, drop: 0.135 },
-  truck: { url: new URL('./models/truck.glb', import.meta.url).href, factory: '#f1f1ee', tuck: 0.06, nose: [0.63, 0.085, 2.12], tail: [0.73, 0.16, -2.2], bonnet: 0.97, flank: 0.86 },
-  roadster: { url: new URL('./models/roadster.glb', import.meta.url).href, factory: '#b30f16', tuck: 0.045, nose: [0.475, 0.1, 1.65], tail: [0.5, 0.11, -1.8], bonnet: 0.74, flank: 0.79, drop: 0.13 },
-  boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0254b8', tuck: 0.035, nose: [0.5, 0.05, 2.06], tail: [0.6, 0.23, -2.06], bonnet: 0.94, flank: 0.8 },
+  crossover: { url: new URL('./models/crossover.glb', import.meta.url).href, factory: '#f3f3f1', tuck: 0.039, nose: [0.62, 0.05, 2.08], tail: [0.695, 0.28, -1.9], bonnet: 1.0, flank: 0.86 },
+  hatch: { url: new URL('./models/hatch.glb', import.meta.url).href, factory: '#8d939a', tuck: 0.064, nose: [0.57, 0.14, 1.99], tail: [0.69, 0.37, -1.73], bonnet: 0.95, flank: 0.84 },
+  coupe: { url: new URL('./models/coupe.glb', import.meta.url).href, factory: '#f1f1ec', tuck: 0.075, nose: [0.449, 0.1, 1.9], tail: [0.39, 0.13, -2.1], bonnet: 0.72, flank: 0.79, drop: 0.135 },
+  truck: { url: new URL('./models/truck.glb', import.meta.url).href, factory: '#f1f1ee', tuck: -0.011, nose: [0.66, 0.17, 2.18], tail: [0.85, 0.075, -2.11], bonnet: 1.02, flank: 0.88 },
+  roadster: { url: new URL('./models/roadster.glb', import.meta.url).href, factory: '#b30f16', tuck: 0.088, nose: [0.48, 0.08, 1.72], tail: [0.395, 0.04, -1.86], bonnet: 0.5, flank: 0.7, drop: 0.13 },
+  boxer: { url: new URL('./models/boxer.glb', import.meta.url).href, factory: '#0a3fa8', tuck: 0.082, nose: [0.52, -0.04, 2.12], tail: [0.555, 0.09, -2.05], bonnet: 0.88, flank: 0.78 },
 }
 /** One of the two kinds of picture a car is in. */
 export interface Skin {
@@ -50,16 +50,18 @@ async function parts(id: string): Promise<Parts> {
   })
   for (const need of ['body_paint', 'body_trim', 'body_gloss', 'wheel_rim', 'wheel_tyre']) if (!out[need]) throw new Error(`no ${need} in ${id}`)
   // One mesh and one material for all that is not paint: a wheel is one call, as it was before.
-  out.body_parts = together([out.body_trim, out.body_gloss, ...(out.body_rim ? [out.body_rim] : [])], ['trim', 'gloss', 'rim'])
+  const solid = (['trim', 'satin', 'gloss', 'rim'] as const).filter((k) => out[`body_${k}`])
+  out.body_parts = together(solid.map((k) => out[`body_${k}`]), solid)
   out.wheel_parts = together([out.wheel_tyre, out.wheel_rim], ['trim', 'rim'])
+  if (out.body_glass) out.body_panes = together([out.body_glass, ...(out.body_clear ? [out.body_clear] : [])], ['glass', 'clear'])
   if (out.pop_trim) out.pop_parts = together([out.pop_trim, out.pop_gloss], ['trim', 'gloss'])
-  for (const done of ['body_trim', 'body_gloss', 'body_rim', 'wheel_tyre', 'wheel_rim', 'pop_trim', 'pop_gloss']) delete out[done]
+  for (const done of ['body_trim', 'body_satin', 'body_gloss', 'body_rim', 'body_glass', 'body_clear', 'wheel_tyre', 'wheel_rim', 'pop_trim', 'pop_gloss']) delete out[done]
   for (const g of Object.values(out)) pack(g)
   return out
 }
 
-/** How rough, and how much of a metal. */
-const finishes = { trim: [0.85, 0], gloss: [0.07, 0.1], rim: [0.3, 0.75] } as const
+/** How rough, and how much of a metal. For panes: how much they hide, and how much of that is tint. */
+const finishes = { trim: [0.85, 0], satin: [0.42, 0], gloss: [0.07, 0.1], rim: [0.3, 0.75], glass: [0.62, 1], clear: [0.1, 0] } as const
 function together(list: THREE.BufferGeometry[], looks: (keyof typeof finishes)[]) {
   const count = list.reduce((n, g) => n + g.getAttribute('position').count, 0)
   const out = new THREE.BufferGeometry()
@@ -92,6 +94,28 @@ function mixed() {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 finish;\nvarying vec2 vFinish;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;')
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vFinish;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
   }
+  return m
+}
+/**
+ * Windows and lamp covers, one mesh for all of them: dark or clear, and the flatter one looks at them
+ * the more they mirror. Laid over the finished car, so that nothing behind them has to be sorted.
+ */
+function panes() {
+  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.06, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 2.6 })
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 finish;\nuniform float opacity;\nvarying vec2 vFinish;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;')
+      // Shut windows, and lamps without a cover: nothing clear is drawn where nothing is laid over anything.
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (opacity == 1.0 && finish.y < 0.5) gl_Position = vec4(0.0, 0.0, 2.0, 1.0);')
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFinish;')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb = mix(vec3(0.75, 0.8, 0.84), vec3(0.022, 0.03, 0.036), vFinish.y);')
+      .replace('#include <opaque_fragment>', `float facing = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0);
+        float mirrored = 0.07 + 0.75 * pow(1.0 - facing, 4.0);
+        // Weak machines get them closed: opaque, and as dark as they are with a cabin behind them.
+        diffuseColor.a = opacity < 1.0 ? clamp(vFinish.x + mirrored, 0.0, 1.0) : 1.0;
+        #include <opaque_fragment>`)
+  }
+  m.opacity = 0.99
   return m
 }
 function plain(g: THREE.BufferGeometry, m: THREE.Matrix4) {
@@ -160,15 +184,16 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   const { coach, wheels, glow, brakeLights } = car
   // Dark corners are in the colours of the vertices: no textures, nothing more to fetch.
   const looks: Record<string, THREE.Material> = {
-    paint: new THREE.MeshPhysicalMaterial({ color: paint ?? source.factory, vertexColors: true, metalness: 0.35, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.5 }),
+    paint: new THREE.MeshPhysicalMaterial({ color: paint ?? source.factory, vertexColors: true, metalness: 0.5, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9 }),
     parts: mixed(),
+    panes: panes(),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, emissive: '#fff0c8', emissiveIntensity: 0.12, envMapIntensity: 1.5 }),
     brake: brakeLights!,
   }
   const mesh = (g: THREE.BufferGeometry, look: string, shadow = look === 'paint') => {
     const m = new THREE.Mesh(g, looks[look])
     // Near things first, as View does with the car it is given.
-    m.renderOrder = -4
+    m.renderOrder = look === 'panes' ? 1 : -4
     m.castShadow = shadow
     return m
   }
@@ -192,8 +217,12 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
     if (seat.geometry.index!.count) skin.inside.push(seat)
   }
   coach.add(...skin.outside, ...skin.inside)
+  // A tyre as big as that car's own. The physics may roll on a bigger one: then the axle hangs lower, and it still stands on the ground.
+  p.wheel_parts.computeBoundingBox()
+  const sink = cfg.wheels.radius - p.wheel_parts.boundingBox!.max.y
   for (const [i, pivot] of wheels.entries()) {
     const spinner = pivot.children[0]
+    spinner.position.y = -sink
     spinner.clear()
     const side = i % 2 ? -1 : 1
     const m = mesh(p.wheel_parts, 'parts', true)
@@ -208,6 +237,7 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   }
   car.lamp = looks.lamp as THREE.MeshStandardMaterial
   car.coat = looks.paint as THREE.MeshPhysicalMaterial
+  car.panes = looks.panes as THREE.MeshStandardMaterial
   car.skin = skin
   if (glow) glow.front.needsUpdate = true
   return true

@@ -2,7 +2,7 @@
 
 | model | file | made by | licence |
 | --- | --- | --- | --- |
-| boxer | `src/render/models/boxer.glb` | modelled for this repository in Blender, by script: `tools/models-src/boxer/` | this repository's own work, nothing third-party in it |
+| boxer | `src/render/models/boxer.glb` | modelled for this repository in Blender, by script: `tools/models-src/boxer.py` | this repository's own work, nothing third-party in it |
 | coupe | `src/render/models/coupe.glb` | modelled for this repository in Blender, by script: `tools/models-src/coupe.py` | this repository's own work, nothing third-party in it |
 | crossover | `src/render/models/crossover.glb` | modelled for this repository in Blender, by script: `tools/models-src/crossover.py` | this repository's own work, nothing third-party in it |
 | hatch | `src/render/models/hatch.glb` | modelled for this repository in Blender, by script: `tools/models-src/hatch.py` | this repository's own work, nothing third-party in it |
@@ -10,6 +10,7 @@
 | roadster | `src/render/models/roadster.glb` | modelled for this repository in Blender, by script: `tools/models-src/roadster.py` | this repository's own work, nothing third-party in it |
 
 The bike, and the stand-ins for these six, are modelled in code in this repository (`src/render/*-model.ts`).
+The six were measured on free photographs, which do not ship: names, authors and licences are in `tools/models-src/README.md`.
 No external 3D models are shipped, so there are no third-party model licences to record.
 
 For the boxer a CC0 model was looked for first (28 Dec 2026). None was found
