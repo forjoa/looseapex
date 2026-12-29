@@ -2,6 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.20.2 — smoke on dense screens
+
+- on phones and screens with very fine pixels the clouds of smoke came out too small. they are as big as everywhere else now
+
 ## v4.20.1 — softer smoke
 
 - the road cut the new smoke off in straight lines. it stands on the road now, and fades out at its edges
