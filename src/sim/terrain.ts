@@ -1,7 +1,7 @@
 import type RAPIER from '@dimforge/rapier3d-compat'
 import type { ArenaConfig } from '../config/arena.ts'
 import { game } from '../config/game.ts'
-import type { CircuitConfig, SeaConfig, StageConfig, WildConfig, WoodsConfig } from '../config/stage.ts'
+import type { CircuitConfig, LandConfig, SeaConfig, StageConfig, WildConfig, WoodsConfig } from '../config/stage.ts'
 import type { SurfaceId } from '../config/surfaces.ts'
 import type { Weather } from '../config/weather.ts'
 import { GROUP_GROUND, groups, type Ground, type Pose, type Rapier } from './ground.ts'
@@ -50,13 +50,16 @@ export class Terrain implements Ground {
   /** Distance to the road edge, metres (capped at REACH), same layout. */
   readonly edge: Float32Array
   /** Nearest road sample, or -1 beyond REACH. */
-  private near: Int16Array
+  readonly near: Int16Array
   readonly start: Pose
   readonly noise: ReturnType<typeof makeNoise>
   readonly arena: ArenaConfig | null
   readonly wild: WildConfig | null
   readonly sea: SeaConfig | null
   readonly woods: WoodsConfig | null
+  readonly land: LandConfig | null
+  /** The water of a small lake: middle, radius and height. */
+  readonly lake: { x: number; z: number; radius: number; level: number } | null = null
   /** Kerbs, run-off and all that. A cruise borrows only the drawn line. */
   readonly circuit: CircuitConfig | null
   readonly weather: Weather
@@ -67,6 +70,12 @@ export class Terrain implements Ground {
     this.wild = stage.wild ?? null
     this.sea = stage.sea ?? null
     this.woods = stage.woods ?? null
+    this.land = stage.land ?? null
+    if (this.land?.lake) {
+      const { at, side, out, radius } = this.land.lake
+      const i = Math.round(at * (road.count - 1))
+      this.lake = { x: road.x[i] + cos(road.yaw[i]) * side * out, z: road.z[i] - sin(road.yaw[i]) * side * out, radius, level: road.y[i] - 1.7 }
+    }
     this.circuit = (!stage.cruise && stage.circuit) || null
     this.weather = stage.weather ?? 'dry'
     this.noise = makeNoise(stage.seed)
@@ -96,7 +105,7 @@ export class Terrain implements Ground {
     this.near = new Int16Array(n).fill(-1)
 
     this.stampRoad()
-    this.shape(stage.circuit?.hills ?? 1)
+    this.shape(stage.circuit?.hills ?? stage.land?.hills ?? 1)
     if (this.arena) this.shapeBowl(this.arena)
     this.start = this.poseAt(road.gates[0] - (stage.circuit?.runUp ? stage.circuit.runUp / ROAD_STEP : 7))
   }
@@ -113,6 +122,14 @@ export class Terrain implements Ground {
         const out = d - a.radius
         const rim = clamp((out + 20) / 20, 0, 1)
         const ridge = noise.fbm(x / 80 + 3, z / 80, 3)
+        if (this.land?.kind === 'port') {
+          // A quay: flat to its edge, then the water.
+          const pier = this.edge[k] < REACH ? Math.min(this.edge[k], out) : out
+          this.heights[k] = lerp(0, -9, smoothstep(34, 40, pier))
+          this.edge[k] = Math.min(this.edge[k], clamp(out, -REACH, REACH))
+          this.snow[k] = 0
+          continue
+        }
         let h = 6 * rim * rim + noise.noise(x / 14, z / 14) * 0.28 * smoothstep(a.asphalt, a.asphalt + 14, d)
         h += clamp(out, 0, 12) * 0.35 + (ridge * 26 + 16) * smoothstep(12, 80, out) + (24 + ridge * 40) * smoothstep(60, 140, out)
         // The approach road cuts through the rim.
@@ -122,6 +139,12 @@ export class Terrain implements Ground {
         const half = smoothstep(-9, 9, x - a.x + noise.noise(x / 9, z / 9) * 5)
         this.snow[k] = clamp(half + smoothstep(50, 90, h) * 0.6, 0, 1)
       }
+  }
+
+  /** Whether houses stand along this sample of the road. */
+  inTown(i: number) {
+    const town = this.land?.town
+    return !!town && i >= town[0] * this.road.count && i < town[1] * this.road.count
   }
 
   private fromMiddle(x: number, z: number) {
@@ -214,6 +237,11 @@ export class Terrain implements Ground {
         if (this.wild) h = this.cliffs(h, d, ridge)
         if (this.sea) h = this.shore(this.sea, h, coarse(base, ix, iz), coarse(left, ix, iz), x, z)
 
+        if (this.lake) {
+          const { x: lx, z: lz, radius, level } = this.lake
+          const from = Math.sqrt((x - lx) * (x - lx) + (z - lz) * (z - lz))
+          h = lerp(level - 1.6, h, smoothstep(radius - 5, radius + 16, from))
+        }
         const i = this.near[k]
         if (i >= 0) {
           const hit = this.project(x, z, i)
@@ -227,7 +255,7 @@ export class Terrain implements Ground {
         }
         this.heights[k] = h
         if (this.weather === 'snow') this.snow[k] = this.sea ? smoothstep(this.sea.level + 2.2, this.sea.level + 3.2, h) : 1
-        else this.snow[k] = this.wild || this.sea || this.woods ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
+        else this.snow[k] = this.wild || this.sea || this.woods || this.land ? 0 : clamp(coarse(cold, ix, iz) + noise.fbm(x / 22, z / 22, 2) * 0.35 + smoothstep(70, 130, h) * 0.6, 0, 1)
       }
   }
 
@@ -317,6 +345,8 @@ export class Terrain implements Ground {
       if (d < this.arena.asphalt) return 'asphalt'
       if (d < this.arena.radius) return this.sample(this.snow, x, z) > 0.5 ? 'snow' : 'dirt'
     }
+    if (this.land?.kind === 'port') return 'asphalt'
+    if (this.lake && this.heightAt(x, z) < this.lake.level) return 'mud'
     const hit = this.locate(x, z)
     if (hit) {
       const e = Math.abs(hit.lateral) - this.at(this.road.half, hit.index)

@@ -10,7 +10,7 @@
 /* First what kind of driving, then where. */
 .home nav { grid-area: tabs; min-width: 0; }
 .home nav p { margin-top: 10px; font-size: 16px; font-weight: 500; }
-.tabs { display: grid; grid-template-columns: repeat(4, auto); gap: 4px; padding: 4px; border-radius: 16px; background: rgb(22 16 30 / 0.62); }
+.tabs { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; padding: 4px; border-radius: 16px; background: rgb(22 16 30 / 0.62); }
 .home .tabs button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; min-width: 0; padding: 0 8px; border-radius: 12px; background: none; font: italic 900 19px/1 system-ui, sans-serif; letter-spacing: -0.03em; white-space: nowrap; }
 .home .tabs button:hover { background: rgb(255 246 230 / 0.14); }
 .home .tabs button[aria-selected='true'] { background: var(--paper); color: var(--ink); text-shadow: none; }
@@ -23,6 +23,8 @@
 .cards button > * { position: relative; }
 .cards:is([data-group='highway'], [data-group='cruise']) button { grid-column: span 6; background-position: center 58%; }
 .cards:is([data-group='circuits'], [data-group='roads']) button:nth-child(-n + 2) { grid-column: span 3; }
+.cards[data-group='yours'] button { grid-column: span 3; }
+.cards[data-group='yours'] button:first-child { grid-column: span 6; background-position: center 58%; }
 .cards b { font: italic 900 22px/1.1 system-ui, sans-serif; letter-spacing: -0.03em; }
 .cards span { font-size: 14px; font-weight: 500; }
 .cards em { position: absolute; top: 10px; right: 10px; padding: 3px 9px; border-radius: 8px; background: rgb(22 16 30 / 0.72); font: 700 13px system-ui, sans-serif; font-variant-numeric: tabular-nums; }
@@ -64,6 +66,7 @@ body.home-open :is(.settings, .board) { z-index: 3; }
 body.home-open .settings [data-act='home'] { display: none; }
 /* Up to a small laptop there is less height than the cards would like. */
 @media (max-height: 460px) and (orientation: landscape) {
+  .tabs i { display: none; }
   .home { gap: 8px 16px; padding-block: 10px; }
   .home h1 { font-size: 26px; } .home header p { display: none; } .home footer { font-size: 9px; margin-top: -4px; }
   .home .tabs button { min-height: 40px; font-size: 16px; gap: 6px; } .tabs { padding: 3px; } .home nav p { display: none; }

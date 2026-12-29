@@ -303,6 +303,17 @@ a stage with a `wild` block (`src/config/mesa.ts`) is built by the same code as 
 
 a surface can be marked `offroad`. each car has two multipliers for those, `tyres.offroad.grip` and `.rolling`: 1 for the crossover and the hatch, 1.27 and 0.32 for the truck. that is all the special treatment it gets; the rest is suspension, weight and tyres.
 
+tyre smoke is `WheelEffects.smoke`: on dry asphalt, per wheel, `heat = slip of the tyre x angle of the car`, and heat sets how many puffs, how big, how long. puffs go into the same ring buffer as dust (700 slots, one draw call, animated in the vertex shader), a negative gravity marks them as smoke, and the quality tier keeps a share of them (0.3 to 1).
+
+```mermaid
+flowchart LR
+    V[vehicle: slip, wheel slip] --> H[heat 0..1]
+    H --> N[puffs per second, size, life]
+    N --> D{quality tier<br/>keeps a share}
+    D --> R[ring buffer, 700 slots]
+    R --> G[one draw call]
+```
+
 fixed stages live in `src/config/stages.ts`. adding one there gives it a link, a button and a leaderboard; the server deploys from the same commit and can drive it at once.
 
 expert bot, average of three runs, seconds:

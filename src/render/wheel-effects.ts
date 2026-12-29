@@ -17,7 +17,7 @@ interface Look {
 }
 
 const looks: Record<SurfaceId, Look> = {
-  asphalt: { dust: '#d8d2d0', roll: 0, slide: 34, size: 1.7, life: 0.9, chunks: 0 },
+  asphalt: { dust: '#e6e3e2', roll: 0, slide: 14, size: 1.7, life: 0.9, chunks: 0 },
   dirt: { dust: '#c4966a', roll: 17, slide: 34, size: 2.9, life: 1.5, chunk: '#7a5232', chunks: 14 },
   snow: { dust: '#f6f7fb', roll: 19, slide: 48, size: 2.1, life: 1.0, chunk: '#ffffff', chunks: 24 },
   gravel: { dust: '#b3a08a', roll: 12, slide: 28, size: 2.2, life: 1.1, chunk: '#6d6058', chunks: 26 },
@@ -33,6 +33,7 @@ const looks: Record<SurfaceId, Look> = {
 /** Turns wheel state into dust, spray and stones. Runs once per physics step. */
 export class WheelEffects {
   private debt = [0, 0, 0, 0]
+  private smokeDebt = [0, 0, 0, 0]
   private chunkDebt = [0, 0, 0, 0]
   private particles: Particles
 
@@ -64,6 +65,7 @@ export class WheelEffects {
         )
       }
 
+      if (w.surface === 'asphalt') this.smoke(i, w, v, slip, speed, launch, dt)
       if (!look.chunk) continue
       this.chunkDebt[i] += look.chunks * (slip + pace * 0.18) * rear * dt * Math.min(1, speed / 5 + launch)
       while (this.chunkDebt[i] >= 1) {
@@ -76,6 +78,26 @@ export class WheelEffects {
           look.chunk, 0.75, 0.05 + Math.random() * 0.09, 0.05, 9.8,
         )
       }
+    }
+  }
+
+  /** Rubber burning: how much, how big and for how long all follow how far the car is sideways. */
+  private smoke(i: number, w: Vehicle['wheels'][number], v: Vehicle, slip: number, speed: number, launch: number, dt: number) {
+    const angle = Math.min(1, Math.max(0, Math.abs(v.slip) - 0.12) / 0.5)
+    const heat = Math.max(slip * angle * Math.min(1, speed / 7), launch * 2.2)
+    if (heat < 0.06) return
+    const r = () => Math.random() - 0.5
+    this.smokeDebt[i] += (6 + 46 * heat) * (i >= 2 ? 1 : 0.3) * dt
+    while (this.smokeDebt[i] >= 1) {
+      this.smokeDebt[i]--
+      const { x, y, z } = w.point
+      // It hangs where the tyre left it and is dragged along only a little.
+      const k = 0.08 + 0.14 * Math.random()
+      this.particles.spawn(
+        x + r() * 0.35, y + 0.2, z + r() * 0.35,
+        v.velocity.x * k + r() * 1.5, 0.5 + Math.random() * 0.9, v.velocity.z * k + r() * 1.5,
+        Math.random() < 0.5 ? '#f2f1f3' : '#dedce2', (1.1 + 1.3 * heat) * (0.75 + Math.random() * 0.5), 0.5, (2 + 3.2 * heat) * (0.8 + Math.random() * 0.4), -0.35,
+      )
     }
   }
 

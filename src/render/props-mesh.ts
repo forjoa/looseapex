@@ -47,6 +47,21 @@ const stonePine = () => merge([
   tint(new THREE.CylinderGeometry(0.9, 2.1, 0.7, 8).translate(0.4, 5.2, 0), '#678546'),
 ])
 
+/** Cherry in flower, and the tall dark cedars behind it. */
+const cherry = () => merge([
+  tint(beam([0, -0.2, 0], [0.15, 2.1, 0], 0.3), '#5b4238'), tint(beam([0.1, 1.6, 0], [1.1, 3, 0.4], 0.16), '#5b4238'), tint(beam([0.1, 1.6, 0], [-0.9, 3.1, -0.4], 0.16), '#5b4238'),
+  tint(new THREE.IcosahedronGeometry(1.7, 0).scale(1.15, 0.72, 1.1).translate(1, 3.7, 0.4), '#f2b6c6'), tint(new THREE.IcosahedronGeometry(1.6, 0).scale(1.1, 0.75, 1.15).translate(-1, 3.9, -0.4), '#f7cdd8'), tint(new THREE.IcosahedronGeometry(1.35, 0).scale(1.1, 0.7, 1.1).translate(0.1, 4.8, 0.1), '#fbe0e6'),
+])
+const cedar = () => {
+  const cone = (r: number, h: number, y: number, c: string) => tint(new THREE.ConeGeometry(r, h, 6, 1, true).rotateY(y).translate(0, y, 0), c)
+  return merge([tint(new THREE.CylinderGeometry(0.12, 0.26, 4, 5, 1, true).translate(0, 1.8, 0), '#6b4637'), cone(1.35, 3.6, 4.2, '#2f5141'), cone(1.1, 3.2, 6.3, '#386049'), cone(0.75, 2.9, 8.3, '#437052')])
+}
+/** The trees that shade the coffee: a high round crown, some of them in orange flower. */
+const canopy = (flower: boolean) => merge([
+  tint(beam([0, -0.2, 0], [0.3, 4.6, 0], 0.32), '#6e5a48'), tint(beam([0.2, 3, 0], [1.5, 5.2, 0.5], 0.17), '#6e5a48'),
+  ...([[0, 6.2, 0, 2.3], [1.7, 5.5, 0.7, 1.7], [-1.6, 5.4, -0.6, 1.8]] as const).map(([x, y, z, s], i) => tint(new THREE.IcosahedronGeometry(s, 0).scale(1.15, 0.72, 1.15).translate(x, y, z), flower ? ['#d9662b', '#4f7f3a', '#e07a35'][i] : ['#4a7d38', '#3f6e33', '#578a40'][i])),
+])
+
 const boulder = (snowy: boolean) => {
   const g = new THREE.IcosahedronGeometry(1, 0)
   const r = rng(5)
@@ -75,6 +90,9 @@ const rail = () => merge([
   tint(box(0.08, 0.2, 1.04, -0.02, 0.78, 0), '#c9b294'),
   tint(box(0.08, 0.16, 1.04, -0.02, 0.45, 0), '#b39b7d'),
 ])
+
+/** White steel on white posts, as on every mountain road over there. */
+const guard = () => merge([tint(box(0.1, 1.0, 0.03, 0.02, 0.35, 0), '#c9ccd0'), tint(box(0.07, 0.34, 1.04, -0.02, 0.72, 0), '#eceef0'), tint(box(0.09, 0.07, 1.04, -0.03, 0.72, 0), '#aeb4bb')])
 
 /** Low whitewashed wall. Same length as a rail, so the collider fits. */
 const parapet = () => merge([tint(box(0.3, 0.95, 1.02, 0, 0.35, 0), '#efe6d4'), tint(box(0.38, 0.1, 1.02, 0, 0.86, 0), '#cbb698')])
@@ -148,7 +166,7 @@ function banner(text: string, bg: string, fg: string) {
   return t
 }
 
-export type Country = 'mountain' | 'desert' | 'coast' | 'forest'
+export type Country = 'mountain' | 'desert' | 'coast' | 'forest' | 'japan' | 'cloud'
 
 export class PropsMesh {
   readonly group = new THREE.Group()
@@ -165,7 +183,11 @@ export class PropsMesh {
       m.scale.setScalar(p.scale)
     }
     const shade = (p: Prop, c: THREE.Color) => c.setScalar(0.84 + p.tone * 0.3)
-    this.instance(props.trees.filter((t) => t.frost < 0.5), { mountain: () => pine(false), desert: cactus, coast: stonePine, forest: () => fir(false) }[country](), lambert, 420, place, shade, true)
+    const green = props.trees.filter((t) => t.frost < 0.5)
+    // Two kinds stand among each other, sorted by a number every tree has anyway.
+    const mixed = country === 'japan' ? ([[cherry(), 0.3], [cedar(), 1]] as const) : country === 'cloud' ? ([[canopy(true), 0.12], [canopy(false), 1]] as const) : null
+    if (mixed) for (const [n, [geo, to]] of mixed.entries()) this.instance(green.filter((t) => t.tone < to && t.tone >= (n ? mixed[n - 1][1] : 0)), geo, lambert, 420, place, (p, c) => c.setScalar(0.86 + (p.yaw / 6.28) * 0.28), true)
+    else this.instance(green, { mountain: () => pine(false), desert: cactus, coast: stonePine, forest: () => fir(false) }[country as 'mountain'](), lambert, 420, place, shade, true)
     this.instance(props.trees.filter((t) => t.frost >= 0.5), country === 'forest' ? fir(true) : pine(true), lambert, 420, place, shade, true)
     this.instance(props.rocks.filter((t) => !t.snowy), boulder(false), lambert, 260, place, shade, true)
     this.instance(props.rocks.filter((t) => t.snowy), boulder(true), lambert, 260, place, shade, true)
@@ -175,7 +197,7 @@ export class PropsMesh {
       place(m, p)
       m.scale.set(1, p.scale, 1)
     })
-    this.instance(props.rails, country === 'coast' ? parapet() : rail(), lambert, 300, (m, p) => {
+    this.instance(props.rails, country === 'coast' ? parapet() : country === 'japan' ? guard() : rail(), lambert, 300, (m, p) => {
       m.position.set(p.x, p.y, p.z)
       m.rotation.set(p.pitch, p.yaw, 0, 'YXZ')
       m.scale.set(1, 1, p.length)

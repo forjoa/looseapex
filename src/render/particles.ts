@@ -6,6 +6,7 @@ attribute vec4 life; // birth, duration, start size, end size
 attribute vec4 look; // rgb, gravity
 uniform float time;
 uniform float scale;
+uniform float shade;
 varying vec4 vColor;
 #include <fog_pars_vertex>
 void main() {
@@ -20,7 +21,8 @@ void main() {
   gl_PointSize = min(mix(life.z, life.w, sqrt(t)) * scale / -mvPosition.z, 260.0);
   // Fade when right in front of the lens so spray never blinds the driver.
   float near = smoothstep(1.2, 4.0, -mvPosition.z);
-  vColor = vec4(look.rgb, (look.w > 5.0 ? 1.0 : 0.42 * (1.0 - t) * min(1.0, t * 10.0)) * near);
+  // What rises is smoke, and thicker than dust.
+  vColor = vec4(look.rgb * shade, (look.w > 5.0 ? 1.0 : (look.w < 0.0 ? 0.6 : 0.42) * (1.0 - t) * min(1.0, t * 10.0)) * near);
   #include <fog_vertex>
 }`
 const fragment = /* glsl */ `
@@ -58,7 +60,7 @@ export class Particles {
     this.material = new THREE.ShaderMaterial({
       vertexShader: vertex,
       fragmentShader: fragment,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, scale: { value: 700 } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { time: { value: 0 }, scale: { value: 700 }, shade: { value: 1 } }]),
       transparent: true,
       depthWrite: false,
       fog: true,
@@ -99,6 +101,11 @@ export class Particles {
       a.needsUpdate = true
     }
     this.pending = 0
+  }
+
+  /** Unlit as they are, somebody has to tell them it is dark. */
+  dim(dark: number) {
+    this.material.uniforms.shade.value = 1 - 0.62 * dark
   }
 
   clear() {

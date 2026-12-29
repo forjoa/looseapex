@@ -50,6 +50,8 @@ const boot = document.querySelector<HTMLElement>('#boot')!
 async function start() {
   const { stage, place, day, weather, car, own, challenge, home: atHome, board: lookAtBoard, league: invited } = readRoute()
   applyMood(stage.mood, stage.night)
+  /** Whether what is loaded is the night. */
+  const built = !!stage.night
   // Imported late on purpose: materials read the palette the mood has just painted.
   const [{ View }] = await Promise.all([import('./render/view.ts'), RAPIER.init()])
   const settings = loadSettings()
@@ -319,7 +321,7 @@ async function start() {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
     audio.silence()
-    if (c.place === place && mineAt(c.car, stage) === car && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry')) {
+    if (c.place === place && mineAt(c.car, stage) === car && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry') && !!stage.night === built) {
       home?.close()
       home = null
       hud.openBoard(false)

@@ -51,6 +51,7 @@ export class Roadside {
         lists[kind].push(dummy.matrix.clone())
       }
       for (let i = from; i < Math.min(from + BLOCK, road.to); i++) {
+        if (t.inTown(i)) continue
         const snow = road.surface[i] === 'snow'
         for (const side of [1, -1]) {
           for (let n = 0; n < 3; n++) {

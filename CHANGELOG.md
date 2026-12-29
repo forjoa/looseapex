@@ -2,6 +2,16 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.20.0 — smoke, japan and xalapa
+
+- **tyre smoke.** on dry asphalt a sliding tyre burns: the further sideways, the more, the thicker and the longer it hangs. it comes out of the same pool of particles as the dust, so weak machines draw less of it and lose nothing
+- **the touge**: down a mountain in japan, five hairpins one under the other, cherry trees and cedars, shrine gates, stone lanterns, a round mirror in every hairpin
+- **the docks**: drift for points between containers, on asphalt from wall to wall, cranes and a ship behind. same rules as the bowl
+- both **by day or by night**. it is the same road and the same board: only the light changes
+- **xalapa**, for the people who live there: down from the cathedral with its one tower between painted houses, along the lakes, up macuiltépetl where it never quite dries, and out through the coffee towards coatepec, with the pico de orizaba and the cofre de perote behind
+- a tab called *yours* in the menu for what came out of the comments
+- the old roads, times and boards are as they were
+
 ## v4.19.0 — five cars you asked for
 
 - four from Japan and a German saloon, straight from the comments. the six, the rotary, the fastback, the tourer and the saloon: measured on photographs like the others, no badges, blank plates
