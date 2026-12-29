@@ -80,6 +80,8 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **close your eyes, which car is this?** every engine is a real one: recordings of a flat four on a dyno, a rally boxer, a small turbo, a diesel and a single, cut into loops and put back together by the revs. where they come from: [engine recordings](docs/engine-recordings.md).
 
+**apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. it is on this device, under your name if you have one, and it is for the shop that comes later ([how](docs/points-and-leagues.md)).
+
 to drift: turn in, tap the handbrake, keep the gas on, and steer into the slide to hold it. more gas opens it, lifting closes it. nothing steers for you: the catch is yours.
 
 ## develop
@@ -93,8 +95,8 @@ npm run build && npm run size
 node server/dev.ts   # the leaderboard on localhost:8787, database in memory. VITE_BOARD points the game at it
 ```
 
-car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts) and [bike.ts](src/config/bike.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), the highway, its traffic and its points in [highway.ts](src/config/highway.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) , [coast.ts](src/config/coast.ts), [forest.ts](src/config/forest.ts) and [mesa.ts](src/config/mesa.ts), rain and snow in [weather.ts](src/config/weather.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
+car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/config/hatch.ts) and [truck.ts](src/config/truck.ts) and [bike.ts](src/config/bike.ts), the arena and its scoring in [arena.ts](src/config/arena.ts), the highway, its traffic and its points in [highway.ts](src/config/highway.ts), what driving pays in [economy.ts](src/config/economy.ts), surfaces in [src/config/surfaces.ts](src/config/surfaces.ts), the routes in [src/config/stage.ts](src/config/stage.ts) , [coast.ts](src/config/coast.ts), [forest.ts](src/config/forest.ts) and [mesa.ts](src/config/mesa.ts), rain and snow in [weather.ts](src/config/weather.ts). how the pieces fit: [docs/implementation.md](docs/implementation.md).
 
 ## status
 
-v4.10: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.14: six vehicles, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

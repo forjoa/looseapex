@@ -4,6 +4,9 @@ import type { RaceEvent, RacePhase } from '../sim/race.ts'
 import type { Run } from '../sim/run.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
 import type { Row, Standings } from '../board.ts'
+import { EARNED } from '../config/economy.ts'
+import { sumOf, type Earnings } from '../sim/meter.ts'
+import { reasonNames } from './purse.ts'
 import { prettyDay } from '../sim/daily.ts'
 import type { QualityChoice, Settings } from '../settings.ts'
 
@@ -183,6 +186,7 @@ export class Hud {
         <button data-act="camera" title="First person or from behind (F)">${icon('M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12M12 9.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 0 0 0-5.6')}<span class="sr">Change view</span></button>
         <button data-act="settings" title="Settings (Esc)">${icon('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5')}<span class="sr">Settings</span></button>
       </div>
+      <div class="earning" data-el="earning" aria-hidden="true"></div>
       <div class="note-call" data-el="call" aria-hidden="true"></div>
       <div class="message" data-el="message" role="status"></div>
       <div class="count" data-el="count"></div>
@@ -198,6 +202,7 @@ export class Hud {
         <p class="big" data-el="resultTime"></p>
         <p class="sub" data-el="resultSub"></p>
         <div data-el="extra"></div>
+        <p class="earned" data-el="earned" hidden></p>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
         <div class="row">
           <button class="second" data-act="clip">Export clip</button>
@@ -383,6 +388,18 @@ export class Hud {
     this.el.link.hidden = true
     this.el.result.hidden = false
     this.refreshBest()
+  }
+
+  /** Points on the way in, while driving. They are only paid out at the finish. */
+  earning(n: number) {
+    this.text('earning', n ? `+${formatScore(n)} AP` : '')
+  }
+  /** Points paid in for the run just finished. */
+  banked(e: Earnings, balance: number) {
+    const all = sumOf(e)
+    this.el.earned.hidden = !all
+    this.el.earned.innerHTML = `<b>+${formatScore(all)} AP</b> ${EARNED.filter((r) => e[r]).map((r) => `${reasonNames[r]} ${formatScore(e[r]!)}`).join(', ')}<span>${formatScore(balance)} in the wallet</span>`
+    this.earning(all)
   }
 
   /** After sharing: say what happened, or hand over the link when the clipboard is off limits. */
