@@ -28,7 +28,14 @@ def rim():
 def flat(h,rays=None):
     r=rays or rim();h=np.broadcast_to(np.asarray(h,float),(len(r),));p=np.array([(0,hh,z) for (z,_),hh in zip(r,h)],float);d=np.array([(math.sin(t),0,math.cos(t)) for _,t in r]);return solve(p,d,.12,1.6,110)
 def grid():
-    rows=[flat(h) for h in C['rings']];last=C['rings'][-1];P=rows[-1];H=C['shoulder'](P[:,2],P[:,0])
+    # The lowest rings follow the underside: a bumper that ends higher up has them closer together.
+    U,top_=C.get('under'),C.get('bend',.48);rows=[]
+    for h in C['rings']:
+        q=flat(h)
+        if U is not None and h<top_:
+            for _ in range(2): q=flat(U(q[:,2])+.003+(h-C['rings'][0])*(top_-U(q[:,2])-.003)/(top_-C['rings'][0]))
+        rows.append(q)
+    last=C['rings'][-1];P=rows[-1];H=C['shoulder'](P[:,2],P[:,0])
     for _ in range(3): Q=flat(H);H=C['shoulder'](Q[:,2],Q[:,0])
     for k in C['steps']: rows.append(flat(last+(H-last)*k))
     S=rows[-1];K=len(S);n=np.arange(K);e=11;zf,zr=S[0,2]-.16,S[-1,2]+.16;spine=np.interp(n,[0,e,K-1-e,K-1],[zf,C['FP']-.02,C['RP']+.02,zr]);spine[e+1:K-e-1]=S[e+1:K-e-1,2];top=[];A=C['across'];up=np.array([0,1.,0])
@@ -116,6 +123,9 @@ def on(kind,q):
     if kind=='top': return q[:,[0,2]]
     return np.stack([np.arctan2(q[:,0],(q[:,2]-C['FP']) if kind=='front' else (C['RP']-q[:,2])),q[:,1]],1)
 def T(kind,photo,pts,mirror=True): return on(kind,seen(photo,pts,mirror))
+def grid_of(photo,x0,y0,s):
+    """Pixels as they were read off an enlarged piece of a photograph."""
+    return lambda kind,pts,mirror=True:T(kind,photo,[(x/s+x0,y/s+y0) for x,y in pts],mirror)
 def both(half):
     """A drawing of the left half, closed over the middle: first and last point lie near it."""
     h=np.asarray(half,float);o=h[::-1]*[-1,1];return np.concatenate([h,o[np.abs(o[:,0])>1e-6]])
@@ -124,7 +134,7 @@ def fine(p,step):
     p=np.asarray(p,float);out=[]
     for a,b in zip(p,np.roll(p,-1,0)): n=max(1,int(np.ceil(np.linalg.norm(b-a)/step)));out+=[a+(b-a)*i/n for i in range(n)]
     return np.array(out)
-def opening(poly,kind,inn=.5,out=.35,mirror=True):
+def opening(poly,kind,inn=.12,out=.35,mirror=True):
     """Cuts this outline out of the shell."""
     p=np.asarray(poly,float);q=land(p,kind);m=q.mean(0);d=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d/=np.linalg.norm(d);t=(q-m)@d;base=q-t[:,None]*d;n=len(q);v=np.concatenate([base+d*(t.min()-inn),base+d*(t.max()+out)])
     F=[tuple(range(n)),tuple(range(2*n-1,n-1,-1))]+[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)];C['holes'].append((v,F))
@@ -140,7 +150,9 @@ def lamp(poly,kind,deep=.07,wall='#8f959c',back='#5d6268',shrink=.012,mirror=Tru
     opening(grow(poly,-.002),kind,deep+.25,.2,mirror);p=fine(poly,step);q=land(p,kind);m=q.mean(0);d=np.array([0,0,1.]) if kind=='front' else np.array([0,0,-1.]);n=len(p);c=q*1.;low=m+(q-m)*(1-shrink/np.maximum(np.linalg.norm(q-m,axis=1,keepdims=True),.02));low=low-d*deep
     v=[];t=[];N=[]
     for i in range(n): j=(i+1)%n;k=len(v);v+=[c[i],c[j],low[j],low[i]];e=np.cross(c[j]-c[i],low[i]-c[i]);e/=np.linalg.norm(e)+1e-9;e=e if e@(m-d*deep/2-(c[i]+low[j])/2)>0 else -e;N+=[e]*4;t+=[(k,k+1,k+2),(k,k+2,k+3)]
-    put(part,v,N,t,wall,mirror);uv,tt=sheet(p,.2);z=land(uv,kind);s=m+(z-m)*.985-d*deep;put(part,s,np.tile(d,(len(s),1)),tt,back,mirror);stick(cover,poly,kind,tint_,.001,(.07,.05),mirror);return m,d
+    put(part,v,N,t,wall,mirror);uv,tt=sheet(p,.2);z=land(uv,kind);s=m+(z-m)*.985-d*deep;put(part,s,np.tile(d,(len(s),1)),tt,back,mirror);
+    if cover: stick(cover,poly,kind,tint_,.001,(.07,.05),mirror)
+    return m,d
 def bulb(at,r,deep=.045,mirror=True,ringcol='#d5d9de',lens='#fff6e0',look=(0,0,1.),glow=.55,seg=16):
     """A round reflector and the light in it, looking forward."""
     d=np.array(look,float);d/=np.linalg.norm(d);a=np.cross([0,1.,0],d);a/=np.linalg.norm(a);b=np.cross(d,a);A=np.linspace(0,2*math.pi,seg+1);pr=[(0,r*1.06),(.004,r),(-deep*.55,r*.80),(-deep,r*.42)];V=np.array([np.array(at)+(a*math.cos(t)+b*math.sin(t))*q+d*e for t in A for e,q in pr]);m=len(pr);t_=[];N=np.array([-(a*math.cos(t)+b*math.sin(t))*.75+d*.66 for t in A for _ in pr])
@@ -269,7 +281,7 @@ def shell():
     for t in e.loop_triangles:
         if 'gone' not in names[t.material_index]: (hole if 'well' in names[t.material_index] else skin).append(tuple(t.vertices))
     w=v[np.array(hole)].reshape(-1,3);put('trim',w,None,np.arange(len(w)).reshape(-1,3),C['well'])
-    t=np.array(skin);n=normal(v);hid=C['hide'](v,n);q=v-n*np.where(hid,.02,0)[:,None];c=v[t].mean(1);keep=~hid[t].all(1)&~((n[t][:,:,1]<-.9).all(1)&(c[:,1]<C['floor']+.012));t=t[keep];kind=C['tone'](c[keep])
+    t=np.array(skin);n=normal(v);hid=C['hide'](v,n);q=v-n*np.where(hid,.02,0)[:,None];c=v[t].mean(1);keep=~hid[t].all(1)&~((n[t][:,:,1]<-.9).all(1)&(c[:,1]<(C['floor'] if C.get('under') is None else C['under'](c[:,2]))+.012));t=t[keep];kind=C['tone'](c[keep])
     for k,(part,col) in enumerate(C['tones']):
         s=t[kind==k]
         if len(s): u,i=np.unique(s,return_inverse=True);put(part,q[u],n[u],i.reshape(s.shape),col)
@@ -356,6 +368,6 @@ def finish(name,wheel,track,game,colour='#ffffff',views=None):
     preview.shoot(f'{out}/{name}',views or {'side':((9.5*e,.05,.35),(0,.03,.02),60),'f34':((3.6*e,-5.2*e,.75*e),(0,-.2,-.02),52),'r34':((3.6*e,5.2*e,.95*e),(0,.2,.0),52),'front':((0,-9*e,.3),(0,0,.0),75)},(960,560),14)
 def measured(name):
     """Curves and cameras as they were measured: see measured/ and the readme."""
-    J=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'measured',name+'.json')));K=J['curves'];C.update(f=body(K),cams=J['cams'],size=J['size'],axles=K['axles'],hub=K['hub'],floor=K['floor']);return K
+    J=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'measured',name+'.json')));K=J['curves'];C.update(f=body(K),cams=J['cams'],size=J['size'],axles=K['axles'],hub=K['hub'],floor=K['floor'],under=spline(K['under']) if 'under' in K else None);return K
 def shoulder(K,drop=.05,z0=-1.9,z1=1.85):
     d,c=spline(K['deck']),spline(K['crown']);return lambda z,x:d(clip(z,z0,z1))-c(z)*(np.minimum(x,.78)/.8)**2-drop
