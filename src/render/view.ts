@@ -6,7 +6,7 @@ import type { Run } from '../sim/run.ts'
 import { STEP } from '../sim/simulation.ts'
 import { lift } from './highway-land.ts'
 import { HighwayWorld } from './highway-world.ts'
-import { buildCar } from './car-model.ts'
+import { buildCar, unseen } from './car-model.ts'
 import { CarView } from './car-view.ts'
 import { ChaseCamera } from './chase-camera.ts'
 import { Country } from './country.ts'
@@ -241,6 +241,7 @@ export class View {
       this.renderer.shadowMap.enabled = on
       this.sun.castShadow = on
     }
+    unseen.visible = on
     this.blob.visible = true // contact occlusion under the car, shadow map or not
     if (on && this.sun.shadow.mapSize.x !== size) {
       this.sun.shadow.mapSize.set(size, size)
