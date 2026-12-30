@@ -9,7 +9,7 @@ import { guestName } from '../player.ts'
 import { sumOf, type Earnings } from '../sim/meter.ts'
 import { reasonNames } from './purse.ts'
 import { prettyDay } from '../sim/daily.ts'
-import type { QualityChoice, Settings } from '../settings.ts'
+import type { LookChoice, QualityChoice, Settings } from '../settings.ts'
 
 export type Device = 'keyboard' | 'gamepad' | 'wheel' | 'touch'
 
@@ -275,6 +275,9 @@ export class Hud {
           <label>Quality
             <select data-set="quality">${(['auto', 'low', 'medium', 'high'] as QualityChoice[]).map((q) => `<option ${q === settings.quality ? 'selected' : ''}>${q}</option>`).join('')}</select>
           </label>
+          <label>Light
+            <select data-set="look">${(['cozy', 'classic'] as LookChoice[]).map((l) => `<option ${l === settings.look ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          </label>
           <label>Ghost of your best run <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
           <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
         </div>
@@ -348,6 +351,7 @@ export class Hud {
       if (t.dataset.set === 'volume') settings.volume = Number(t.value)
       if (t.dataset.set === 'engine') settings.engine = Number(t.value)
       if (t.dataset.set === 'effects') settings.effects = Number(t.value)
+      if (t.dataset.set === 'look') settings.look = t.value as LookChoice
       if (t.dataset.set === 'quality') settings.quality = t.value as QualityChoice
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
       if (t.dataset.set === 'notes') settings.notes = t.checked

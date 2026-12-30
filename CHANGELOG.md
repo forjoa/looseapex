@@ -2,6 +2,15 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.25.0 — warmer light, and the sun in the paint
+
+- **cozier.** richer colours, deeper shadows and warm light where the sun is low. asphalt is asphalt again and not lilac. night, rain and snow keep their cold
+- **reflections, as you asked.** the sun flashes on the bodywork, slides over the glass and leaves a streak on the road, longer when it is wet
+- **warm haze** along the horizon, on the side of the sun
+- it costs a weak machine nothing: the clouds and the sea now read their noise instead of working it out, and that pays for the rest
+- rather have it as it was? settings, picture, light: classic
+- nothing touches how a car drives. times, ghosts and links stand
+
 ## v4.24.1 — seven days are seven days
 
 - the maker's numbers for the last week also counted visits from before it. nothing changes in the game

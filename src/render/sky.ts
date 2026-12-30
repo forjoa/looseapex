@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import { palette as P } from '../config/palette.ts'
 import { makeNoise } from '../sim/noise.ts'
+import { grain } from './ground-detail.ts'
+import { lit } from './look.ts'
 
 export interface Landmark { towards: number; width: number; height: number; snow: number; top: number; chest?: boolean }
 
@@ -17,26 +19,17 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = 
         mid: { value: new THREE.Color(P.skyMid) },
         horizon: { value: new THREE.Color(P.horizon) },
         fogColor: { value: new THREE.Color(P.fog) },
-        sun: { value: sun }, glow: { value: new THREE.Color(P.sun) }, night: { value: Number(night) },
+        sun: { value: sun }, glow: { value: new THREE.Color(P.sun) }, night: { value: Number(night) }, cozy: lit.glint, grain: { value: grain() },
       },
       vertexShader: `varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: `
-        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; uniform vec3 glow; uniform float night; varying vec3 dir;
+        uniform vec3 top; uniform vec3 mid; uniform vec3 horizon; uniform vec3 fogColor; uniform vec3 sun; uniform vec3 glow; uniform float night; uniform float cozy; uniform sampler2D grain; varying vec3 dir;
         float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 
+          // Value noise in one lookup, as on the ground: the texture holds the corners, its filter does the mixing.
           float vnoise(vec2 p) {
             vec2 i = floor(p), f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1, 0), 1.0)), f.x),
-                       mix(hash(vec3(i + vec2(0, 1), 1.0)), hash(vec3(i + vec2(1, 1), 1.0)), f.x), f.y);
-          }
-          // Cloud bands: stretched noise, lit on the sun side, gone at the horizon and overhead.
-          vec3 clouds(vec3 d, vec3 sunDir, vec3 lit, vec3 shade, float amount) {
-            vec2 p = d.xz / (abs(d.y) + 0.18);
-            float n = vnoise(p * 1.4) * 0.65 + vnoise(p * 3.7 + 9.0) * 0.35;
-            float band = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y));
-            vec3 c = mix(shade, lit, pow(max(dot(d, sunDir), 0.0), 3.0) * 0.85 + 0.15);
-            return c * band * amount;
+            return texture2D(grain, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 128.0).r;
           }
         void main() {
           vec3 d = normalize(dir);
@@ -45,7 +38,15 @@ export function buildSky(sun: THREE.Vector3, sea = false, peaks = true, night = 
           vec3 c = mix(fogColor, mid, smoothstep(0.0, 0.16, h));
           c = mix(c, top, smoothstep(0.1, 0.62, h));
           c = mix(c, horizon, pow(s, 6.0) * 0.55);
-          c = mix(c, clouds(d, sun, horizon, mid, 1.0), smoothstep(0.52, 0.78, vnoise(d.xz / (abs(d.y) + 0.18) * 1.4) * 0.65 + vnoise(d.xz / (abs(d.y) + 0.18) * 3.7 + 9.0) * 0.35) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y)) * (1.0 - night * 0.85) * 0.55);
+          // Warm haze low over the land, more of it on the side of the sun.
+          float haze = max(1.0 - h * 2.6, 0.0);
+          c = mix(c, horizon, cozy * (1.0 - night) * haze * haze * haze * (0.06 + 0.34 * s * s));
+          // Cloud bands: stretched noise, lit on the sun side, gone at the horizon and overhead.
+          if (h > 0.02 && h < 0.95) {
+            vec2 p = d.xz / (h + 0.18);
+            float band = smoothstep(0.52, 0.78, vnoise(p * 1.4) * 0.65 + vnoise(p * 3.7 + 9.0) * 0.35) * smoothstep(0.02, 0.14, h) * (1.0 - smoothstep(0.55, 0.95, h));
+            c = mix(c, mix(mid, horizon, s * s * s * 0.85 + 0.15) * band, band * (1.0 - night * 0.85) * 0.55);
+          }
           c += glow * (pow(s, 90.0) * 0.35 + smoothstep(0.9992, 0.9996, s) * 1.2);
           if (night > 0.0) c += step(0.9965, hash(floor(d * 150.0))) * smoothstep(0.5, 0.1, length(fract(d * 150.0) - 0.5)) * smoothstep(0.03, 0.3, h) * 0.9;
           gl_FragColor = vec4(c, 1.0);

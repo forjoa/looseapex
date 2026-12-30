@@ -2,10 +2,13 @@ import * as THREE from 'three'
 import { rideHeight, standing, type CarConfig } from '../config/car.ts'
 import { lightOf, type MoodId } from '../config/moods.ts'
 import { palette as P } from '../config/palette.ts'
+import type { LookChoice } from '../settings.ts'
 import type { Run } from '../sim/run.ts'
 import { STEP } from '../sim/simulation.ts'
 import { lift } from './highway-land.ts'
+import { Glint } from './glint.ts'
 import { HighwayWorld } from './highway-world.ts'
+import { bakeSky, layGrade, lit, warmthOf } from './look.ts'
 import { buildCar, unseen } from './car-model.ts'
 import { CarView } from './car-view.ts'
 import { ChaseCamera } from './chase-camera.ts'
@@ -65,53 +68,24 @@ export class View {
   /** Weak or low sun: people put their lamps on. */
   private dim: boolean
 
-  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId; night?: boolean }, antialias = true, paint: string | null = null) {
+  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId; night?: boolean }, antialias = true, paint: string | null = null, look: LookChoice = 'cozy') {
     this.race = race
     this.paint = paint
     const light = lightOf(stage.mood, stage.night)
+    this.warm = warmthOf(stage.mood, stage.night)
+    // Before the first shader is put together.
+    layGrade(this.warm)
     this.sunDir = new THREE.Vector3(...light.sunDir).normalize()
-    this.sun.intensity = light.sunPower
-    if (light.skyPower) this.ambient.intensity = light.skyPower
+    this.power = { sun: light.sunPower, sky: light.skyPower ?? 2.1 }
     this.dim = light.sunPower < 2 || light.sunDir[1] < 0.28
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     // Colour grade per mood: warm sunset, cold snow, night teal, one aces curve under all.
     this.renderer.toneMappingExposure = stage.night ? 1.02 : stage.mood === 'snowfall' ? 1.14 : stage.mood === 'coast' || stage.mood === 'golden' || stage.mood === 'dusk' ? 1.1 : stage.mood === 'rain' || stage.mood === 'overcast' ? 1.0 : 1.06
 
     const { scene } = this
     scene.fog = new THREE.Fog(P.fog, 60, this.drawDistance)
-    // A tiny generated sky for the paint to reflect: warm horizon, cool top, dark hills, grey road, one
-    // bright sun blob. Baked once with PMREM, so clearcoat and glass have something to answer
-    // at sunset, night and snow without downloading an environment or costing a frame.
-    {
-      const env = new THREE.Scene()
-      const sky = new THREE.Mesh(
-        new THREE.SphereGeometry(10, 48, 32),
-        new THREE.ShaderMaterial({
-          side: THREE.BackSide,
-          depthWrite: false,
-          vertexShader: 'varying vec3 v; void main(){ v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-          fragmentShader: `varying vec3 v; void main(){
-            float h = normalize(v).y;
-            vec3 c = mix(vec3(0.98, 0.76, 0.55), vec3(0.3, 0.45, 0.72), smoothstep(0.08, 0.6, h));
-            // Hills, then the road. Without an edge to mirror, lacquer looks like chalk.
-            float hill = 0.075 + 0.03 * sin(atan(v.x, v.z) * 5.0) + 0.018 * sin(atan(v.x, v.z) * 13.0);
-            c = mix(vec3(0.13, 0.12, 0.13), c, smoothstep(hill - 0.03, hill + 0.03, h));
-            c = mix(vec3(0.3, 0.27, 0.26), c, smoothstep(-0.5, 0.0, h));
-            gl_FragColor = vec4(c, 1.0);
-          }`,
-        }),
-      )
-      const sunBall = new THREE.Mesh(new THREE.SphereGeometry(1.1, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.6, 3) }))
-      sunBall.position.copy(this.sunDir).multiplyScalar(8)
-      env.add(sky, sunBall)
-      const pmrem = new THREE.PMREMGenerator(this.renderer)
-      scene.environment = pmrem.fromScene(env, 0.04).texture
-      scene.environmentIntensity = 0.38
-      pmrem.dispose()
-    }
     scene.add(this.ambient, this.sun, this.sun.target)
     this.sun.castShadow = true
     this.sun.shadow.mapSize.set(1024, 1024)
@@ -124,7 +98,13 @@ export class View {
     this.sun.shadow.bias = -0.0002
     this.sun.shadow.radius = 4
 
+    lit.sun.value = this.sunDir
+    lit.wet.value = race.terrain?.weather === 'rain' ? 1 : race.terrain?.land?.drizzle ? 0.6 : 0
+    this.setLook(look)
     this.car = new CarView(cfg, paint)
+    this.glint.wear(this.car.model.root)
+    void this.car.model.ready.then(() => this.glint.wear(this.car.model.root))
+    scene.add(this.glint.mesh)
     this.chase.calm = this.calm
     this.blob = new THREE.Mesh(
       blobGeometry(),
@@ -151,6 +131,34 @@ export class View {
       this.chase.heightAt = () => lift(race.spot.s - 6)
       this.chase.smooth = true
     }
+  }
+
+  private glint = new Glint()
+  /** Light before the look has its say. */
+  private power: { sun: number; sky: number }
+  private warm: number
+  private cozy = true
+  private baked: THREE.WebGLRenderTarget | null = null
+  /** Way the sun stood when the reflections were painted. */
+  private bakedYaw = 0
+  /** At once, in the middle of a drive if need be. */
+  setLook(look: LookChoice) {
+    this.cozy = look === 'cozy'
+    this.renderer.toneMapping = this.cozy ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping
+    lit.glint.value = this.cozy ? 1 : 0
+    this.sun.color.set(P.sun)
+    if (this.cozy) this.sun.color.lerp(new THREE.Color('#ffa64d'), 0.16 * this.warm)
+    this.baked?.dispose()
+    this.baked = bakeSky(this.renderer, this.sunDir, this.power.sun, this.warm, this.cozy)
+    this.bakedYaw = Math.atan2(this.sunDir.x, this.sunDir.z)
+    this.scene.environment = this.baked.texture
+    this.scene.environmentIntensity = this.cozy ? 0.38 + 0.14 * this.warm : 0.38
+    this.light()
+  }
+  /** More sun and less of the light that comes from everywhere: that is where the depth is. */
+  private light(sun = this.power.sun, sky = this.power.sky) {
+    this.sun.intensity = sun * (this.cozy ? 1.16 : 1)
+    this.ambient.intensity = sky * (this.cozy ? 0.86 - 0.06 * this.warm : 1)
   }
 
   /** Real lamps sit so low that a flat road hardly answers them. These hang above the nose. */
@@ -308,7 +316,10 @@ export class View {
       // Twice the speed needs more warning.
       const reach = Math.max(340, this.drawDistance * 1.3)
       this.highway.update(dt, (alpha - 1) * STEP, reach, pixels, sun, this.ambient)
+      this.light(sun.intensity, this.ambient.intensity)
       this.sunDir.copy(sky.sunDir)
+      // The painted sun goes round with the real one.
+      if (this.cozy) this.scene.environmentRotation.y = Math.atan2(this.sunDir.x, this.sunDir.z) - this.bakedYaw
       sky.dome.position.copy(cam.position)
       fog.color.copy(sky.fog)
       fog.far = reach
@@ -325,6 +336,9 @@ export class View {
     else this.lines.mesh.visible = false
 
     this.particles.update(dt, this.renderer.domElement.height, Math.tan((cam.fov * Math.PI) / 360))
+    // Only a real sun flashes: not the moon, not a white sky, and not under a roof.
+    cam.updateMatrixWorld()
+    this.glint.update(cam, this.sunDir, sun.color, this.cozy && !this.car.inside && root.visible ? THREE.MathUtils.clamp((sun.intensity - 1.9) / 1.2, 0, 1) : 0)
     this.renderer.render(this.scene, cam)
   }
 }

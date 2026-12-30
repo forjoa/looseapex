@@ -72,7 +72,7 @@ async function start() {
   // Smooth edges cannot be switched off later, and weak GPUs pay dearly for them.
   const smooth = first.tier === 'medium' || first.tier === 'high'
   const paint = paintOf(car.id)
-  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth, paint.color)
+  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth, paint.color, settings.look)
   view.showGhost = settings.ghost
   const seat = stage.endless ? 'highway' : stage.cruise ? 'cruise' : 'stages'
   view.inside = settings.inside[seat]
@@ -444,7 +444,7 @@ async function start() {
     try {
       const { ClipPanel } = await import('./clip/panel.ts')
       clip = new ClipPanel(hud.root, {
-        stage, car, paint: paint.color, trace, like: race, pick: 'best', camera: 'chase', slow: false, clean: true,
+        stage, car, paint: paint.color, look: settings.look, trace, like: race, pick: 'best', camera: 'chase', slow: false, clean: true,
         voice: voiceFor(car.id), raining: !!stage.cruise && settings.cruise.rain, lamps: view.lamps,
         labels: { mode, car: car.name, result, dare: stage.cruise ? 'no clock, just road' : result ? 'can you beat it?' : 'come and drive it',
           // Asked for as the card is drawn: the server may still be driving the run when the filming starts.
@@ -458,6 +458,7 @@ async function start() {
   }
 
   let chosen = settings.quality
+  let look = settings.look
   const hud = new Hud(race, settings, info(), {
     home: goHome,
     camera: toggleCamera,
@@ -507,6 +508,7 @@ async function start() {
       }
       if (s.quality !== chosen) quality.set((chosen = s.quality))
       if (!s.counted) forgetVisit()
+      if (s.look !== look) view.setLook((look = s.look))
       saveSettings(s)
     },
   })
