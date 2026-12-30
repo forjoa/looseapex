@@ -38,7 +38,7 @@ const SUMS = `count(*)::int as visits, count(*) filter (where fresh)::int as fre
   count(*) filter (where races > 0)::int as raced, count(*) filter (where races > 1)::int as twice, count(*) filter (where finished > 0)::int as finished,
   count(*) filter (where named)::int as named, count(*) filter (where shop)::int as shop, count(*) filter (where shared)::int as shared, count(*) filter (where joined)::int as joined, sum(races)::int as races`
 const SIDES = `cross join lateral (values ('all', ''), ('source', source), ('tag', tag), ('device', device), ('country', country), ('via', via), ('since', since), ('hour', hour::text),
-  ('races', case when races > 9 then '10+' when races > 4 then '5-9' when races > 2 then '3-4' else races::text end)) as side (dim, key) where key <> '' or dim = 'all'`
+  ('races', case when races > 9 then '10+' when races > 4 then '5-9' when races > 2 then '3-4' else races::text end)) as side (dim, key) where (key <> '' or dim = 'all')`
 const COLUMNS = 'visits, fresh, started, raced, twice, finished, named, shop, shared, joined, races'
 
 /** Visits older than KEEP become sums, and their rows go. One statement: none is lost and none counts twice. */
