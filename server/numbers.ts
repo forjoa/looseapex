@@ -1,7 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { places } from '../src/route.ts'
 import { today } from '../src/sim/daily.ts'
-import type { Sql } from './handler.ts'
+import type { Sql } from './common.ts'
+import { sorted, type Report } from './report.ts'
+import { add, tables } from './visits.ts'
 
 /** SHA-256 of the owner's key. The key itself is only in the owner's link. */
 const OWNER = '534fe25834c397b5f3b9a8a2715efbe1bed59f0e8d216459ddaceaaa760ce185'
@@ -12,11 +14,9 @@ const ROUND = [100, 500, 1000, 2000, 5000, 10_000]
 
 export const isOwner = (key: string | null, owner = OWNER) => !!key && timingSafeEqual(Buffer.from(createHash('sha256').update(key).digest('hex')), Buffer.from(owner))
 
-/** Once per database. Nobody has to remember to do it by hand. */
-const TABLE = 'create table if not exists counts (day date not null, what text not null, n integer not null, primary key (day, what))'
 const whole = (v: unknown, most: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(v as number, most) : 0)
 
-/** Adds one page's worth of driving to today's sums. Whatever is not on the list is not counted. */
+/** Pages from before v4.24 say it this way. Some are still open somewhere, or in a cache. */
 export async function beat(sql: Sql, b: Record<string, unknown>) {
   if (!(places as readonly unknown[]).includes(b.place)) return
   const at = b.place as string
@@ -26,9 +26,8 @@ export async function beat(sql: Sql, b: Record<string, unknown>) {
   if (['low', 'mid', 'full'].includes(b.fps as string)) sums[`fps ${b.fps}`] = 1
   for (const [what, n] of Object.entries(sums)) if (!n) delete sums[what]
   if (!Object.keys(sums).length) return
-  const add = () => sql('insert into counts (day, what, n) select $1::date, key, value::int from jsonb_each_text($2::jsonb) on conflict (day, what) do update set n = counts.n + excluded.n', [today(), JSON.stringify(sums)])
-  await sql(TABLE, [])
-  await add()
+  await tables(sql)
+  await add(sql, sums)
 }
 
 /** Pilots: different people whose run went up on a board in the time asked for. Only bests go up, so there are at least this many. */
@@ -46,7 +45,7 @@ const spread = (rows: Record<string, unknown>[]) => {
 }
 
 export async function numbers(sql: Sql) {
-  await sql(TABLE, [])
+  await tables(sql)
   const day = `${today()}T00:00:00Z`
   const week = new Date(Date.now() - WEEK * 86_400_000).toISOString()
   const [rows, ever, sums] = await Promise.all([
@@ -73,18 +72,16 @@ export async function names(sql: Sql) {
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 const table = (head: string[], rows: unknown[][]) => `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table>`
 
-export function page(n: Awaited<ReturnType<typeof numbers>>) {
-  const of = (what: string) => n.counts[what]?.week ?? 0
-  const share = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '')
-  const smooth = of('fps low') + of('fps mid') + of('fps full')
+export function page(n: Awaited<ReturnType<typeof numbers>>, r: Report) {
+  const spans = [7, 30, 90].map((d) => `<a href="" data-days="${d}">${d} days</a>`).join(' ')
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex"><title>looseapex numbers</title>
-<style>body{font:16px/1.5 system-ui;margin:24px auto;max-width:760px;padding:0 16px;color:#231f2b;background:#fff8ec}h1{font-style:italic;letter-spacing:-.04em}b.n{font-size:34px}table{border-collapse:collapse;width:100%;margin:8px 0 26px}td,th{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid #e4d9c6}td:not(:first-child){font-variant-numeric:tabular-nums}</style>
+<style>body{font:16px/1.5 system-ui;margin:24px auto;max-width:1080px;padding:0 16px;color:#231f2b;background:#fff8ec}h1{font-style:italic;letter-spacing:-.04em}b.n{font-size:34px}div{overflow-x:auto}table{border-collapse:collapse;width:100%;margin:8px 0 26px;font-size:15px}td,th{text-align:left;padding:5px 12px 5px 0;border-bottom:1px solid #e4d9c6}th{font-size:13px;vertical-align:bottom}td:not(:first-child){font-variant-numeric:tabular-nums}</style>
 <h1>looseapex numbers</h1>
 <p><b class="n">${n.pilotsThisWeek}</b> pilots this week, ${n.pilotsToday} today, ${n.pilotsEver} ever.<br>A pilot is someone whose run went up on a board in the last ${WEEK} days. Players without a name on a board are not in here, so the real number is higher.</p>
 <p>${n.milestone ? `<b>You can post ${n.milestone}.</b> ` : ''}${n.next ? `Next round number: ${n.next}.` : ''} <a id="names" href="">Names of the week</a></p>
 <h2>On the boards</h2>${table(['road', 'pilots today', 'this week'], Object.entries(n.boardsThisWeek).map(([r, w]) => [r, n.boardsToday[r] ?? 0, w]))}
-<h2>Runs, last ${WEEK} days</h2>${table(['road', 'started', 'finished', 'begun again', 'left in quarter 1 / 2 / 3 / 4', 'on a streak'], places.map((p) => [p, of(`start ${p}`), `${of(`finish ${p}`)} ${share(of(`finish ${p}`), of(`start ${p}`))}`, of(`again ${p}`), [0, 1, 2, 3].map((q) => of(`left ${p} ${q}`)).join(' / '), of(`back ${p}`)]).sort((a, b) => Number(b[1]) - Number(a[1])))}
-<h2>How it runs</h2>${table(['frames per second', 'visits', 'share'], [['under 30', 'low'], ['30 to 57', 'mid'], ['60 and more', 'full']].map(([t, k]) => [t, of(`fps ${k}`), share(of(`fps ${k}`), smooth)]))}
-<p>One message per page, when it closes. Phones sometimes close without sending it, and whoever asks not to be tracked is not counted.</p>
-<script>document.querySelector('#names').href=location.href+'&names'</script></html>`
+<p>${esc(r.from)} to ${esc(r.to)}, UTC days. ${spans}</p>
+${r.tables.map((t) => `<h2>${esc(t.title)}</h2>${t.note ? `<p>${esc(t.note)}</p>` : ''}${t.rows.length ? `<div>${table(t.head, sorted(t))}</div>` : '<p>Nothing yet.</p>'}`).join('\n')}
+<p>A visit is one tab until it closes or rests for half an hour. Browsers that ask not to be tracked, and players who switched counting off, are not in here. Visits are counted since v4.24, races since 27 December 2026.</p>
+<script>document.querySelector('#names').href=location.href+'&names';for(const a of document.querySelectorAll('[data-days]')){const u=new URL(location.href);u.searchParams.set('days',a.dataset.days);a.href=u.href}</script></html>`
 }

@@ -124,6 +124,24 @@ body.hints-off .hints { opacity: 0; }
 .panel .link input { width: 100%; padding: 10px; border: 0; border-radius: 9px; font: 500 14px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
 .panel kbd { font: inherit; opacity: 0.7; margin-left: 5px; }
 .panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* The place this run would take: the one thing on the result that is not about yourself. */
+.claim { margin-top: 12px; padding: 10px 12px; border-radius: 13px; background: rgb(255 246 230 / 0.12); }
+.claim b { display: block; font-size: 20px; font-weight: 800; }
+.claim span { font-weight: 500; overflow-wrap: anywhere; }
+.claim div { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 8px; }
+.claim div[hidden] { display: none; }
+.claim input { min-width: 0; min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
+.claim button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: #ffd75e; color: #1d0d05; font: 800 16px system-ui, sans-serif; cursor: pointer; }
+.claim .fine { margin-top: 6px; font-size: 12px; opacity: 0.8; }
+/* Room for it: what the run was made of gives way first. The last resort is to scroll, never to lose a button. */
+.panel.result { max-height: calc(100dvh - 8px); overflow-y: auto; }
+@media (max-height: 760px) { .result:has(.claim:not([hidden])) .numbers { display: none; } }
+@media (max-height: 680px) { .result:has(.claim:not([hidden])) .done { display: none; } .result .claim ~ .main { margin-top: 12px; } }
+@media (max-height: 460px) {
+  .result:has(.claim:not([hidden])) :is(.sub, .medal span, .medal div) { display: none; }
+  .claim { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 0 12px; margin-top: 6px; padding: 6px 10px; } .claim p { margin: 0; } .claim div { margin-top: 0; } .claim .fine { grid-column: 1 / -1; margin-top: 3px; font-size: 11px; }
+  .claim:has(div[hidden]) > p { grid-column: 1 / -1; }
+}
 /* One panel at a time. */
 #ui:has(.board:not([hidden]), .settings:not([hidden]), .clip) .result { visibility: hidden; }
 .which { margin: 0 auto 10px !important; } .board h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; }

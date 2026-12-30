@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { memoryDb } from '../server/dev.ts'
 import { handle } from '../server/handler.ts'
 import { isOwner, names, numbers, page } from '../server/numbers.ts'
+import { report } from '../server/report.ts'
 
 const sql = await memoryDb()
 // As on the real server the first time: the table is not there yet.
@@ -20,7 +21,7 @@ test('a page adds up to sums, and only what is on the list', async () => {
     { place: 'nowhere', starts: 9 }, { place: 'pass', starts: 1e9, finishes: -4, again: 'x', left: 7, fps: 'warp', name: 'Ana' },
   ]) assert.equal((await beat(b)).status, 204)
   assert.equal((await beat('not json')).status, 400)
-  assert.equal((await beat({ place: 'pass', more: 'x'.repeat(2000) })).status, 413)
+  assert.equal((await beat({ place: 'pass', more: 'x'.repeat(7000) })).status, 413)
   const { counts } = await numbers(sql)
   assert.deepEqual(Object.fromEntries(Object.entries(counts).map(([k, v]) => [k, v.today])), {
     'start pass': 54, 'finish pass': 1, 'again pass': 1, 'left pass 2': 1, 'fps full': 1, 'start daily': 1, 'finish daily': 1, 'back daily': 1, 'fps low': 1,
@@ -38,7 +39,7 @@ test('pilots this week: different people with a run put up in seven days', async
   assert.deepEqual([n.pilotsToday, n.pilotsThisWeek, n.pilotsEver, n.milestone, n.next], [1, 2, 3, null, 100])
   assert.deepEqual(n.boardsThisWeek, { pass: 1, coast: 1, daily: 1 })
   assert.deepEqual((await names(sql)).sort(), ['<b>Bo</b>', 'Ana'])
-  assert.match(page(n), /<b class="n">2<\/b> pilots this week/)
+  assert.match(page(n, await report(sql)), /<b class="n">2<\/b> pilots this week/)
 })
 
 test('a milestone is only ever one that has been passed', async () => {

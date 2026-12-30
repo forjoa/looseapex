@@ -1,5 +1,6 @@
 import type { CarConfig } from '../config/car.ts'
 import { cars, keyOf } from '../config/cars.ts'
+import type { Action } from '../config/events.ts'
 import { byNight, isCruise } from '../config/cruises.ts'
 import { modes, type ModeId } from '../config/modes.ts'
 import { left } from '../config/periods.ts'
@@ -68,6 +69,8 @@ const shelves: Record<ModeId, readonly Shelf[]> = {
     ['cruise-forest', 'Forest road', 'Under the trees'],
   ] }],
 }
+/** Hardly anybody got to the end of these: 38 runs, 2 finished. Links, boards and challenges still lead there, and then they have a card. */
+const quiet: readonly Place[] = ['ardennes', 'proving']
 /** Day and night are the same card. */
 const byDay = (place: Place) => (isCruise(place) ? byNight(place, false) : place)
 const all = modes.flatMap((m) => shelves[m.id].map((shelf) => ({ mode: m, shelf })))
@@ -104,7 +107,7 @@ export class Home {
   private root = document.createElement('main')
   private settings: Settings
   private onCar: (cfg: CarConfig, paint: string | null) => void
-  private actions: { hear(cfg: CarConfig): void; hush(): void }
+  private actions: { hear(cfg: CarConfig): void; hush(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void }
   private garage: GaragePanel | null = null
   private parent: HTMLElement
   private trouble: () => void
@@ -120,7 +123,7 @@ export class Home {
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null): void; hear(cfg: CarConfig): void; hush(): void; change(): void; trouble(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null): void; hear(cfg: CarConfig): void; hush(): void; change(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void; trouble(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
@@ -153,7 +156,7 @@ export class Home {
         </div>
         <div class="go"><button class="play">Play</button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
       </div>
-      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who. Boards know the name you give them, an account adds a password we cannot read.</footer>`
+      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, nobody else's trackers. We add up visits and runs: what is driven, how far, in which country, on a phone or a computer, and whether somebody came from Instagram or another place. Never who. You can switch it off in the settings. Boards know the name you give them, an account adds a password we cannot read.</footer>`
     parent.append(this.root, this.purse.root)
     this.root.addEventListener('click', (e) => {
       // A touch beside a panel only puts it away.
@@ -195,6 +198,7 @@ export class Home {
     this.draw()
   }
   private pick(place: Place) {
+    this.actions.picked('pick', place)
     this.set({ place: isCruise(place) ? byNight(place, this.dark) : place })
   }
   private openMode(id: ModeId) {
@@ -224,6 +228,7 @@ export class Home {
     if (this.choice.place === 'dare') return
     const ids = Object.keys(cars)
     const car = ids[(ids.indexOf(this.choice.car) + by + ids.length) % ids.length]
+    this.actions.picked('choose', car)
     this.set({ car })
   }
   private showCar() {
@@ -240,11 +245,14 @@ export class Home {
           return this.shownCar.id
         },
         changed: () => this.draw(),
+        did: (what) => this.actions.did(what),
+        sound: (id) => this.actions.picked('sound', id),
         hear: () => this.actions.hear(cars[this.shownCar.id]),
         hush: () => this.actions.hush(),
       })
       this.garage.root.toggleAttribute('data-locked', this.choice.place === 'dare')
       this.garage.open(this.shownCar.id)
+      this.actions.did('shop-open')
     } catch (e) {
       console.warn(e)
       this.trouble()
@@ -260,7 +268,7 @@ export class Home {
     return !!this.garage?.close() || purse
   }
   turnPlace(by: number) {
-    const ids = [...names.keys()]
+    const ids = [...names.keys()].filter((p) => !quiet.includes(p) || p === this.choice.place)
     this.pick(ids[(ids.indexOf(byDay(this.choice.place)) + by + ids.length) % ids.length])
   }
 
@@ -277,12 +285,15 @@ export class Home {
       this.last.set(at.mode.id, byDay(place)).set(at.shelf.id, byDay(place))
     }
     const { mode, shelf } = this.open
-    if (shelf.id !== this.shown) {
-      this.shown = shelf.id
+    const cards = shelf.cards.filter(([id]) => !quiet.includes(id) || id === place)
+    const key = `${shelf.id} ${cards.length}`
+    if (key !== this.shown) {
+      this.shown = key
       const list = root.querySelector<HTMLElement>('.cards')!
       list.dataset.group = shelf.id
+      list.dataset.count = String(cards.length)
       list.setAttribute('aria-labelledby', `tab-${mode.id}`)
-      list.innerHTML = shelf.cards.map(([id, name, line]) => `<button data-place="${id}"><b>${name}</b><span>${line}</span><em></em></button>`).join('')
+      list.innerHTML = cards.map(([id, name, line]) => `<button data-place="${id}"><b>${name}</b><span>${line}</span><em></em></button>`).join('')
       root.querySelector('nav p')!.textContent = mode.line
       const siblings = shelves[mode.id]
       root.querySelector('.shelves')!.innerHTML = siblings.length > 1 ? siblings.map((s) => `<button data-shelf="${s.id}" aria-pressed="${s === shelf}">${s.name}</button>`).join('') : ''

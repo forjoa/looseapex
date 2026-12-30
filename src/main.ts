@@ -25,13 +25,13 @@ import { looksLikeWheel, nameOf } from './input/wheel.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
-import { loadDays, longestStreak, saveDare, saveToday, streak } from './days.ts'
+import { loadDares, loadDays, longestStreak, saveDare, saveToday, streak } from './days.ts'
 import { mineAt } from './garage.ts'
-import { voiceFor } from './sounds.ts'
+import { soundOf, voiceFor } from './sounds.ts'
 import { newPaints, paintOf } from './paints.ts'
 import { Leagues } from './league.ts'
-import { loadPlayer } from './player.ts'
-import { Pulse } from './pulse.ts'
+import { guestName, loadPlayer } from './player.ts'
+import { forgetVisit, Pulse } from './pulse.ts'
 import { chooseCar, homeUrl, isEveryday, leagueUrl, places, readRoute, stageAt, stageUrl, startNext, startsNow, type Place } from './route.ts'
 import { loadSettings, saveSettings } from './settings.ts'
 import { boardOf, isTuned } from './sim/board-id.ts'
@@ -85,6 +85,16 @@ async function start() {
   audio.mellow = !!stage.cruise
   document.body.dataset.weather = stage.weather ?? 'dry'
 
+  const mode = modeOf(place, !!stage.arena)
+  /** How far a run got before it was left, in quarters. The highway and a cruise have no part to leave. */
+  const pulse = new Pulse(place, mode, challenge !== null ? 'challenge' : invited ? 'league' : lookAtBoard ? 'board' : atHome ? 'menu' : 'road', () => {
+    if (!race.terrain || stage.cruise || (race.phase !== 'racing' && race.phase !== 'countdown')) return -1
+    const { gates } = race
+    const share = race.drift ? race.clock / race.limit : race.rolling ? 0 : (race.roadIndex - gates[0]) / (gates[gates.length - 1] - gates[0])
+    return Math.min(3, Math.max(0, Math.floor(share * 4)))
+  }, () => settings.counted)
+  pulse.idle = () => race.phase === 'finished' || race.phase === 'waiting'
+
   let paused = false
   const setPaused = (p: boolean, panel = p) => {
     if (paused === p) return
@@ -104,7 +114,7 @@ async function start() {
     if (cruise && race.phase === 'racing') race.respawn()
     else {
       if (race.phase === 'racing') pulse.restart()
-      pulse.start(day ? streak(loadDays()) : 0)
+      pulse.start(car.id, soundOf(car.id), day ? streak(loadDays()) : 0)
       race.restart()
     }
   }
@@ -112,7 +122,6 @@ async function start() {
     if (!paused) race.respawn()
   }
 
-  const mode = modeOf(place, !!stage.arena)
   /** The one that is on now, of whatever changes on its own. */
   const running = isEveryday(place) && day === current(place)
   /** What the challenge asks for, as a run. */
@@ -146,6 +155,7 @@ async function start() {
     const mine = race.best?.trace?.physics === game.physics ? race.best : null
     const trace = mine?.trace ?? race.last
     if (!trace) return
+    pulse.did('share-run')
     const url = stageUrl(place, day, await encodeTrace(trace), weather)
     const text = `${stage.name}${day ? `, ${prettyDay(day)}` : ''}: ${formatRun(mine ?? { ticks: trace.ticks, ...(race.drift && { score: Math.floor(race.drift.points) }) })} in ${car.name}. Beat it.`
     try {
@@ -186,12 +196,14 @@ async function start() {
     return `${total} ${total === 1 ? 'driver' : 'drivers'}${own ? `, you are ${own.place}.` : week ? '.' : `. You have no ${rows[0].score === null ? 'time' : 'points'} here yet.`} Pick one to race their ghost.`
   }
   const drawBoard = (note = boardNote()) => hud.showBoard(note, standings, at.board.me, !at.board.name && !!postable() && standings?.open === true)
-  const post = async (name: string) => {
+  /** card: it was typed under the result, and that is where the answer goes. */
+  const post = async (name: string, card = false) => {
     const run = postable()
     const { board } = at
     const first = !board.name
-    if (!run?.trace) return
+    if (!run?.trace) return false
     if (hud.boardOpen) drawBoard('Driving your run again on the server…')
+    if (card) hud.claiming('Driving your run again on the server…')
     try {
       const now = await board.submit(name, await encodeTrace(run.trace))
       const place = now.rows.find((r) => r.player === board.me)?.place
@@ -199,24 +211,49 @@ async function start() {
         hud.placed(`Board: ${place} of ${now.total}`)
         rank = `${place} of ${now.total} on the board`
       }
+      if (first) pulse.did('name')
+      if (card) pulse.did('card-post')
       hud.canLeave(true)
       wallet.setName(board.name)
       profile.draw()
       // The run that brought them here is the first one that counts everywhere.
       if (first && race.last && race.phase === 'finished' && board === here.board) void leagues.drove(board.id, race.last)
-      if (board !== at.board) return
+      if (board !== at.board) return true
       if (week || everyone) await loadBoard()
       else {
         standings = now
         drawBoard()
       }
+      return true
     } catch (e) {
       drawBoard(explain(e))
+      if (card) hud.claiming(explain(e))
+      return false
     }
   }
-  const postBest = () => {
+  const postBest = async () => {
     at = here
-    if (at.board.name) void post(at.board.name)
+    return at.board.name ? post(at.board.name) : true
+  }
+  /**
+   * Under the result: where this player's best stands among everybody's, and whose is next. Asked
+   * once nobody is driving. up: the best that is on its way to the board, if there is one.
+   */
+  const standing = async (fresh: boolean, up?: Promise<boolean>) => {
+    // Refused, or no connection: it is not up there, so nothing is said about it.
+    if (up && !(await up)) return
+    const { board } = here
+    const run = race.best?.trace?.physics === game.physics ? race.best : null
+    if (!run || stage.cruise || race.phase !== 'finished') return
+    try {
+      const w = await board.would(run)
+      // Somebody may be driving again by now.
+      if (!w || race.phase !== 'finished') return
+      hud.claim(w, board.name ? null : guestName(), fresh)
+      if (!board.name) pulse.did('card-seen')
+    } catch {
+      // No connection: the result is as good without it.
+    }
   }
   const worldNote = ({ total, rows }: World) => {
     const own = rows.find((r) => r.player === at.board.me)
@@ -267,6 +304,7 @@ async function start() {
     if (!open) return hud.openBoard(false)
     if (!home) at = here
     everyone = week = false
+    pulse.did('board-open')
     await loadBoard()
   }
   /** Any board, straight from its card. */
@@ -277,9 +315,11 @@ async function start() {
     at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, stage).open) }
     // Whoever asks for everyone wants to know who is ahead now.
     everyone = week = all
+    pulse.did('board-open')
     void loadBoard()
   }
   const shareBoard = async () => {
+    pulse.did('share-board')
     const url = stageUrl(at.place, at.day, '', at.weather, isTuned(at.board.id) ? 'tuned' : 'all')
     try {
       if (device === 'touch' && navigator.share) {
@@ -294,6 +334,7 @@ async function start() {
     }
   }
   const raceAgainst = async (player: string) => {
+    pulse.did('race-rival')
     drawBoard('Fetching the run…')
     try {
       const next = stageUrl(at.place, at.day, await at.board.trace(player), at.weather)
@@ -329,7 +370,7 @@ async function start() {
         wallet.setName(leagues.name)
         hud.canLeave(true)
         if (leagues.list.length === 1) void sendBests()
-      })
+      }, (what) => pulse.did(what))
       league.open()
     } catch {
       hud.message('the league needs a connection the first time', 'bad', 4)
@@ -386,6 +427,7 @@ async function start() {
     const trace = race.soFar()
     if (!trace || clipping) return
     clipping = true
+    pulse.did('clip')
     const [held, over] = [paused, race.phase === 'finished']
     if (held) hud.toggleSettings(false)
     else setPaused(true, false)
@@ -440,7 +482,11 @@ async function start() {
     },
     playBoard: () => home && play(home.choice),
     shareBoard: () => void shareBoard(),
-    post: (name) => void post(name),
+    post: (name, card) => {
+      // From the result it is this road's board, whatever was looked at before.
+      if (card) at = here
+      void post(name, card).then((ok) => { if (ok && card) void standing(false) })
+    },
     race: (player) => void raceAgainst(player),
     leaveBoard: () => void leaveBoard(),
     restart,
@@ -460,6 +506,7 @@ async function start() {
         if (race.phase === 'racing') hud.message(s.manual ? 'you change gear from here' : 'automatic from the next run', '', 3)
       }
       if (s.quality !== chosen) quality.set((chosen = s.quality))
+      if (!s.counted) forgetVisit()
       saveSettings(s)
     },
   })
@@ -475,6 +522,7 @@ async function start() {
       home?.named()
     },
     // Wallet, garage and boards all begin again with somebody else's.
+    did: (what) => pulse.did(what),
     reload() {
       leaving = true
       location.reload()
@@ -502,13 +550,6 @@ async function start() {
   radio.say = (text) => hud.listNote(text)
   radio.onChange = () => tuneIn()
 
-  /** How far a run got before it was left, in quarters. The highway and a cruise have no part to leave. */
-  const pulse = new Pulse(place, () => {
-    if (!race.terrain || stage.cruise || (race.phase !== 'racing' && race.phase !== 'countdown')) return -1
-    const { gates } = race
-    const share = race.drift ? race.clock / race.limit : race.rolling ? 0 : (race.roadIndex - gates[0]) / (gates[gates.length - 1] - gates[0])
-    return Math.min(3, Math.max(0, Math.floor(share * 4)))
-  })
   const cruise = stage.cruise && race.terrain
     ? new Cruise(race, view, audio, hud, settings, !!stage.night, radio, {
         drive() {
@@ -663,6 +704,7 @@ async function start() {
     buzz: (ms) => { if (device === 'touch') navigator.vibrate?.(ms) },
     say: (text, tone, seconds) => hud.message(text, tone, seconds),
   })
+  let up: Promise<boolean> | undefined
   race.onEvent = (e) => {
     meter.on(e)
     hud.setPhase(race.phase)
@@ -701,7 +743,11 @@ async function start() {
         if (race.terrain?.circuit) hud.message(device === 'keyboard' ? 'lap not valid, C to go back' : 'lap not valid, go back to the last corner', 'bad', 4)
         else hud.message(device === 'keyboard' ? 'missed the gate, C to go back' : 'missed the gate, go back', 'bad', 4)
         break
+      case 'crash':
+        pulse.crash()
+        break
       case 'respawn':
+        pulse.respawn()
         hud.message(`${race.drift ? '−' : '+'}${game.respawnPenalty} seconds`, 'bad')
         break
       case 'zone':
@@ -711,21 +757,27 @@ async function start() {
         hud.message(`x${e.multiplier} lost`, 'bad', 0.9)
         break
       case 'finish':
-        pulse.finish()
+        pulse.finish(e.ticks, e.score)
+        up = undefined
         bank()
         if (e.best && race.best) saveGhost(stage, keyOf(car), race.best)
+        // At once, whatever the player does next.
+        if (e.best) up = postBest()
         if (arcade) {
           arcade.after((summary) => {
             hud.finish(e, notes(!!race.terrain || race.distance >= rush.counts), summary)
             if (e.best) feel.fanfare(true)
+            void standing(e.best, up)
           })
-          if (e.best) postBest()
           break
         }
         hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...notes(true)])
         // On the day itself, or it does not count.
-        if (target && day && running && meets(stage, e)) saveDare(day, e.score ?? e.ticks)
-        if (e.best) postBest()
+        if (target && day && running && meets(stage, e)) {
+          if (loadDares()[day] === undefined) pulse.did('dare-met')
+          saveDare(day, e.score ?? e.ticks)
+        }
+        void standing(e.best, up)
         feel.fanfare(e.best)
         break
     }
@@ -883,7 +935,7 @@ async function start() {
     }, hush: () => {
       audio.silence()
       audio.change(engineOf(car), voiceFor(car.id))
-    }, change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
+    }, change: () => saveSettings(settings), did: (what) => pulse.did(what), picked: (what, id) => pulse.picked(what, id), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
     view.show = true
     if (invited) {
       // Read once: a reload is not another invitation.

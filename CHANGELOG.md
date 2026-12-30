@@ -2,6 +2,13 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.24.0 — you would be third
+
+- **where you would land.** after a run, the result says it: you would be 3rd of 5, and whose is the next one to beat. your name is filled in, one tap and it is up
+- **two circuits fewer in the menu.** almost nobody got to the end of the ardennes and the proving ground. their links, boards and challenges still work
+- **we count visits now, and never who.** how many come, how many race, how many race twice. no cookies, nobody else's trackers, and a switch in the settings to stay out of it. what exactly: [analytics](docs/analytics.md)
+- the roadster holds most of the records, so we measured all fifteen cars. it is one of the slowest. you just like it, and it stays as it is
+
 ## v4.23.0 — the hypercar, the family saloon and the pocket rocket
 
 three cars you asked for by name, all free, all in the garage from the first minute.

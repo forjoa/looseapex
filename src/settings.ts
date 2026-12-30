@@ -17,9 +17,11 @@ export interface Settings {
   cruise: { quiet: number; rain: boolean; list: string; own: boolean }
   /** Whether the picture of a playlist is on screen, or only its buttons. */
   video: boolean
+  /** Visits and runs are added up, without a name. See docs/analytics.md. */
+  counted: boolean
 }
 const KEY = 'looseapex:settings'
-const defaults: Settings = { volume: 0.8, engine: 1, effects: 1, quality: 'auto', ghost: true, notes: true, tune: 0.55, manual: false, inside: { highway: true, stages: false, cruise: true }, cruise: { quiet: 0.5, rain: false, list: '', own: false }, video: true }
+const defaults: Settings = { volume: 0.8, engine: 1, effects: 1, quality: 'auto', ghost: true, notes: true, tune: 0.55, manual: false, inside: { highway: true, stages: false, cruise: true }, cruise: { quiet: 0.5, rain: false, list: '', own: false }, video: true, counted: true }
 
 export function loadSettings(): Settings {
   try {
