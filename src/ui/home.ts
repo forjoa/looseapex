@@ -1,14 +1,18 @@
 import type { CarConfig } from '../config/car.ts'
 import { cars, keyOf } from '../config/cars.ts'
 import { byNight, isCruise } from '../config/cruises.ts'
+import { modes, type ModeId } from '../config/modes.ts'
+import { left } from '../config/periods.ts'
 import { changeable, nightly } from '../config/stages.ts'
 import { weathers, type Weather } from '../config/weather.ts'
 import { loadDares, loadDays, longestStreak, streak } from '../days.ts'
 import { Feats } from '../feats.ts'
 import { mineAt } from '../garage.ts'
+import { guestName, loadPlayer } from '../player.ts'
 import { has, paintOf, paints } from '../paints.ts'
-import { atNight, isNight, stageAt, type Place } from '../route.ts'
+import { atNight, isEveryday, isNight, stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
+import { current } from '../config/periods.ts'
 import { today } from '../sim/daily.ts'
 import { bestRun } from '../sim/ghost.ts'
 import type { Wallet } from '../wallet.ts'
@@ -23,43 +27,55 @@ export interface Choice {
 }
 
 type Card = readonly [Place, string, string]
-/** One tab each. Only the cards of the open one are on screen, so that nobody has to read twenty at once. */
-const groups: readonly { id: string; name: string; line: string; cards: readonly Card[] }[] = [
-  { id: 'highway', name: 'Highway', line: 'Traffic, points and one life.', cards: [
-    ['highway', 'Highway', 'Weave through traffic for as long as you last'],
-    ['rush', 'Rush hour', 'New every day, the same cars for everyone'],
-  ] },
-  { id: 'roads', name: 'Roads', line: 'From one end to the other, against the clock.', cards: [
-    ['dare', 'Challenge', ''],
-    ['daily', 'Today', 'A new road every day, the same for everyone'],
-    ['pass', 'Pass', 'Asphalt, dirt and snow'],
-    ['serpent', 'Serpent', 'One bend into the next'],
-    ['coast', 'Coast', 'Fast road by the sea'],
-    ['forest', 'Forest', 'Narrow, muddy, misty'],
-    ['mesa', 'Mesa', 'Open desert, any line'],
-    ['bowl', 'Bowl', 'Drift for points'],
-  ] },
-  { id: 'yours', name: 'Yours', line: 'You asked for these in the comments.', cards: [
-    ['touge', 'Touge 峠', 'Down a mountain in Japan, hairpin after hairpin'],
-    ['docks', 'Docks 港', 'Drift between containers'],
-    ['xalapa', 'Xalapa', 'Old streets, cloud forest, coffee'],
-  ] },
-  { id: 'circuits', name: 'Circuits', line: 'Flying laps. Your best one counts.', cards: [
-    ['hills', 'Hills', 'A blind crest, then the drop'],
-    ['ardennes', 'Ardennes', 'Seven fast kilometres'],
-    ['proving', 'Proving ground', 'Flat, tight, all gas'],
-    ['wood', 'Old wood', 'Through the banked bowl'],
-    ['quarry', 'Quarry', 'Asphalt, dirt and a jump'],
-  ] },
-  { id: 'cruise', name: 'Cruise', line: 'No clock, no score. Put your own music on.', cards: [
+/** Only the cards of one mode are on screen, and of one shelf where a mode has two: nobody has to read twenty at once. */
+interface Shelf {
+  /** Named only where there is another one beside it. */
+  name: string
+  id: string
+  cards: readonly Card[]
+}
+const shelves: Record<ModeId, readonly Shelf[]> = {
+  attack: [
+    { id: 'roads', name: 'Roads', cards: [
+      ['daily', 'New road', 'Another one every Monday'],
+      ['touge', 'Touge 峠', 'Down a mountain in Japan, hairpin after hairpin'],
+      ['pass', 'Pass', 'Asphalt, dirt and snow'],
+      ['serpent', 'Serpent', 'One bend into the next'],
+      ['coast', 'Coast', 'Fast road by the sea'],
+      ['xalapa', 'Xalapa', 'Old streets, cloud forest, coffee'],
+      ['forest', 'Forest', 'Narrow, muddy, misty'],
+      ['mesa', 'Mesa', 'Open desert, any line'],
+    ] },
+    { id: 'circuits', name: 'Circuits', cards: [
+      ['hills', 'Hills', 'A blind crest, then the drop'],
+      ['ardennes', 'Ardennes', 'Seven fast kilometres'],
+      ['proving', 'Proving ground', 'Flat, tight, all gas'],
+      ['wood', 'Old wood', 'Through the banked bowl'],
+      ['quarry', 'Quarry', 'Asphalt, dirt and a jump'],
+    ] },
+  ],
+  drift: [{ id: 'drift', name: '', cards: [
+    ['bowl', 'Bowl', 'An open arena, room for big circles'],
+    ['docks', 'Docks 港', 'Tight, between containers'],
+  ] }],
+  highway: [{ id: 'highway', name: '', cards: [
+    ['highway', 'Endless', 'As far as you last, different every time'],
+    ['rush', 'Rush hour', 'The same traffic for everyone, new every Monday'],
+  ] }],
+  cruise: [{ id: 'cruise', name: '', cards: [
     ['cruise-coast', 'Coast road', 'Round an island, the sea on your left'],
     ['cruise-mountain', 'Mountain road', 'Up, over and down again'],
     ['cruise-forest', 'Forest road', 'Under the trees'],
-  ] },
-]
+  ] }],
+}
 /** Day and night are the same card. */
 const byDay = (place: Place) => (isCruise(place) ? byNight(place, false) : place)
-const groupOf = (place: Place) => groups.findIndex((g) => g.cards.some(([id]) => id === byDay(place)))
+const all = modes.flatMap((m) => shelves[m.id].map((shelf) => ({ mode: m, shelf })))
+const names = new Map<Place, string>([['dare', 'Challenge'], ...all.flatMap(({ shelf }) => shelf.cards.map(([id, name]) => [id, name] as const))])
+/** What a place is called, everywhere the same. */
+export const nameOfPlace = (place: Place) => names.get(byDay(place)) ?? place
+/** Of the shelf a place is on. The challenge stands above all of them: null. */
+const shelfOf = (place: Place) => all.find(({ shelf }) => shelf.cards.some(([id]) => id === byDay(place))) ?? null
 const about: Record<string, string> = {
   crossover: 'White, tall, grips on anything',
   boxer: 'Gold wheels, big wing, stays calm',
@@ -93,13 +109,15 @@ export class Home {
   private goals = new Feats().done.size
   private days = longestStreak(loadDays())
   private onChange: () => void
-  /** The card last picked in each tab, to come back to. */
-  private last = groups.map((g) => g.cards[0][0])
-  private shown = -1
+  /** The card last picked on each shelf and in each mode, to come back to. */
+  private last = new Map<string, Place>()
+  /** The shelf on screen. */
+  private open = all[0]
+  private shown = ''
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; league(): void; car(cfg: CarConfig, paint: string | null): void; hear(cfg: CarConfig): void; hush(): void; change(): void; trouble(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null): void; hear(cfg: CarConfig): void; hush(): void; change(): void; trouble(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
@@ -111,11 +129,12 @@ export class Home {
     this.parent = parent
     this.root.className = 'home'
     this.root.innerHTML = `
-      <header><h1>looseapex</h1><p>Drive it better than last time.</p>
-        <div class="pockets"><button data-league aria-haspopup="dialog" title="Friends league">League</button><button class="purse" data-purse aria-haspopup="dialog" title="Your apex points"><b></b> AP</button></div></header>
+      <header><h1>looseapex</h1><button class="me" data-me title="Your profile"><b></b><span></span></button>
+        <div class="pockets"><button data-world aria-haspopup="dialog" title="Everybody's points, from all driving">Ranking</button><button data-league aria-haspopup="dialog" title="A league with your friends">Friends</button><button class="purse" data-purse aria-haspopup="dialog" title="Your apex points"><b></b> AP</button></div></header>
       <nav>
-        <div class="tabs" role="tablist" aria-label="What to drive">${groups.map((g, i) => `<button role="tab" id="tab-${g.id}" aria-controls="cards" data-tab="${i}">${g.name}<i>${g.cards.length}</i></button>`).join('')}</div>
-        <p></p>
+        <button class="featured" data-place="dare"><b>Challenge</b><span></span><em></em></button>
+        <div class="tabs" role="tablist" aria-label="How to drive">${modes.map((m) => `<button role="tab" id="tab-${m.id}" aria-controls="cards" data-tab="${m.id}">${m.name}</button>`).join('')}</div>
+        <div class="line"><p></p><div class="shelves" role="group" aria-label="Which kind"></div></div>
       </nav>
       <div class="cards" id="cards" role="tabpanel"></div>
       <div class="garage">
@@ -131,7 +150,7 @@ export class Home {
         </div>
         <div class="go"><button class="play">Play</button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
       </div>
-      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who. Boards and leagues know the nickname you give them, nothing else.</footer>`
+      <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, no trackers. We only add up runs started, finished and left on each road, streaks and frame rates, never who. Boards know the name you give them, an account adds a password we cannot read.</footer>`
     parent.append(this.root, this.purse.root)
     this.root.addEventListener('click', (e) => {
       // A touch beside a panel only puts it away.
@@ -141,7 +160,10 @@ export class Home {
       const { place, turn, inside, sky, tab, hour } = b.dataset
       if (b.classList.contains('play')) actions.play(this.choice)
       else if (b.dataset.board !== undefined) actions.board(this.choice)
-      else if (tab) this.openTab(Number(tab))
+      else if (b.dataset.world !== undefined) actions.world(this.choice)
+      else if (b.dataset.me !== undefined) actions.me()
+      else if (tab) this.openMode(tab as ModeId)
+      else if (b.dataset.shelf) this.openShelf(b.dataset.shelf)
       // A second tap on the chosen card means go.
       else if (place && place === this.choice.place && e.detail > 1) actions.play(this.choice)
       else if (place) this.pick(place as Place)
@@ -172,11 +194,16 @@ export class Home {
   private pick(place: Place) {
     this.set({ place: isCruise(place) ? byNight(place, this.dark) : place })
   }
-  private openTab(i: number) {
-    if (i !== groupOf(this.choice.place)) this.pick(this.last[i])
+  private openMode(id: ModeId) {
+    // From the challenge as well: a tab always leads to a road of its own.
+    if (id !== shelfOf(this.choice.place)?.mode.id) this.pick(this.last.get(id) ?? shelves[id][0].cards[0][0])
+  }
+  private openShelf(id: string) {
+    if (id !== shelfOf(this.choice.place)?.shelf.id) this.pick(this.last.get(id) ?? all.find((a) => a.shelf.id === id)!.shelf.cards[0][0])
   }
   turnTab(by: number) {
-    this.openTab((groupOf(this.choice.place) + by + groups.length) % groups.length)
+    const i = modes.indexOf(this.open.mode)
+    this.openMode(modes[(i + by + modes.length) % modes.length].id)
   }
   private set(c: Partial<Choice>) {
     const was = this.shownCar.id
@@ -220,56 +247,61 @@ export class Home {
       this.trouble()
     }
   }
+  /** Somebody is in the middle of something. */
+  get busy() {
+    return document.querySelector(':is(.panel, .shop):not([hidden])') !== null
+  }
   /** Says whether there was anything to close. */
   closePanels() {
     const purse = this.purse.close()
     return !!this.garage?.close() || purse
   }
   turnPlace(by: number) {
-    const all = groups.flatMap((g) => g.cards.map(([id]) => id))
-    this.pick(all[(all.indexOf(byDay(this.choice.place)) + by + all.length) % all.length])
+    const ids = [...names.keys()]
+    this.pick(ids[(ids.indexOf(byDay(this.choice.place)) + by + ids.length) % ids.length])
   }
 
   private draw() {
     const { place, weather } = this.choice
     const { root, shownCar } = this
     const car = shownCar.id
-    const dares = loadDares()
-    const inARow = streak(dares)
-    const played = loadDays()
-    const n = streak(played)
+    const n = streak(loadDays())
     const mine = paintOf(car)
     const got = paints.filter((p) => has(p, this.goals, this.days, this.wallet))
-    const open = groupOf(place)
-    this.last[open] = byDay(place)
-    if (open !== this.shown) {
-      this.shown = open
-      const { id, line, cards } = groups[open]
-      const list = root.querySelector<HTMLElement>('.cards')!
-      list.dataset.group = id
-      list.setAttribute('aria-labelledby', `tab-${id}`)
-      list.innerHTML = cards.map(([id, name, line]) => `<button data-place="${id}"><b>${name}</b><span>${line}</span><em></em></button>`).join('')
-      root.querySelector('nav p')!.textContent = line
-      for (const b of root.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String(Number(b.dataset.tab) === open))
+    const at = shelfOf(place)
+    if (at) {
+      this.open = at
+      this.last.set(at.mode.id, byDay(place)).set(at.shelf.id, byDay(place))
     }
+    const { mode, shelf } = this.open
+    if (shelf.id !== this.shown) {
+      this.shown = shelf.id
+      const list = root.querySelector<HTMLElement>('.cards')!
+      list.dataset.group = shelf.id
+      list.setAttribute('aria-labelledby', `tab-${mode.id}`)
+      list.innerHTML = shelf.cards.map(([id, name, line]) => `<button data-place="${id}"><b>${name}</b><span>${line}</span><em></em></button>`).join('')
+      root.querySelector('nav p')!.textContent = mode.line
+      const siblings = shelves[mode.id]
+      root.querySelector('.shelves')!.innerHTML = siblings.length > 1 ? siblings.map((s) => `<button data-shelf="${s.id}" aria-pressed="${s === shelf}">${s.name}</button>`).join('') : ''
+    }
+    for (const b of root.querySelectorAll<HTMLElement>('[data-tab]')) b.setAttribute('aria-selected', String(!!at && b.dataset.tab === mode.id))
     for (const b of root.querySelectorAll<HTMLElement>('[data-place]')) {
       const id = b.dataset.place as Place
       const stage = stageAt(id, today(), weather)
       b.style.backgroundImage = `url(./cards/${stage.card ?? (isCruise(id) ? byNight(id, this.dark) : nightly.includes(id) && isNight() ? `${id}-night` : id)}.jpg)`
       b.setAttribute('aria-pressed', String(id === byDay(place)))
       const best = bestRun(stage, keyOf(mineAt(this.choice.car, stage)))
-      if (stage.target) {
-        b.querySelector('span')!.textContent = `${title(stage.name)}, ${cars[stage.only!].name}, ${stage.arena ? `${formatScore(stage.target)} points` : `under ${formatTime(stage.target)}`}`
-        const met = dares[today()] !== undefined
-        b.querySelector('em')!.textContent = [met ? 'done' : best ? formatRun(best) : '', inARow > 1 ? `${inARow} in a row` : ''].filter(Boolean).join(', ')
-      } else b.querySelector('em')!.textContent = best ? formatRun(best) : (id === 'daily' || id === 'rush') && n > 1 ? `${n} days in a row` : ''
+      if (stage.target) b.querySelector('span')!.textContent = `${title(stage.name)} in the ${cars[stage.only!].name.replace('the ', '')}, ${stage.arena ? `${formatScore(stage.target)} points` : `under ${formatTime(stage.target)}`}`
+      const done = id === 'dare' && loadDares()[current('dare')] !== undefined
+      b.querySelector('em')!.textContent = [done ? 'done' : best ? formatRun(best) : '', isEveryday(id) ? left(id) : ''].filter(Boolean).join(', ')
     }
+    this.named(n)
     root.querySelector('.purse b')!.textContent = formatScore(this.wallet.balance)
     const board = root.querySelector<HTMLElement>('[data-board]')!
     board.dataset.board = place
     board.hidden = isCruise(place)
     root.querySelector('.car b')!.textContent = title(shownCar.name)
-    root.querySelector('.car span')!.textContent = place === 'dare' ? 'The car of the day, the same for everyone' : about[car] ?? ''
+    root.querySelector('.car span')!.textContent = place === 'dare' ? 'The same car for everyone' : about[car] ?? ''
     for (const b of root.querySelectorAll<HTMLButtonElement>('[data-turn]')) b.disabled = place === 'dare'
     root.querySelector('.paint em')!.textContent = `Garage, paints ${got.length}/${paints.length}`
     root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
@@ -280,6 +312,12 @@ export class Home {
     for (const b of root.querySelectorAll<HTMLElement>('[data-inside]')) b.setAttribute('aria-pressed', String(!!b.dataset.inside === this.settings.inside[this.group]))
   }
 
+  /** Who is driving, under the title. */
+  named(days = streak(loadDays())) {
+    const player = loadPlayer()
+    this.root.querySelector('.me b')!.textContent = player?.name ?? guestName()
+    this.root.querySelector('.me span')!.textContent = [player?.account ? '' : 'guest', days > 1 ? `${days} days in a row` : ''].filter(Boolean).join(', ')
+  }
   close() {
     this.garage?.root.remove()
     this.purse.root.remove()

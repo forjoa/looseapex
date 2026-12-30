@@ -75,6 +75,10 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px s
 .message.bad { color: var(--bad); }
 .count { position: absolute; top: 26%; left: 50%; font-size: clamp(80px, 19vh, 170px); line-height: 1; opacity: 0; transform: translateX(-50%); }
 .count.on { animation: beat 0.55s ease-out both; }
+.goal { position: absolute; top: calc(26% + clamp(84px, 20vh, 178px)); left: 50%; width: max-content; max-width: 90vw; transform: translateX(-50%); padding: 7px 16px; border-radius: 12px; background: rgb(35 31 43 / 0.72); font-size: clamp(16px, 2.4vw, 22px); font-weight: 700; text-align: center; opacity: 0; transition: opacity 0.3s; }
+.goal:empty { display: none; }
+body[data-phase='countdown'] .goal { opacity: 1; }
+.todo { margin-top: 4px; font-size: clamp(17px, 2.6vw, 24px); font-weight: 700; } .cta { margin-top: 10px; }
 .count.go { color: var(--paint); animation-duration: 0.9s; }
 @keyframes beat { from { opacity: 1; transform: translateX(-50%) scale(1.18); } 60% { opacity: 1; } to { opacity: 0; transform: translateX(-50%) scale(0.96); } }
 
@@ -122,7 +126,7 @@ body.hints-off .hints { opacity: 0; }
 .panel .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 /* One panel at a time. */
 #ui:has(.board:not([hidden]), .settings:not([hidden]), .clip) .result { visibility: hidden; }
-.board h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
+.which { margin: 0 auto 10px !important; } .board h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; }
 .board .note { margin-top: 4px; font-weight: 500; }
 .board ol { list-style: none; margin: 12px -8px 0; padding: 0; max-height: min(46vh, 418px); overflow-y: auto; touch-action: pan-y; }
 .board li > * { display: grid; grid-template-columns: 2.2em 1fr 6.2em; gap: 0 8px; align-items: center; width: 100%; min-height: 46px; padding: 3px 10px; border: 0; border-radius: 9px; color: var(--paper); background: none; font: 600 16px system-ui, sans-serif; text-align: left; }
@@ -141,13 +145,35 @@ body.hints-off .hints { opacity: 0; }
 .board form input { width: 100%; margin-top: 6px; padding: 11px; border: 0; border-radius: 9px; font: 600 16px system-ui, sans-serif; color: var(--ink); background: var(--paper); user-select: text; -webkit-user-select: text; }
 .board form .main { margin-top: 10px; }
 .board .fine { margin-top: 8px; font-size: 13px; font-weight: 500; opacity: 0.85; }
-.settings { text-align: left; display: grid; gap: 4px; max-height: 96vh; overflow-y: auto; }
+.settings { text-align: left; display: grid; gap: 4px; max-height: calc(100dvh - 16px); overflow-y: auto; }
+.panel.settings { width: min(94vw, 460px); }
+.settings .picker button[aria-selected='true'] { background: var(--paper); color: var(--ink); text-shadow: none; }
+/* Every subject takes the same room, so the buttons below stay where they are. */
+.pane { min-height: 236px; padding-top: 8px; align-content: start; }
+.keys { display: grid; gap: 6px; margin: 2px 0 6px; } .keys div { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.keys dt { min-width: 9.4em; padding: 3px 9px; border-radius: 7px; background: rgb(255 246 230 / 0.16); text-align: center; font-weight: 700; } .keys dd { margin: 0; font-weight: 500; }
+.settings form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-top: 6px; }
+.settings form label { display: grid; justify-content: stretch; gap: 5px; min-height: 0; }
+.settings form input { width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: rgb(255 246 230 / 0.14); color: var(--paper); font: 500 16px system-ui, sans-serif; user-select: text; -webkit-user-select: text; }
+.settings form .second { width: auto; margin: 0; min-height: 44px; padding: 0 18px; }
+.settings .fine { margin-top: 6px; font-size: 13px; font-weight: 500; opacity: 0.85; }
+.settings .row { margin-top: 10px; } .settings .row > * { margin-top: 0; }
+.whoami { display: flex; align-items: baseline; gap: 10px; } .whoami b { font: italic 900 26px/1.2 system-ui, sans-serif; letter-spacing: -0.03em; } .whoami span { opacity: 0.8; }
+.settings .two, .settings .three { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .settings .three { grid-template-columns: repeat(3, 1fr); }
+.settings :is(.two, .three) button { width: 100%; min-height: 44px; margin: 0; padding: 0 6px; font-size: 15px; }
+.settings form.stack { grid-template-columns: 1fr; margin-top: 0; } .settings .stack input { user-select: text; }
+.board .row:has(> [hidden]) { grid-template-columns: 1fr; }
+/* At the very end, small, and it asks again. */
+.danger { margin-top: 18px; padding: 10px 12px; border: 1px solid rgb(255 120 90 / 0.5); border-radius: 12px; }
+.danger p { font-size: 13px; font-weight: 700; color: #ff9a80; } .danger div p { margin-top: 6px; color: inherit; font-weight: 500; }
+.danger button { min-height: 36px; margin: 6px 8px 0 0; padding: 0 12px; border: 0; border-radius: 9px; background: rgb(255 246 230 / 0.12); color: var(--paper); font: 600 13px system-ui, sans-serif; cursor: pointer; }
+.danger [data-act='leaveNow'] { background: #c63a22; }
 .settings h2 { font-size: 26px; font-weight: 900; font-style: italic; letter-spacing: -0.03em; margin-bottom: 6px; }
 .settings label { display: flex; justify-content: space-between; align-items: center; min-height: 46px; }
 .settings input[type='range'] { width: 170px; accent-color: var(--paint); }
 .settings input[type='checkbox'] { width: 24px; height: 24px; accent-color: var(--paint); }
 .settings select { font: inherit; padding: 8px 12px; border-radius: 9px; border: 0; background: var(--paper); color: var(--ink); }
-.settings .main { margin-top: 12px; }
+.settings .main { margin-top: 0; min-height: 46px; }
 
 /* Arena: points where the route strip would be, the clock runs down. */
 .score { display: none; }
@@ -221,12 +247,12 @@ body.manual .speed em { font-size: 34px; }
 /* The list gives way, the buttons never do. */
 .panel.board:not([hidden]) { display: flex; flex-direction: column; max-height: calc(100dvh - 16px); }
 .board > * { flex: none; }
-body.home-open .panel.board { background: rgb(35 31 43 / 0.97); }
+body.home-open :is(.panel.board, .panel.settings) { background: rgb(35 31 43 / 0.97); }
 .board ol { flex: 0 1 auto; min-height: 92px; max-height: none; }
 @media (max-height: 460px) { .panel.board { padding-block: 10px; } .board h2 { font-size: 21px; } .board .picker { margin-top: 4px; padding: 2px; } .board .picker button { min-height: 32px; font-size: 14px; } .board ol { margin-top: 6px; } .board .main { min-height: 44px; margin-top: 8px; } }
 
 /* Cruise. Only what a drive needs, and after a few seconds not even that. */
-.cruise :is(.strip, .clock, .score, .intro, .count, .touch .drift, [data-act='restart'], .buttons [data-act='board']) { display: none; }
+.cruise :is(.goal, .strip, .clock, .score, .intro, .count, .touch .drift, [data-act='restart'], .buttons [data-act='board']) { display: none; }
 .cruise :is(.buttons, .speed, .hints, .touch) { transition: opacity 1.2s; }
 .cruise.asleep :is(.buttons, .speed, .hints, .touch) { opacity: 0; }
 .cruise.asleep { cursor: none; }
@@ -240,14 +266,19 @@ body.home-open .panel.board { background: rgb(35 31 43 / 0.97); }
 .tape form label { display: grid; gap: 5px; margin: 0; font-size: 14px; }
 .tape form input { height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: rgb(255 246 230 / 0.14); color: var(--paper); font: 500 16px system-ui, sans-serif; }
 .tape form button { min-height: 44px; padding: 0 18px; }
-.radio { position: absolute; left: var(--edge); bottom: max(14px, env(safe-area-inset-bottom)); width: 240px; pointer-events: auto; }
+.radio { position: absolute; left: var(--edge); bottom: max(14px, env(safe-area-inset-bottom)); width: 300px; pointer-events: auto; }
 .radio[hidden] { display: none; }
-.radio iframe { display: block; width: 240px; height: 200px; border: 0; border-radius: 12px; background: #000; }
+.radio iframe { display: block; width: 300px; height: 200px; border: 0; border-radius: 12px; background: #000; }
 .radio p { display: flex; gap: 6px; margin-top: 6px; }
 .radio button { flex: 1; min-height: 36px; border: 0; border-radius: 9px; background: rgb(35 31 43 / 0.6); color: var(--paper); font: 600 14px system-ui, sans-serif; cursor: pointer; }
-.cruise:has(.radio:not([hidden])) .hints { display: none; }
+body:has(.radio:not([hidden])) .hints { display: none; }
+/* Hidden is out of sight, not gone: their player stops when it has no size at all. */
+.radio[data-small] div { width: 1px; height: 1px; overflow: hidden; opacity: 0.01; } .radio[data-small] { width: auto; }
+.radio button { padding: 0 10px; white-space: nowrap; }
+.radio { z-index: 1; } body.home-open .radio { z-index: 2; } body:is([data-phase='racing'], [data-phase='countdown']) .radio[data-small] { opacity: 0.55; } .radio[data-small]:hover { opacity: 1 !important; }
 body[data-device='touch'] .radio { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 54px); }
 @media (max-height: 460px) { .tape { width: min(94vw, 660px); } .panel.tape .pickers { grid-template-columns: 1fr 1fr; margin-top: 8px; } .tape form, .tape label { margin-top: 8px; } .tape h2 { font-size: 24px; } .tape .fine, .tape .note { font-size: 13px; margin-top: 4px; } }
+@media (max-height: 460px) { .settings h2 { font-size: 20px; margin: 0; } .settings label { min-height: 38px; } .pane { min-height: 0; } .settings .picker button { min-height: 36px; } .panel.settings { width: min(94vw, 560px); } }
 @media (max-height: 380px) { .panel.tape { padding-block: 10px; } .tape .note { display: none; } .tape .main { min-height: 46px; } }
 
 /* A clip of the run: the picture as it is being filmed, then the video. */

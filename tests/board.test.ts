@@ -5,6 +5,7 @@ import { theBowl } from '../src/config/arena.ts'
 import { hatch } from '../src/config/cars.ts'
 import { thePass } from '../src/config/stage.ts'
 import { boardOf } from '../src/sim/board-id.ts'
+import { current } from '../src/config/periods.ts'
 import { today } from '../src/sim/daily.ts'
 import { cleanName } from '../src/sim/player-name.ts'
 import { Race } from '../src/sim/race.ts'
@@ -67,6 +68,8 @@ test('board: today shows only bests set today', async () => {
   const later = await call(`/api/board?board=${pass}&today=1`)
   assert.deepEqual([later.total, later.rows[0].name, later.rows[0].place], [all.total - 1, 'Ana B', 1])
   assert.equal((await call(`/api/board?board=${pass}`)).total, all.total)
+  await sql("update runs set created_at = now() - interval '8 days' where board = $1 and name = $2", [pass, 'Bob'])
+  assert.equal((await call(`/api/board?board=${pass}&week=1`)).total, all.total - 1)
 })
 
 test('board: bests from older versions stay in sight, one per player, apart from the new ones', async () => {
@@ -92,8 +95,8 @@ test('board: invented times, wrong stages and old versions are refused', async (
   assert.equal(await send({ ...fast, physics: 1 }), 'version')
   assert.equal(await send({ ...fast, car: 'tank' }), 'invalid')
   assert.equal(await send({ ...fast, car: 'hatch' }), 'invalid')
-  assert.equal(await send(fast, `day-${today()}:4`), 'invalid')
-  assert.equal(await send(fast, 'day-2026-12-01:4'), 'closed')
+  assert.equal(await send(fast, `day-${current('daily')}:4`), 'invalid')
+  assert.equal(await send(fast, 'day-2026-12-07:4'), 'closed')
   assert.equal(await send(fast, 'day-2999-01-01:4'), 'no such board')
   assert.equal((await call('/api/run', { board: pass, key: key(9), name: 'x', trace: 'zzzz' })).error, 'invalid')
   assert.equal((await call('/api/run', { board: pass, key: 'short', name: 'x', trace: 'zzzz' })).status, 400)
@@ -129,5 +132,5 @@ test('board: names and days', () => {
   assert.equal(stageOf('day-2027-13-01:4'), null)
   assert.equal(stageOf(pass), thePass)
   const noon = Date.UTC(2027, 0, 10, 12)
-  assert.ok(isOpen('day-2027-01-10:4', noon) && isOpen('day-2027-01-09:4', noon) && !isOpen('day-2027-01-08:4', noon))
+  assert.ok(isOpen('day-2027-01-04:4', noon) && isOpen('dare-2027-01-09:7', noon) && !isOpen('day-2026-12-28:4', noon))
 })

@@ -2,13 +2,13 @@
 
 one browser game. every loose surface.
 
-rally, drift, offroad, snow and an endless highway in a single link. no download, no install, no gaming pc required. open it, drive, chase the daily stage time, send the link to a friend and make them beat it.
+rally, drift, offroad, snow and an endless highway in a single link. no download, no install, no gaming pc required. open it, drive, chase the challenge, send the link to a friend and make them beat it.
 
 ## the idea
 
 most driving games pick one discipline. looseapex is built around one vehicle physics core that can be re-tuned per surface and per vehicle, so a mountain rally stage, a snow drift arena and a dirt offroad climb are the same game wearing different parameters, not four games glued together.
 
-the model is the daily stage: one short stage, one clock, one ghost of your best run, a leaderboard. retention without real-time multiplayer.
+the model is one short run: one clock, one ghost of your best, one leaderboard for everybody. retention without real-time multiplayer.
 
 ## non-negotiables
 
@@ -29,6 +29,8 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 - [research](docs/research.md) — why this stack, what the references teach, honest risks
 - [physics](docs/physics.md) — how satisfying driving actually works, layer by layer
 - [graphics](docs/graphics.md) — looking beautiful on weak hardware
+- [modes and boards](docs/modes.md) — what there is to drive, what changes when, one leaderboard for everybody
+- [accounts](docs/accounts.md) — guests, names, passwords, progress on every device, and their limits
 - [tracks](docs/tracks.md) — stage design, terrain, surfaces, daily stage system
 - [cars](docs/cars.md) — vehicle roster, models, tuning parameters per surface
 - [roadmap](docs/roadmap.md) — v1 scope, what is explicitly out, kill criteria
@@ -60,7 +62,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **the highway** never ends, you do. pass close to build the chain and fill the boost, and keep out of everyone's boot. on a phone the gas is always on: steer with the left thumb, boost and brake with the right. a minute on the hard shoulder brings the police, and they take points until you are back in a lane.
 
-**rush hour** is the highway of the day: everyone in the world meets the same cars, and tomorrow there are others. a kilometre of it, or the daily stage, keeps your streak alive. streaks and highway goals earn paint for your cars.
+**rush hour** is the highway of the week: everyone in the world meets the same cars, and on monday there are others. any finished run, or a kilometre of highway, keeps your streak alive. streaks and highway goals earn paint for your cars.
 
 **the coast** is for going fast. the sea is on your left and there is not always a wall.
 
@@ -70,7 +72,7 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **yours** in the menu holds what people asked for: the touge and the docks in japan, by day or by night, and xalapa, veracruz. the night has no board of its own, it is only light.
 
-**rain and snow** are other stages on the same road, with their own boards. brake earlier: wet asphalt lets go sooner, wet dirt is soap, and in the snow you start turning before the corner does. the daily stage picks its own weather.
+**rain and snow** are other stages on the same road, with their own boards. brake earlier: wet asphalt lets go sooner, wet dirt is soap, and in the snow you start turning before the corner does. the new road of the week picks its own weather.
 
 **the mesa** has no road, only gates. pale ground is soft and slow, red ground is hard. take the truck.
 
@@ -82,9 +84,11 @@ the model is the daily stage: one short stage, one clock, one ghost of your best
 
 **close your eyes, which car is this?** every engine is a real one: recordings of a flat four on a dyno, a rally boxer, a small turbo, a diesel, three straight sixes, a V8, an electric motor and a single, cut into loops and put back together by the revs. where they come from: [engine recordings](docs/engine-recordings.md).
 
-**apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. it is on this device, under your name if you have one, and it is for the shop that comes later ([how](docs/points-and-leagues.md)).
+**apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. they buy paint, points for your cars and engines, and every run counts on the global leaderboard ([how](docs/points-and-leagues.md)).
 
-**friends league:** a private table for you and whoever you send the link to. points from all driving, bests on every road, a new start every Monday if you like. a nickname and a code, no account ([how](docs/points-and-leagues.md)).
+**accounts:** you play as a guest with a name of your own. a name and a password take your points, cars and paints to any other browser ([how](docs/accounts.md)).
+
+**friends league:** a private table for you and whoever you send the link to. points from all driving, bests on every road, a new start every Monday if you like. a nickname and a code ([how](docs/points-and-leagues.md)).
 
 to drift: turn in, tap the handbrake, keep the gas on, and steer into the slide to hold it. more gas opens it, lifting closes it. nothing steers for you: the catch is yours.
 
@@ -103,4 +107,4 @@ car feel lives in [src/config/car.ts](src/config/car.ts) and [hatch.ts](src/conf
 
 ## status
 
-v4.21: twelve vehicles with points to give out, first person everywhere, an endless highway through traffic and a rush hour every day, the pass, a new stage every day, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).
+v4.22: twelve vehicles with points to give out, first person everywhere, an endless highway through traffic and a rush hour every week, the pass, a new road every week, a fast road by the sea, a rally in the woods with corner notes, a desert climb without a road, a drift arena, challenge links that carry your run, a vertical video of any run at the press of a button, filmed from the roadside, from the air or cut together by itself, private leagues for friends, and leaderboards that drive every run again before believing it. what changed and when: [changelog](CHANGELOG.md) and [releases](https://github.com/forjoa/looseapex/releases). what comes next: [roadmap](docs/roadmap.md).

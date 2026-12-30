@@ -104,7 +104,7 @@ export class Leagues {
     if (!name) throw new Error('name')
     const { leagues } = await ask<{ leagues: League[] }>('/api/league', { do: what, key, name, ...more })
     // Only now: a name nobody took is not a name yet.
-    if (!old || old.name !== name) savePlayer({ key, name, ...((!old || old.friends) && { friends: true as const }) })
+    if (!old || old.name !== name) savePlayer({ key, name, ...(old?.account && { account: true as const }), ...((!old || old.friends) && { friends: true as const }) })
     this.me = await publicId(key)
     this.list = leagues
     this.at = Date.now()
@@ -150,9 +150,9 @@ export class Leagues {
     }
   }
 
-  /** A finished run. True once it is counted, false while it waits, null where there is no league to count it for. */
+  /** A finished run, for the global board and every league. True once it is counted, false while it waits, null where nobody has given a name yet. */
   async drove(board: string, trace: Trace, old = false): Promise<boolean | null> {
-    if (!this.list.length) return null
+    if (!loadPlayer()) return null
     this.outbox.push({ board, trace: await encodeTrace(trace), ...(old && { old }) })
     let size = 0
     for (let i = this.outbox.length - 1; i >= 0; i--) {
@@ -200,6 +200,7 @@ export class Leagues {
 
 const reasons: Record<string, string> = {
   name: 'Use a nickname with letters or numbers.',
+  taken: 'Somebody already has that name. Try another one.',
   title: 'Give the league a name with letters or numbers.',
   'no league': 'There is no league with that code.',
   full: 'That league is full.',

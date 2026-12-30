@@ -3,8 +3,9 @@ import { rush } from '../config/highway.ts'
 import type { RaceEvent, RacePhase } from '../sim/race.ts'
 import type { Run } from '../sim/run.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
-import type { Row, Standings } from '../board.ts'
+import type { Row, Standings, World } from '../board.ts'
 import { EARNED } from '../config/economy.ts'
+import { guestName } from '../player.ts'
 import { sumOf, type Earnings } from '../sim/meter.ts'
 import { reasonNames } from './purse.ts'
 import { prettyDay } from '../sim/daily.ts'
@@ -115,10 +116,15 @@ function noteIcon(n: Note) {
 }
 const noteText = (n: Note) => (n.kind !== 'corner' ? n.kind : n.grade === 1 ? 'hairpin' : String(n.grade))
 
+/** The settings, one subject at a time. */
+const panes = ['Controls', 'Sound', 'Picture', 'Profile'] as const
+
 /** What the HUD says about where you are. */
 export interface StageInfo {
   /** One line under the banner: which stage, which day. */
   title: string
+  /** What to do here, one line. */
+  goal: string
   /** What the challenge asks for. */
   target?: { ticks: number; score?: number }
 }
@@ -133,8 +139,12 @@ export interface HudActions {
   share(): void
   clip(): void
   toggleBoard(): void
-  /** Bests set today, or of all time. */
-  since(today: boolean): void
+  /** Points of this week, bests set this week, or of all time. */
+  since(week: boolean): void
+  /** Everybody's points, or one road. */
+  world(on: boolean): void
+  /** A playlist, as it was pasted. */
+  list(text: string): void
   playBoard(): void
   shareBoard(): void
   post(name: string): void
@@ -194,9 +204,11 @@ export class Hud {
       <div class="note-call" data-el="call" aria-hidden="true"></div>
       <div class="message" data-el="message" role="status"></div>
       <div class="count" data-el="count"></div>
+      <p class="goal" data-el="goal"></p>
       <div class="speed"><span data-el="speed">0</span><small>km/h</small><em data-el="gear">1</em><div class="revs"><i data-el="revs"></i></div></div>
       <div class="intro" data-el="intro">
         <p class="where" data-el="where"></p>
+        <p class="todo" data-el="todo"></p>
         <p class="cta" data-el="cta"></p>
         <button class="menu" data-act="home">Menu <kbd data-el="menuKey"></kbd></button>
       </div>
@@ -217,8 +229,9 @@ export class Hud {
         <label class="link" data-el="link" hidden>Copy this link <input readonly data-el="linkText" /></label>
       </section>
       <section class="panel board" data-el="board" hidden>
+        <div class="picker which" data-el="which" role="group" aria-label="Which board"><button data-act="world">Everyone</button><button data-act="road" data-el="roadTab"></button></div>
         <h2 data-el="boardTitle"></h2>
-        <div class="picker" data-el="since" role="group" aria-label="Since when"><button data-act="ever">All time</button><button data-act="fresh">Set today</button></div>
+        <div class="picker" data-el="since" role="group" aria-label="Since when"><button data-act="fresh">This week</button><button data-act="ever">All time</button></div>
         <p class="note" data-el="boardNote" role="status"></p>
         <ol data-el="rows"></ol>
         <form data-el="post" hidden>
@@ -235,28 +248,46 @@ export class Hud {
       </section>
       <section class="panel settings" data-el="settings" hidden>
         <h2>Settings</h2>
-        <label>Sound <input type="range" min="0" max="1" step="0.05" data-set="volume" value="${settings.volume}" /></label>
-        <label>Engine <input type="range" min="0" max="1" step="0.05" data-set="engine" value="${settings.engine}" /></label>
-        <label>Tyres and wind <input type="range" min="0" max="1" step="0.05" data-set="effects" value="${settings.effects}" /></label>
-        <label>Quality
-          <select data-set="quality">${(['auto', 'low', 'medium', 'high'] as QualityChoice[]).map((q) => `<option ${q === settings.quality ? 'selected' : ''}>${q}</option>`).join('')}</select>
-        </label>
-        <label>Gears
-          <select data-set="manual"><option value="">automatic</option><option value="1" ${settings.manual ? 'selected' : ''}>manual</option></select>
-        </label>
-        <label>Show ghost <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
-        <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
-        <label>Music on the highway <input type="checkbox" data-set="music" ${settings.music ? 'checked' : ''} /></label>
+        <div class="picker" role="tablist" aria-label="Settings">${panes.map((p) => `<button role="tab" data-pane="${p}" aria-controls="pane-${p}">${p}</button>`).join('')}</div>
+        <div class="pane" id="pane-Controls" role="tabpanel">
+          <dl class="keys" data-el="keys"></dl>
+          <label>Gears
+            <select data-set="manual"><option value="">automatic</option><option value="1" ${settings.manual ? 'selected' : ''}>manual</option></select>
+          </label>
+          <button class="second" data-act="wheel" data-el="wheel" hidden></button>
+        </div>
+        <div class="pane" id="pane-Sound" role="tabpanel">
+          <label>Everything <input type="range" min="0" max="1" step="0.05" data-set="volume" value="${settings.volume}" /></label>
+          <label>Engine <input type="range" min="0" max="1" step="0.05" data-set="engine" value="${settings.engine}" /></label>
+          <label>Tyres and wind <input type="range" min="0" max="1" step="0.05" data-set="effects" value="${settings.effects}" /></label>
+          <label>Music <input type="range" min="0" max="1" step="0.05" data-set="tune" value="${settings.tune}" /></label>
+          <form data-el="list"><label>Your own, from YouTube <input name="list" placeholder="paste the link of a playlist" autocomplete="off" spellcheck="false" /></label><button class="second">Play</button></form>
+          <p class="fine" data-el="listNote" role="status">It plays in every mode, and the video can be hidden.</p>
+        </div>
+        <div class="pane" id="pane-Picture" role="tabpanel">
+          <label>Quality
+            <select data-set="quality">${(['auto', 'low', 'medium', 'high'] as QualityChoice[]).map((q) => `<option ${q === settings.quality ? 'selected' : ''}>${q}</option>`).join('')}</select>
+          </label>
+          <label>Ghost of your best run <input type="checkbox" data-set="ghost" ${settings.ghost ? 'checked' : ''} /></label>
+          <label>Corner notes <input type="checkbox" data-set="notes" ${settings.notes ? 'checked' : ''} /></label>
+        </div>
+        <div class="pane" id="pane-Profile" role="tabpanel">
+          <div data-el="profile"></div>
+          <div class="danger" data-el="danger" hidden>
+            <p>Danger zone</p>
+            <button data-act="leave" data-el="leave">Remove my runs from the boards</button>
+            <div data-el="sure" hidden><p>Every run, your global points, your leagues and your account go, for good.</p><button data-act="stay">Keep them</button><button data-act="leaveNow">Remove them</button></div>
+          </div>
+        </div>
         <button class="second" data-act="clip" data-el="clip" hidden>Export clip of this run</button>
-        <button class="second" data-act="wheel" data-el="wheel" hidden></button>
-        <button class="second" data-act="home">Main menu</button>
-        <button class="second" data-act="leave" data-el="leave" hidden>Remove my runs from the boards</button>
-        <button class="main" data-act="settings">Back to driving</button>
+        <div class="row"><button class="second" data-act="home">Main menu</button><button class="main" data-act="settings">Done</button></div>
       </section>`
     for (const e of this.root.querySelectorAll<HTMLElement>('[data-el]')) this.el[e.dataset.el!] = e
 
     this.root.addEventListener('click', (e) => {
       const act = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
+      const pane = (e.target as HTMLElement).closest<HTMLElement>('[data-pane]')?.dataset.pane
+      if (pane) this.openPane(pane)
       if (!act) return
       // Leave no focused button behind: space is the handbrake, not a second click.
       act.blur()
@@ -272,7 +303,13 @@ export class Hud {
       if (act.dataset.act === 'playBoard') actions.playBoard()
       if (act.dataset.act === 'shareBoard') actions.shareBoard()
       if (act.dataset.act === 'race') actions.race(act.dataset.to!)
-      if (act.dataset.act === 'leave') actions.leaveBoard()
+      if (act.dataset.act === 'world') actions.world(true)
+      if (act.dataset.act === 'road') actions.world(false)
+      if (act.dataset.act === 'leave' || act.dataset.act === 'stay') this.ask(act.dataset.act === 'leave')
+      if (act.dataset.act === 'leaveNow') {
+        this.ask(false)
+        actions.leaveBoard()
+      }
       if (act.dataset.act === 'settings') actions.toggleSettings()
       if (act.dataset.act === 'wheel') actions.setUpWheel()
     })
@@ -282,6 +319,13 @@ export class Hud {
       field.blur()
       actions.post(field.value)
     })
+    this.el.list.addEventListener('submit', (e) => {
+      e.preventDefault()
+      const field = this.el.list.querySelector('input')!
+      field.blur()
+      actions.list(field.value)
+    })
+    this.openPane('Controls')
     this.root.addEventListener('input', (e) => {
       const t = e.target as HTMLInputElement
       if (!t.dataset.set) return
@@ -292,7 +336,7 @@ export class Hud {
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
       if (t.dataset.set === 'notes') settings.notes = t.checked
       if (t.dataset.set === 'manual') settings.manual = !!t.value
-      if (t.dataset.set === 'music') settings.music = t.checked
+      if (t.dataset.set === 'tune') settings.tune = Number(t.value)
       actions.change(settings)
     })
     this.setDevice(matchMedia('(pointer: coarse)').matches ? 'touch' : 'keyboard')
@@ -302,6 +346,26 @@ export class Hud {
 
   setStage(stage: StageInfo) {
     this.text('where', stage.title)
+    this.text('goal', stage.goal)
+    this.text('todo', stage.goal)
+  }
+
+  /** Where the profile draws itself. */
+  get profile() {
+    return this.el.profile
+  }
+  openPane(name: string) {
+    for (const p of this.root.querySelectorAll<HTMLElement>('.pane')) p.hidden = p.id !== `pane-${name}`
+    for (const b of this.root.querySelectorAll<HTMLElement>('[data-pane]')) b.setAttribute('aria-selected', String(b.dataset.pane === name))
+    this.ask(false)
+  }
+  /** Nothing is taken away on the first tap. */
+  private ask(sure: boolean) {
+    this.el.sure.hidden = !sure
+    this.el.leave.hidden = sure
+  }
+  listNote(text: string) {
+    this.text('listNote', text)
   }
 
   private text(name: string, value: string) {
@@ -318,7 +382,7 @@ export class Hud {
     const { race } = this
     const list = race.terrain && race.cruise ? [...cruiseHints[d]] : this.race.terrain ? hints[d].map(([k, v]) => [k, drift ? v.replace('last checkpoint', 'back to the start') : v]) : [...highwayHints[d]]
     if (this.settings.manual && shifter[d]) list.splice(-1, 0, [shifter[d], 'gears'])
-    this.el.hints.innerHTML = list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
+    this.el.hints.innerHTML = this.el.keys.innerHTML = list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')
     this.text('cta', callToAction[d])
     this.text('againKey', d === 'keyboard' ? 'R' : d === 'gamepad' ? 'menu' : '')
     this.text('menuKey', d === 'keyboard' ? 'M' : d === 'gamepad' ? 'X' : '')
@@ -327,7 +391,7 @@ export class Hud {
   refreshBest() {
     const { best, rival } = this.race
     const own = best ? `best ${formatRun(best)}` : 'first run'
-    this.text('best', this.target && !rival ? `${best ? own : 'today'}, target ${formatRun(this.target)}` : rival ? `${own}, to beat ${formatRun(rival)}` : own)
+    this.text('best', this.target && !rival ? `${best ? own : 'no run yet'}, target ${formatRun(this.target)}` : rival ? `${own}, to beat ${formatRun(rival)}` : own)
   }
 
   message(text: string, tone: '' | 'good' | 'bad' = '', seconds = 1.8) {
@@ -410,10 +474,10 @@ export class Hud {
     this.earning(all)
   }
 
-  /** What became of the run in the leagues. */
+  /** What became of the run on the global board and in the leagues. */
   counted(now: boolean) {
     const i = this.el.earned.querySelector('i')
-    if (i) i.textContent = now ? ', counted in your league' : ', waiting to be counted in your league'
+    if (i) i.textContent = now ? ', counted on the global board' : ', waiting to be counted on the global board'
   }
 
   /** After sharing: say what happened, or hand over the link when the clipboard is off limits. */
@@ -430,16 +494,20 @@ export class Hud {
     return !this.el.board.hidden
   }
 
-  /** today: null where a board lasts a day anyway. play: offer to drive there, from the menu. */
-  openBoard(open: boolean, title = '', today: boolean | null = null, play = false) {
+  /** road: null where there is only the board of everyone. week: null where a board does not last longer anyway. play: offer to drive there, from the menu. */
+  openBoard(open: boolean, title = '', { world = false, road = null as string | null, week = null as boolean | null, play = false } = {}) {
     this.el.board.hidden = !open
     if (!open) return
     this.text('boardTitle', title)
     this.text('shareBoard', 'Share this board')
+    this.text('roadTab', road ?? '')
+    this.el.which.hidden = road === null
+    this.el.which.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!i === world)))
     this.el.boardLink.hidden = true
-    this.el.playBoard.hidden = !play
-    this.el.since.hidden = today === null
-    this.el.since.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === today)))
+    this.el.playBoard.hidden = !play || world
+    this.el.shareBoard.hidden = world
+    this.el.since.hidden = week === null
+    this.el.since.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(!i === week)))
   }
 
   sharedBoard(how: 'copied' | 'sent' | string) {
@@ -453,6 +521,9 @@ export class Hud {
 
   /** canPost: there is a run worth posting and no name to post it under yet. */
   showBoard(note: string, s: Standings | null, me: string, canPost: boolean) {
+    // Everybody has a name already: it is there to be kept or changed.
+    const field = this.el.post.querySelector('input')!
+    if (canPost && this.el.post.hidden && !field.value) field.value = guestName()
     this.text('boardNote', note)
     this.el.boardNote.hidden = !note
     this.el.post.hidden = !canPost
@@ -481,13 +552,33 @@ export class Hud {
     this.el.rows.replaceChildren(...(s?.rows ?? []).map((r) => row(r)), ...(before.length ? [line, ...before.map((r) => row(r, true))] : []))
   }
 
+  /** Everybody's points, from all driving. */
+  showWorld(note: string, w: World | null, me: string) {
+    this.text('boardNote', note)
+    this.el.boardNote.hidden = !note
+    this.el.post.hidden = true
+    this.el.rows.replaceChildren(...(w?.rows ?? []).map((r) => {
+      const li = document.createElement('li')
+      if (r.player === me) li.className = 'me'
+      const line = document.createElement('div')
+      for (const [name, text] of [['place', String(r.place)], ['who', r.name], ['with', `${formatScore(r.runs)} ${r.runs === 1 ? 'run' : 'runs'}`], ['run', `${formatScore(r.points)} AP`]]) {
+        const span = document.createElement('span')
+        span.className = name
+        span.textContent = text
+        line.append(span)
+      }
+      li.append(line)
+      return li
+    }))
+  }
+
   /** On the result: where the run landed. */
   placed(text: string) {
     this.text('toBoard', text)
   }
 
   canLeave(yes: boolean) {
-    this.el.leave.hidden = !yes
+    this.el.danger.hidden = !yes
   }
 
   /** What is plugged in, if anything, and whether it has been set up. */

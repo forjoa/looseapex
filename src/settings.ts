@@ -7,20 +7,26 @@ export interface Settings {
   quality: QualityChoice
   ghost: boolean
   notes: boolean
-  music: boolean
+  /** The game's own music, 0..1. */
+  tune: number
   /** The driver changes gear. */
   manual: boolean
   /** First person or from behind, remembered apart for the highway and for the stages. */
   inside: { highway: boolean; stages: boolean; cruise: boolean }
-  /** How much the car makes way for the music, 0..1, the weather, and the last playlist. */
-  cruise: { quiet: number; rain: boolean; list: string }
+  /** How much the car makes way for the music, 0..1, the weather, the last playlist, and whether music comes from somewhere else. */
+  cruise: { quiet: number; rain: boolean; list: string; own: boolean }
+  /** Whether the picture of a playlist is on screen, or only its buttons. */
+  video: boolean
 }
 const KEY = 'looseapex:settings'
-const defaults: Settings = { volume: 0.8, engine: 1, effects: 1, quality: 'auto', ghost: true, notes: true, music: true, manual: false, inside: { highway: true, stages: false, cruise: true }, cruise: { quiet: 0.5, rain: false, list: '' } }
+const defaults: Settings = { volume: 0.8, engine: 1, effects: 1, quality: 'auto', ghost: true, notes: true, tune: 0.55, manual: false, inside: { highway: true, stages: false, cruise: true }, cruise: { quiet: 0.5, rain: false, list: '', own: false }, video: true }
 
 export function loadSettings(): Settings {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    // It used to be a switch, and for the highway only.
+    if (s.music === false) s.tune ??= 0
+    delete s.music
     return { ...defaults, ...s, inside: { ...defaults.inside, ...s.inside }, cruise: { ...defaults.cruise, ...s.cruise } }
   } catch {
     return structuredClone(defaults)

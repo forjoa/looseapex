@@ -2,6 +2,18 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.22.0 — a menu that explains itself, one leaderboard, your profile everywhere
+
+you told us it was a mess. it was.
+
+- **four ways to drive** instead of five tabs and twenty-one cards: time attack, drift, highway, cruise. each says what it is in one line, and what to do once more before the start
+- **one leaderboard for everybody.** every finished run adds points, in any mode. this week or all time. the board of each road is still there, one tap further
+- **the challenge lasts three days**, the new road and the rush hour a week. enough time to meet somebody on their boards
+- **your profile.** you have a name from the first minute. with a password, points, paints, builds and streaks are the same on any browser. names belong to one player only
+- **music in every mode**, another tune for each. or your own youtube playlist, everywhere, going on from road to road, and you can hide the video
+- settings have tabs. removing your runs is at the very end, and asks first
+- a streak counts any finished run, not only the road of the day
+
 ## v4.21.0 — cars that turn, circles that count, points to give out
 
 you asked for all of this. thank you, álvaro and diana.

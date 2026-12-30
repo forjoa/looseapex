@@ -16,7 +16,7 @@ import { highwayBot } from '../tools/bot.ts'
 import { isOpen, stageOf, verify } from '../server/verify.ts'
 
 await RAPIER.init()
-const DAY = '2026-12-24'
+const DAY = '2026-12-21'
 const make = (day = DAY, car: unknown = cars.crossover) => new Highway(RAPIER, rushStage(day), car as never)
 
 /** Everyone who turned up in the first kilometres, lane by lane, in order. */
@@ -74,7 +74,7 @@ test('the server drives a rush hour again, on its own board, which closes', asyn
   assert.equal(stageOf('rush-2999-01-01:6'), null)
   assert.equal(stageOf('rush-2026-13-01:6'), null)
   const noon = Date.parse('2027-01-10T12:00:00Z')
-  assert.ok(isOpen('rush-2027-01-09:6', noon) && !isOpen('rush-2027-01-08:6', noon) && isOpen('highway:6', noon))
+  assert.ok(isOpen('rush-2027-01-04:6', noon) && !isOpen('rush-2026-12-28:6', noon) && isOpen('highway:6', noon))
 })
 
 test('streaks and paints: what is not for sale can be earned, and stays earned', () => {

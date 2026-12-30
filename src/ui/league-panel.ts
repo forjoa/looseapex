@@ -15,7 +15,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: object = {}, .
 const button = (text: string, act: () => void, className = 'second') => el('button', { type: 'button', textContent: text, className, onclick: act })
 /** What a board is called. The roads of the day come first. */
 const roads = new Map(allStages.map((s) => [boardOf(s), s.name.replace(/^the /, '')]))
-const nameOf = (board: string): string => (isTuned(board) ? `${nameOf(board.slice(0, -1))}, open class` : board.startsWith('dare-') ? "today's challenge" : board.startsWith('day-') ? "today's road" : board.startsWith('rush-') ? 'rush hour today' : roads.get(board) ?? board)
+const nameOf = (board: string): string => (isTuned(board) ? `${nameOf(board.slice(0, -1))}, open class` : board.startsWith('dare-') ? 'the challenge' : board.startsWith('day-') ? 'road of the week' : board.startsWith('rush-') ? 'rush hour' : roads.get(board) ?? board)
 const carName = (id: string) => carById(id)?.name.replace(/^the /, '') ?? id
 
 /** Friends: make a league, join one, and see who is ahead. Fetched when it is first opened. */

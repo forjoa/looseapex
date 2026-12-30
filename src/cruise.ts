@@ -5,6 +5,7 @@ import type { Settings } from './settings.ts'
 import type { Race } from './sim/race.ts'
 import { clamp } from './sim/util.ts'
 import type { Hud } from './ui/hud.ts'
+import type { Radio } from './ui/radio.ts'
 import { Tape } from './ui/tape.ts'
 
 /** Seconds until everything on the screen that is not road goes away. */
@@ -34,7 +35,7 @@ export class Cruise {
   private steady: number | null = null
   private photo = false
 
-  constructor(race: Race, view: View, audio: Audio, hud: Hud, settings: Settings, night: boolean, actions: Actions) {
+  constructor(race: Race, view: View, audio: Audio, hud: Hud, settings: Settings, night: boolean, radio: Radio, actions: Actions) {
     this.race = race
     this.view = view
     this.audio = audio
@@ -42,11 +43,12 @@ export class Cruise {
     this.settings = settings
     this.actions = actions
     document.body.classList.add('cruise')
-    this.tape = new Tape(hud.root, settings.cruise, night, {
+    this.tape = new Tape(hud.root, settings.cruise, night, radio, {
       quiet: () => { this.volume(); actions.save() },
       rain: (on) => this.rain(on),
       light: actions.light,
       list: () => actions.save(),
+      own: () => actions.save(),
       drive: () => { this.tape.open(false); actions.drive() },
     })
     hud.root.addEventListener('click', (e) => {

@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { carById } from '../src/config/cars.ts'
 import { game } from '../src/config/game.ts'
+import { endOf, startOf, type Everyday } from '../src/config/periods.ts'
 import type { StageConfig } from '../src/config/stage.ts'
 import { allStages } from '../src/config/stages.ts'
 import { boardOf, isTuned } from '../src/sim/board-id.ts'
@@ -11,11 +12,14 @@ import { Meter, type Earnings } from '../src/sim/meter.ts'
 import { Replay, Rerun } from '../src/sim/replay.ts'
 import { decodeTrace, type Trace } from '../src/sim/trace.ts'
 
-/** Boards that last a day, by the start of their name. */
-const daily: Record<string, (day: string) => StageConfig> = { day: dailyStage, rush: rushStage, dare: dareStage }
+/** Boards that last a few days, by the start of their name. */
+const passing: Record<string, { kind: Everyday; stage: (day: string) => StageConfig }> = { day: { kind: 'daily', stage: dailyStage }, rush: { kind: 'rush', stage: rushStage }, dare: { kind: 'dare', stage: dareStage } }
 const parts = (board: string) => board.match(/^(day|rush|dare)-(.{10}):/)
-/** The day a board belongs to, or null for one that is always there. */
-export const dayOf = (board: string) => parts(board)?.[2] ?? null
+/** The first day after a board, or null for one that is always there. */
+export function lastOf(board: string) {
+  const [, what, day] = parts(board) ?? []
+  return what && isDay(day) ? endOf(passing[what].kind, day) : null
+}
 
 /** The stage behind a board name, or null. */
 export function stageOf(board: string): StageConfig | null {
@@ -26,14 +30,16 @@ export function stageOf(board: string): StageConfig | null {
     return stage?.endless || stage?.only ? null : stage
   }
   for (const fixed of allStages) if (board === boardOf(fixed)) return fixed
-  const [, kind, day] = parts(board) ?? []
-  if (!kind || !isDay(day) || day > today()) return null
-  const stage = daily[kind](day)
+  const [, what, day] = parts(board) ?? []
+  if (!what || !isDay(day) || day > today()) return null
+  const { kind, stage: make } = passing[what]
+  if (startOf(kind, day) !== day) return null
+  const stage = make(day)
   return board === boardOf(stage) ? stage : null
 }
 
-/** A day's board takes runs that day and the next: someone is always mid-run at midnight. */
-export const isOpen = (board: string, now = Date.now()) => (dayOf(board) ?? '9') >= today(now - 86_400_000)
+/** It takes runs for one day more: someone is always mid-run at midnight. */
+export const isOpen = (board: string, now = Date.now()) => (lastOf(board) ?? '9') >= today(now)
 
 export type Verdict = { ok: true; car: string; ticks: number; score: number | null } | { ok: false; why: 'version' | 'invalid' }
 
