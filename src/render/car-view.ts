@@ -3,6 +3,8 @@ import type { CarConfig } from '../config/car.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
 import { buildCar, leanTo, type CarModel } from './car-model.ts'
 import type { Pose } from './rider-model.ts'
+import { STEP } from '../sim/simulation.ts'
+import { LegsView } from './legs-view.ts'
 import { buildCockpit, openUp, type Cockpit } from './cockpit.ts'
 
 /** The angle that balances a sideways acceleration, m/s^2. Left is positive. */
@@ -72,6 +74,10 @@ export class CarView {
   private pose: Pose = { lean: 0, shift: 0, stand: 0, air: 0, yaw: 0, dab: 0 }
   /** Lamps on: some have to wake up first. */
   lit = false
+  /** Tired of wheels. */
+  bug = false
+  private legs: LegsView | null = null
+  private walked = new THREE.Vector3()
   /** A coat of lacquer over the paint. A weak machine does without: the paint itself is glossier then. */
   lacquer = true
   private cockpit: Cockpit | null = null
@@ -137,10 +143,29 @@ export class CarView {
     if (lamp) lamp.emissiveIntensity += ((this.lit ? 1.4 : 0.12) - lamp.emissiveIntensity) * 0.15
   }
 
+  private walk(alpha: number) {
+    const { body, root, wheels } = this.model
+    if (!this.legs) {
+      this.legs = new LegsView(this.cfg, wheels[0].position.y)
+      this.walked.copy(root.position)
+      body.add(this.legs.mesh)
+    }
+    const ahead = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion)
+    const metres = this.walked.subVectors(root.position, this.walked).dot(ahead)
+    this.walked.copy(root.position)
+    const drop = [0, 1, 2, 3].map((i) => THREE.MathUtils.lerp(this.prev.suspension[i], this.next.suspension[i], alpha) - this.cfg.wheels.mountY)
+    const rolling = this.legs.update(this.bug, this.steps * STEP, metres, drop)
+    this.steps = 0
+    for (const w of wheels) w.visible = rolling
+  }
+  /** Physics steps since the last picture: time as a clip sees it, too. */
+  private steps = 0
+
   /** Call after every physics step. */
   capture(v: Vehicle) {
     this.prev.copy(this.next)
     this.next.capture(v)
+    this.steps++
   }
 
   /** Call after a teleport so nothing is interpolated across it. */
@@ -167,6 +192,7 @@ export class CarView {
       leanTo(this.model, this.cfg, pose.lean, pose.air)
       bike.pose(pose, lerp(prev.bars, next.bars, alpha))
     }
+    if (!bike && (this.bug || this.legs)) this.walk(alpha)
     if (pops) pops.group.position.y += ((this.lit ? 0 : -pops.drop) - pops.group.position.y) * 0.12
     if (this.model.skin) this.wear(this.model.skin)
     brakeLights?.color.set(braking ? '#ff3a20' : '#7a1010')

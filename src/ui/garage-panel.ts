@@ -3,6 +3,7 @@ import { STATS, engineId, itemById, pointId, workshop, type Item, type Stat } fr
 import { buildFor, chooseBuild, hasEngine, movePoint, pointsOf } from '../garage.ts'
 import { choosePaint, has, howTo, paintOf, paints, type Paint } from '../paints.ts'
 import { chooseSound, soundOf, sounds, type SoundId } from '../sounds.ts'
+import { legs } from '../legs.ts'
 import type { Wallet } from '../wallet.ts'
 import { formatScore } from './hud.ts'
 import './garage.css'
@@ -100,7 +101,10 @@ export class GaragePanel {
       this.car = this.act.turn(Number(d.turn))
       this.reset()
     } else if (d.paint) this.paint(paints.find((p) => p.id === d.paint)!)
-    else if (d.stat) this.move(d.stat as Stat, d.by === '1' ? 1 : -1)
+    else if (d.legs) {
+      legs.wear(d.legs === '1')
+      this.act.changed()
+    } else if (d.stat) this.move(d.stat as Stat, d.by === '1' ? 1 : -1)
     else if (d.recipe) this.set(d.recipe === 'none' ? noPoints : cook(recipes.find((r) => r.id === d.recipe)!.order, pointsOf(this.car, this.wallet)))
     else if (d.more !== undefined) this.wish = itemById(pointId(this.car, pointsOf(this.car, this.wallet) + 1)) ?? null
     else if (d.engine) this.swap(d.engine)
@@ -182,7 +186,10 @@ export class GaragePanel {
     }
     return `<div class="coats">${paints.filter((p) => p.item).map(coat).join('')}</div>
       <h3>Earned by driving, never sold</h3><p class="sub">${this.goals} highway goals so far, longest streak ${this.days} ${this.days === 1 ? 'day' : 'days'}.</p>
-      <div class="coats">${paints.filter((p) => !p.item).map(coat).join('')}</div>`
+      <div class="coats">${paints.filter((p) => !p.item).map(coat).join('')}</div>
+      <h3>Instead of wheels</h3>${legs.got
+        ? `<div class="recipes"><button data-legs="0" aria-pressed="${!legs.on}">Wheels</button><button data-legs="1" aria-pressed="${legs.on}">Bug legs</button></div><p class="sub">Every car, on any road. It drives the same.</p>`
+        : '<p class="sub">There is something for those who cannot stay on the road. Spend some time on the grass.</p>'}`
   }
   private engines() {
     const now = soundOf(this.car)
