@@ -2140,4 +2140,69 @@ Hours not listed have none. The peak is **01:00 to 04:00 UTC: 19:00 to 22:00 in 
 
 **How sure:** the first is well supported. The second rests on 38 runs, and the hour in the third on 58 bests from a handful of people. Look again after a week.
 
+# What is measurable now (v4.24.1, 30 December 2026)
+
+The three recommendations above are built, except the film. PRs [#52](https://github.com/forjoa/looseapex/pull/52) and [#53](https://github.com/forjoa/looseapex/pull/53), both live. How it works, with diagrams: `docs/analytics.md` on main.
+
+## The questions
+
+| question | before | now |
+| --- | --- | --- |
+| how many visit | no | yes, per day, new and returning browsers |
+| how many race | runs, not visits | yes, share of visits with a run of 10 s or more |
+| how many race twice | no | yes, and races per visit |
+| where they drop | per road and quarter | the same, plus visit, race, second race, name |
+| what they play | roads | roads, cars and sounds, chosen in the menu and driven |
+| when | only from the bests | every run and visit, in Mexico City, Madrid and UTC |
+| does Instagram convert | no | yes, visits from Instagram and how many of them raced and gave a name |
+| which reel | no | only with a link of its own: `?from=giro` |
+| do they come back | no | yes, by days since the first visit |
+| what else | no | crashes, length and result in bands, boards, card, leagues, challenge met, account, shop, purchases, shares, clips |
+
+Read it on the owner's page (`&days=90` for longer) or with `LOOSEAPEX_KEY=... node tools/report.ts 30`.
+
+## Still not measurable
+
+- **Anything before today.** Visits start at zero with v4.24.0. Give it a week before reading shares.
+- **People.** A visit is a tab and a "browser" is a browser. A phone and a computer are two.
+- **Reel views and taps on the bio.** Only Instagram knows them. Ours starts when the game has loaded, so whoever leaves during loading is not seen.
+- **Which reel, if they all share one link.** The bio has one link at a time: change its `?from=` with each reel.
+- **Challenge started and not met.** Challenge met is counted. One begun and lost is an ordinary run on its road.
+- **Whoever asks not to be tracked, or switches it off.** By design.
+- **The last run of a phone that kills the page.** It shows as "lost".
+- Messages are not signed, so somebody could inflate the sums. The boards cannot be inflated that way.
+
+## Is the roadster too strong
+
+**No. It was not changed.** The same bots drove all fifteen cars, before any change: nine roads with six seeds each, the bowl, and the highway with 24 seeds. Percent better than the median car:
+
+| car | roads | bowl | highway |
+| --- | ---: | ---: | ---: |
+| six, best on roads | +1.3 | -1.6 | +50.8 |
+| hatch | +0.7 | +33.2 | +0.1 |
+| crossover, best on the highway | +0.3 | -40.4 | +82.1 |
+| coupe | -2.1 | +14.8 | -17.6 |
+| **roadster** | **-2.5** | **+6.8** | **-29.3** |
+| sedan, slowest on roads | -4.2 | +3.8 | +27.8 |
+
+It is the second slowest on the roads and behind on the highway. It is slower than the median on all nine roads. So 20 of 33 bests say that people like it, and 3 of those were asked for by the challenge. **Before and after are the same**, physics stays at 7, and every board and ghost still counts.
+
+What does stand out: the highway spreads the cars far more than the roads do (crossover +82, bike -31). Bots, 24 seeds and very uneven runs, so it is a hint and not a verdict. "Races begun" per car will say within weeks whether it matters.
+
+## The result card and the menu
+
+- **The card:** place, total, the next one to beat, name filled in, one tap. Seen live: "You would be 3rd of 3, next to beat: AlvaroElPro, 157,774". It ignores taps for 0.7 s after it appears, so nobody publishes by accident.
+- **The menu:** Ardennes and the proving ground are gone from it. Their links, boards and challenges work.
+
+## How it was checked
+
+- 530 tests. Low tier on the pass: 1.20 ms of GPU per frame, 1.23 before. Bundle 2389.6 kB, 2387.2 before.
+- Live, with a visit tagged `test`: two races on two pages came in as one visit, with a country and no address. No cookies. After switching counting off, nothing was sent. That row is in the table and in no report, and goes after 30 days.
+- The report's main query was read against the live database, and that found a bug: seven days also counted older visits, fixed in v4.24.1. **The owner's page itself was not opened live**, because its key is only known to the owner.
+- `tools/board.mjs` and `tools/devices.mjs` fail in the same places with and without this change: they still expect the menu from before v4.22.
+
+## To decide
+
+The first and last day of a visit are kept on the player's device. That is not a cookie, but in the EU the ePrivacy rules may still ask for consent. There is a switch in the settings and a line in the footer; asking first is a one-line change of the default plus a question on screen. This is not legal advice.
+
 ALL DONE
