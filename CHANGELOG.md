@@ -2,6 +2,17 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.23.0 — the hypercar, the family saloon and the pocket rocket
+
+three cars you asked for by name, all free, all in the garage from the first minute.
+
+- **the hypercar.** the most requested of all. four driven wheels, more power than anything else here, and nearly two tonnes that want to go straight on
+- **the family saloon.** soft springs, thin tyres, driven from behind. the slowest car in the game, and the easiest to hold sideways
+- **the pocket rocket.** three cylinders, a big turbo, four driven wheels, promised in a comment
+- all three measured on photographs like the rest: half of the outline within 4 mm. no badges, blank plates
+- **bug legs.** stay on the grass for twelve seconds in one run and the car grows some. then they are yours, in the garage, for any car. only looks: it drives the same
+- nothing got slower: the same draw calls and the same time per frame as with the cars before
+
 ## v4.22.0 — a menu that explains itself, one leaderboard, your profile everywhere
 
 you told us it was a mess. it was.

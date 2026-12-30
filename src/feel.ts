@@ -4,6 +4,7 @@ import { POLE_SPACING } from './render/roadside.ts'
 import type { Race, RaceEvent } from './sim/race.ts'
 import { ROAD_STEP } from './sim/road.ts'
 import type { Run } from './sim/run.ts'
+import { GRAZE, legs } from './legs.ts'
 import { STEP } from './sim/simulation.ts'
 
 /** Whatever shakes in the driver's hands, and what the screen has to say. A clip has neither. */
@@ -37,6 +38,8 @@ export class Feel {
   private slide = 0
   private rest = 0
   private woken = false
+  /** Seconds on the grass in this run. */
+  private grazed = 0
   private wasBoosting = false
   /** Seconds since the crash, or -1. */
   since = -1
@@ -47,6 +50,7 @@ export class Feel {
     this.view = view
     this.audio = audio
     this.hands = hands
+    view.car.bug = legs.on
   }
 
   /** How fast time goes by, 1 is real. Only ever slower for something worth seeing. */
@@ -84,6 +88,8 @@ export class Feel {
         view.particles.clear()
         view.country?.sleep()
         this.woken = false
+        this.grazed = 0
+        view.car.bug = legs.on
         this.slide = 0
         break
       case 'beat':
@@ -180,10 +186,21 @@ export class Feel {
     this.hands.buzz(18)
   }
 
+  /** Who lives on the grass grows what one needs there. */
+  private graze(v: Race['vehicle']) {
+    if (v.rider || this.grazed > GRAZE || Math.abs(v.forwardSpeed) < 3 || v.wheels.filter((w) => w.surface === 'grass').length < 3) return
+    this.grazed += STEP
+    if (this.grazed <= GRAZE) return
+    this.view.car.bug = true
+    for (const [i, f] of [196, 233, 277, 392].entries()) this.audio.beep(f, 0.12, i * 0.09)
+    this.hands.say(legs.earn() ? 'bug legs, yours in the garage' : 'back on six legs', 'good', 4)
+  }
+
   private road(race: Race) {
     const { view, audio, hands } = this
     const v = race.vehicle
     const level = race.terrain.sea?.level ?? -Infinity
+    if (race.phase === 'racing') this.graze(v)
     const under = v.position.y < level + 0.4
     if (under && !this.wet) {
       view.effects.splash(v, level)

@@ -24,7 +24,7 @@ const read = async (id: string) => {
   return { scene, parts, size: statSync(file).size, json: bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString() }
 }
 /** Length and width of each, metres: a car that comes out as another car is noticed. */
-const sizes: Record<string, [number, number]> = { boxer: [4.26, 1.95], coupe: [4.26, 1.78], crossover: [4.39, 2.09], hatch: [4.04, 2.04], truck: [4.4, 2.26], roadster: [3.85, 1.73], six: [4.56, 2.05], rotary: [4.07, 1.83], fastback: [3.99, 2.02], tourer: [4.29, 1.99], saloon: [4.67, 2.08] }
+const sizes: Record<string, [number, number]> = { boxer: [4.26, 1.95], coupe: [4.26, 1.78], crossover: [4.39, 2.09], hatch: [4.04, 2.04], truck: [4.4, 2.26], roadster: [3.85, 1.73], six: [4.56, 2.05], rotary: [4.07, 1.83], fastback: [3.99, 2.02], tourer: [4.29, 1.99], saloon: [4.67, 2.08], pocket: [3.92, 2.02], sedan: [4.46, 1.94], hyper: [4.52, 2.26] }
 
 for (const id of modelled) {
   const { parts, size, json } = await read(id)

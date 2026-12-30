@@ -20,7 +20,7 @@
 .coats i { width: 24px; height: 24px; grid-row: span 2; border-radius: 50%; border: 2px solid var(--paper); background: conic-gradient(#e4471f, #ffc23d, #1f8f8a, #2c5aa8, #6a3fb0, #e4471f); }
 .coats span { grid-column: 2; font-size: 12px; font-weight: 500; } .coats b { font-weight: 700; } .coats span:empty { display: none; }
 .coats button:disabled { background: rgb(255 246 230 / 0.05); cursor: default; } .coats button:disabled i { opacity: 0.55; }
-.coats button[aria-pressed='true'], .steps button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--paint); }
+.coats button[aria-pressed='true'], .recipes button[aria-pressed='true'], .steps button[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--paint); }
 .steps { display: grid; gap: 8px; margin-bottom: 10px; }
 .steps button { position: relative; display: grid; grid-template-columns: 1fr auto; min-height: 58px; padding: 9px 14px 14px; border: 0; border-radius: 12px; color: var(--paper); background: rgb(255 246 230 / 0.12); font: 500 14px/1.25 system-ui, sans-serif; text-align: left; cursor: pointer; overflow: hidden; }
 .steps b { font: italic 900 19px/1.1 system-ui, sans-serif; letter-spacing: -0.02em; } .steps span { grid-row: 2; } .steps em { grid-row: 1 / 3; grid-column: 2; align-self: center; font: 700 16px system-ui, sans-serif; font-variant-numeric: tabular-nums; }

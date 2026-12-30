@@ -8,7 +8,7 @@ const [out = 'tools/out/sound', only, rpm = '0'] = process.argv.slice(2)
 mkdirSync(out, { recursive: true })
 const made = await build({ configFile: false, logLevel: 'error', build: { write: false, minify: false, assetsInlineLimit: 1e7, lib: { entry: 'tools/listen-page.ts', formats: ['iife'], name: 'Listen' } } })
 const code = made[0].output[0].code
-const cars = only ? only.split(',') : ['crossover', 'boxer', 'coupe', 'hatch', 'truck', 'bike', 'six', 'rotary', 'fastback', 'tourer', 'saloon']
+const cars = only ? only.split(',') : ['crossover', 'boxer', 'coupe', 'hatch', 'truck', 'bike', 'six', 'rotary', 'fastback', 'tourer', 'saloon', 'pocket', 'sedan', 'hyper']
 const browser = await chromium.launch({ channel: 'chromium' })
 await Promise.all(cars.map(async (car) => {
   const page = await browser.newPage()

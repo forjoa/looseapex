@@ -88,6 +88,9 @@ const about: Record<string, string> = {
   fastback: 'Short, wide, pulls from anywhere',
   tourer: 'Waits, then the turbos arrive',
   saloon: 'Four doors, eight cylinders',
+  pocket: 'Three doors, all of it turbo',
+  sedan: 'Long, soft, never in a hurry',
+  hyper: 'Sixteen cylinders, two tonnes',
   bike: 'Leans, wheelies, whips. Good luck.',
 }
 const title = (s: string) => s.replace(/^the /, '').replace(/^./, (l) => l.toUpperCase())

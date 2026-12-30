@@ -12,6 +12,8 @@ all numbers are from `node tools/feel.ts`: same car, same pad, same inputs, no d
 - **slide**: thrown in at 80 km/h, held at 35 to 40 degrees on the gas. the speed when it is sideways, and three seconds later
 - **full lock**: every key held down for twelve seconds. what the car settles at. below 10 degrees it is not a slide any more
 
+the last three came in v4.23 and have no before.
+
 ## asphalt
 
 | car | 60 degrees at 50 km/h | at 80 | at 110 | slide: after 3 s | full lock, on the gas |
@@ -27,6 +29,9 @@ all numbers are from `node tools/feel.ts`: same car, same pad, same inputs, no d
 | fastback | 1.70 → **1.32 s** | 2.35 → **1.80 s** | 2.80 → **2.23 s** | 58 to 72 → **62 to 76 km/h** | 22 km/h at 30° → **34 km/h at 39°** |
 | tourer | 1.78 → **1.38 s** | 2.53 → **1.92 s** | 2.95 → **2.33 s** | 57 to 71 → **62 to 74 km/h** | 20 km/h at 18° → **39 km/h at 38°** |
 | saloon | 1.67 → **1.30 s** | 2.37 → **1.82 s** | 2.83 → **2.27 s** | 56 to 75 → **61 to 75 km/h** | 22 km/h at 27° → **34 km/h at 39°** |
+| pocket | **1.32s** | **1.85s** | **2.23s** | **66 to 72 km/h** | **31 km/h at 39°** |
+| sedan | **1.27s** | **1.72s** | **2.18s** | **60 to 68 km/h** | **28 km/h at 37°** |
+| hyper | **1.33s** | **1.97s** | **2.42s** | **63 to 73 km/h** | **31 km/h at 38°** |
 
 ## dirt
 
@@ -43,6 +48,9 @@ all numbers are from `node tools/feel.ts`: same car, same pad, same inputs, no d
 | fastback | 2.10 → **1.98 s** | 3.05 → **2.87 s** | 3.95 → **4.10 s** | 63 to 73 → **66 to 81 km/h** | 16 km/h at 37° → **23 km/h at 37°** |
 | tourer | 2.22 → **2.10 s** | 3.28 → **3.08 s** | 4.30 → **4.47 s** | 62 to 74 → **66 to 82 km/h** | 19 km/h at 33° → **51 km/h at 44°** |
 | saloon | 2.03 → **1.93 s** | 2.95 → **2.78 s** | 3.90 → **4.08 s** | 61 to 75 → **66 to 82 km/h** | 17 km/h at 35° → **19 km/h at 35°** |
+| pocket | **2.22s** | **3.40s** | **4.12s** | **70 to 82 km/h** | **46 km/h at 42°** |
+| sedan | **1.90s** | **2.68s** | **3.70s** | **64 to 73 km/h** | **20 km/h at 18°** |
+| hyper | **2.42s** | **3.95s** | **5.02s** | **68 to 84 km/h** | **55 km/h at 42°** |
 
 ## snow
 
@@ -59,6 +67,9 @@ all numbers are from `node tools/feel.ts`: same car, same pad, same inputs, no d
 | fastback | 2.70 → **2.63 s** | 3.85 → **4.03 s** | 5.07 → **5.05 s** | 66 to 68 → **69 to 82 km/h** | 14 km/h at 41° → **24 km/h at 40°** |
 | tourer | 2.65 → **2.52 s** | 4.03 → **4.00 s** | 5.20 → **5.12 s** | 65 to 66 → **69 to 81 km/h** | 15 km/h at 41° → **42 km/h at 43°** |
 | saloon | 2.70 → **2.63 s** | 3.92 → **4.08 s** | 5.17 → **5.15 s** | 64 to 67 → **68 to 81 km/h** | 13 km/h at 37° → **23 km/h at 38°** |
+| pocket | **2.68s** | **4.85s** | **6.28s** | **73 to 82 km/h** | **32 km/h at 41°** |
+| sedan | **2.42s** | **3.97s** | **4.58s** | **68 to 76 km/h** | **19 km/h at 36°** |
+| hyper | **2.87s** | **4.83s** | **6.63s** | **70 to 87 km/h** | **55 km/h at 45°** |
 
 ## what changed
 

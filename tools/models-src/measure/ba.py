@@ -43,8 +43,8 @@ def solve_car(M,verbose=True,start=None,more=None):
     P0,face0=unpack(v)
     def first(i):
         f,wh,_,_,pts=M.photos[ids[i]][:5];k=list(pts);X=np.array([place(n,P0,face0) for n in k]);U=np.array([pts[n] for n in k])
-        def one(c): return np.r_[((proj(c,X,wh)-U)*1280/wh[0]).ravel(),(c[0]-x0[7*i])*.6]
-        return min((least_squares(one,np.r_[cam0(M.photos[ids[i]][2]+da,M.photos[ids[i]][3]*k,M.photos[ids[i]][1][0],getattr(M,'UP',{}).get(ids[i],1.5),1.2*M.photos[ids[i]][3]/5*k)],loss='soft_l1',f_scale=10,max_nfev=80) for da in(-15,0,15) for k in(.7,1.,1.4)),key=lambda r:r.cost).x
+        def one(c): return np.r_[((proj(c,X,wh)-U)*1280/wh[0]).ravel(),(c[0]-x0[7*i])*(3000. if ids[i] in getattr(M,'LENS',{}) else .6)]
+        return min((least_squares(one,np.r_[cam0(M.photos[ids[i]][2]+da,M.photos[ids[i]][3]*k,M.photos[ids[i]][1][0],getattr(M,'UP',{}).get(ids[i],1.5),1.2*M.photos[ids[i]][3]/5*k)],loss='soft_l1',f_scale=10,max_nfev=80) for da in(-15,0,15) for k in((1.,) if ids[i] in getattr(M,'LENS',{}) else (.7,1.,1.4))),key=lambda r:r.cost).x
     if start: v=np.r_[np.concatenate([start['cams'][p] for p in ids]),np.concatenate([start['pts'].get(n,M.guess[n]) for n in names]),start.get('lift',np.zeros(len(ids))) if LI else [],start['face']]
     else:
         for i in range(len(ids)): v[7*i:7*i+7]=first(i)

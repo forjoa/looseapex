@@ -13,6 +13,9 @@
 | fastback | `src/render/models/fastback.glb` | modelled for this repository in Blender, by script: `tools/models-src/fastback.py` | this repository's own work, nothing third-party in it |
 | tourer | `src/render/models/tourer.glb` | modelled for this repository in Blender, by script: `tools/models-src/tourer.py` | this repository's own work, nothing third-party in it |
 | saloon | `src/render/models/saloon.glb` | modelled for this repository in Blender, by script: `tools/models-src/saloon.py` | this repository's own work, nothing third-party in it |
+| pocket | `src/render/models/pocket.glb` | modelled for this repository in Blender, by script: `tools/models-src/pocket.py` | this repository's own work, nothing third-party in it |
+| sedan | `src/render/models/sedan.glb` | modelled for this repository in Blender, by script: `tools/models-src/sedan.py` | this repository's own work, nothing third-party in it |
+| hyper | `src/render/models/hyper.glb` | modelled for this repository in Blender, by script: `tools/models-src/hyper.py` | this repository's own work, nothing third-party in it |
 
 The bike, and the stand-ins for these cars, are modelled in code in this repository (`src/render/*-model.ts`).
 They were measured on free photographs, which do not ship: names, authors and licences are in `tools/models-src/README.md`.

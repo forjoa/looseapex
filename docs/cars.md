@@ -18,7 +18,23 @@ models: low-poly designs built in code, recognisable by silhouette and details, 
    - **the fastback** — short and wide, no turbo: the same push at any revs
    - **the tourer** — two turbos that arrive together, rear wheels that have to deal with it. the drifter of the five
    - **the saloon** — eight cylinders, four doors, the heaviest and the strongest
-6. **the motorcycle** (v2.5) — a supermoto with its rider. quick, light, short of front grip under braking. it stands on two pairs of rays, and since v3.3 a rider leans it, lifts its wheels and throws it about in the air.
+6. **the three that were asked for by name** (v4.23):
+   - **the pocket rocket** — three cylinders, a big turbo and four driven wheels in a small body. nothing below 3,000 rpm, then everything
+   - **the family saloon** — the car somebody's father had. soft, narrow tyres, rear wheel drive: it leans, it slides, it forgives. the slowest of all and the easiest to hold sideways
+   - **the hypercar** — nearly two tonnes and the most power in the garage, on four driven wheels. brake early, turn once
+7. **the motorcycle** (v2.5) — a supermoto with its rider. quick, light, short of front grip under braking. it stands on two pairs of rays, and since v3.3 a rider leans it, lifts its wheels and throws it about in the air.
+
+## bug legs (v4.23)
+
+a prize for whoever cannot stay on the road, after a bug that once made cars look like insects. twelve seconds on the grass in one run (`GRAZE` in `src/legs.ts`) and the wheels turn into legs for the rest of it; from then on they can be worn on any car, from the garage. four wheels still roll underneath as far as the physics knows: `src/render/legs-view.ts` draws the legs and hides the wheels, no run or board can tell the difference. they travel with the profile.
+
+```mermaid
+flowchart LR
+  G[three wheels on grass,<br/>moving, 12 s in one run] --> B[legs for this run]
+  B --> K[(looseapex:legs<br/>got: true)]
+  K --> W{garage: wheels or legs} -->|legs| A[every car, every road]
+  K -.-> P[(profile on the server)]
+```
 
 ## what defines a car (parameter set)
 
