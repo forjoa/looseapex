@@ -6,7 +6,9 @@ import { KEY, limit, PLAYER, playerOf, Refusal, type Sql } from './common.ts'
 import { act as account } from './accounts.ts'
 import { act, drive, world, forgetLeagues, preview, renamed } from './league.ts'
 import { beat, isOwner, names, numbers, page } from './numbers.ts'
+import { report } from './report.ts'
 import { isOpen, stageOf, verify } from './verify.ts'
+import { visit } from './visits.ts'
 
 export type { Sql }
 
@@ -26,12 +28,14 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
   try {
     const url = new URL(request.url)
     const route = `${request.method} ${url.pathname}`
-    if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player'), url.searchParams.has('week') ? weekOf() : url.searchParams.has('today') ? today() : null))
+    if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player'), url.searchParams.has('week') ? weekOf() : url.searchParams.has('today') ? today() : null, url.searchParams.get('run')))
     if (route === 'GET /api/world') return json(await world(sql, url.searchParams.get('player'), url.searchParams.has('week')))
     if (route === 'GET /api/run') return json(await run(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player') ?? ''))
     if (route === 'POST /api/beat') {
       limit(`beat ${request.headers.get('x-real-ip') ?? 'local'}`, 60)
-      await beat(sql, await read(request, 1000))
+      const b = await read(request, 6000)
+      if (b.v === 2) await visit(sql, b, request.headers.get('x-vercel-ip-country'))
+      else await beat(sql, b)
       return new Response(null, { status: 204, headers })
     }
     if (route === 'GET /api/numbers') {
@@ -40,8 +44,9 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
       if (!isOwner(url.searchParams.get('key'))) throw new Refusal(404, 'not found')
       const quiet = { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' }
       if (url.searchParams.has('names')) return new Response((await names(sql)).join('\n'), { headers: { ...quiet, 'content-type': 'text/plain; charset=utf-8' } })
-      const n = await numbers(sql)
-      return url.searchParams.has('json') ? json(n) : new Response(page(n), { headers: { ...quiet, 'content-type': 'text/html; charset=utf-8' } })
+      const days = Math.min(366, Math.max(1, Math.floor(Number(url.searchParams.get('days'))) || 30))
+      const [n, r] = await Promise.all([numbers(sql), report(sql, days)])
+      return url.searchParams.has('json') ? json({ ...n, report: r }) : new Response(page(n, r), { headers: { ...quiet, 'content-type': 'text/html; charset=utf-8' } })
     }
     const from = request.headers.get('x-real-ip') ?? 'local'
     if (route === 'GET /api/league') {
@@ -86,7 +91,7 @@ async function read(request: Request, most = 70_000): Promise<Record<string, unk
 }
 
 /** Everyone's best, or only the bests set since a day, UTC. */
-async function board(sql: Sql, name: string, player: string | null, since: string | null = null) {
+async function board(sql: Sql, name: string, player: string | null, since: string | null = null, run: string | null = null) {
   if (!stageOf(name)) throw new Refusal(404, 'no such board')
   const rows = await sql(
     `with ranked as (
@@ -97,7 +102,18 @@ async function board(sql: Sql, name: string, player: string | null, since: strin
      select * from ranked where place <= $2 or player = $3 order by place`,
     [name, TOP, player && PLAYER.test(player) ? player : '', `${since ?? '2000-01-01'}T00:00:00Z`],
   )
-  return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r), before: since ? [] : await earlier(sql, name) }
+  return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r), before: since ? [] : await earlier(sql, name), ...(run !== null && { would: await would(sql, name, player, Number(run)) }) }
+}
+
+/** Where a run would land if it went up now, and whose is the next one to beat. value: what the board sorts by. Nothing is written. */
+async function would(sql: Sql, name: string, player: string | null, value: number) {
+  if (!Number.isSafeInteger(value) || Math.abs(value) > 2 ** 31 - 1) throw new Refusal(400, 'bad request')
+  const me = player && PLAYER.test(player) ? player : ''
+  const [[n], [above]] = await Promise.all([
+    sql('select (count(*) filter (where value <= $2))::int as ahead, count(*)::int as others from runs where board = $1 and player <> $3', [name, value, me]),
+    sql('select name, ticks, score from runs where board = $1 and player <> $3 and value <= $2 order by value desc, created_at desc limit 1', [name, value, me]),
+  ])
+  return { place: Number(n.ahead) + 1, total: Number(n.others) + 1, above: above ?? null }
 }
 
 /** Bests from when the cars drove differently: to read, not to beat. One per player, off the older boards of the same road. */

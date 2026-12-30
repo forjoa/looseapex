@@ -1,4 +1,5 @@
 import { explain, type Account } from '../account.ts'
+import type { Action } from '../config/events.ts'
 import { account as A } from '../config/account.ts'
 import { callGuest, loadPlayer } from '../player.ts'
 import { cleanName } from '../sim/player-name.ts'
@@ -19,9 +20,9 @@ export class Profile {
   private note = ''
   private busy = false
   /** The name is another one, or the progress is: draw or load what shows it. */
-  private actions: { named(): void; reload(): void }
+  private actions: { named(): void; reload(): void; did(what: Action): void }
 
-  constructor(root: HTMLElement, account: Account, actions: { named(): void; reload(): void }) {
+  constructor(root: HTMLElement, account: Account, actions: { named(): void; reload(): void; did(what: Action): void }) {
     this.root = root
     this.account = account
     this.actions = actions
@@ -89,13 +90,13 @@ export class Profile {
       ],
       create: () => [
         this.form('Create account', [name, secret, el('p', { className: 'fine', textContent: 'Your name, points and best runs are public on the boards. We ask for no e-mail, so nobody can send you a lost password: write it down.' })],
-          (get) => void this.run(() => account.create(get('name'), get('password')), 'Done. Your progress is safe.')),
+          (get) => void this.run(() => account.create(get('name'), get('password')).then(() => this.actions.did('account')), 'Done. Your progress is safe.')),
       ],
       open: () => {
         const mine = this.field('Name', 'name', { maxLength: 16, autocomplete: 'username' })
         const old = this.field('Password', 'password', { type: 'password', maxLength: A.longest, autocomplete: 'current-password' })
         return [this.form('Sign in', [mine, old, el('p', { className: 'fine', textContent: 'What you earned here as a guest is added to it.' })],
-          (get) => void this.run(async () => { await account.signIn(get('name'), get('password')); this.actions.reload() }, ''))]
+          (get) => void this.run(async () => { await account.signIn(get('name'), get('password')); this.actions.did('sign-in'); this.actions.reload() }, ''))]
       },
       name: () => [this.form('Change name', [name], (get) => {
         // Nobody else has seen a guest's name yet: nothing to ask for.

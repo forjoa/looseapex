@@ -3,7 +3,7 @@ import { rush } from '../config/highway.ts'
 import type { RaceEvent, RacePhase } from '../sim/race.ts'
 import type { Run } from '../sim/run.ts'
 import { currentNotes, paceNotes, type Note } from '../sim/pace-notes.ts'
-import type { Row, Standings, World } from '../board.ts'
+import type { Row, Standings, World, Would } from '../board.ts'
 import { EARNED } from '../config/economy.ts'
 import { guestName } from '../player.ts'
 import { sumOf, type Earnings } from '../sim/meter.ts'
@@ -22,6 +22,7 @@ export const formatTime = (ticks: number) => {
 export const formatScore = (n: number) => Math.floor(n).toLocaleString('en-GB')
 /** A run in its own currency: points in the arena, time everywhere else. */
 export const formatRun = (r: { ticks: number; score?: number }) => (r.score === undefined ? formatTime(r.ticks) : `${formatScore(r.score)} points`)
+const ordinal = (n: number) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
 const formatPoints = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${formatScore(Math.abs(n))}`
 const formatDelta = (ticks: number) => `${ticks > 0 ? '+' : ticks < 0 ? '−' : '±'}${(Math.abs(ticks) / 60).toFixed(2)}`
 
@@ -147,7 +148,8 @@ export interface HudActions {
   list(text: string): void
   playBoard(): void
   shareBoard(): void
-  post(name: string): void
+  /** card: from the result, not from the board. */
+  post(name: string, card: boolean): void
   race(player: string): void
   leaveBoard(): void
   change(s: Settings): void
@@ -218,6 +220,11 @@ export class Hud {
         <p class="big" data-el="resultTime"></p>
         <p class="sub" data-el="resultSub"></p>
         <div data-el="extra"></div>
+        <form class="claim" data-el="claim" hidden>
+          <p role="status"><b data-el="claimPlace"></b><span data-el="claimNext"></span></p>
+          <div data-el="claimName"><input name="name" aria-label="Your name on the board" maxlength="16" autocomplete="nickname" spellcheck="false" required /><button>Post it</button></div>
+          <p class="fine" data-el="claimNote"></p>
+        </form>
         <p class="earned" data-el="earned" hidden></p>
         <button class="main" data-act="restart">Go again <kbd data-el="againKey">R</kbd></button>
         <div class="row">
@@ -273,6 +280,7 @@ export class Hud {
         </div>
         <div class="pane" id="pane-Profile" role="tabpanel">
           <div data-el="profile"></div>
+          <label>Count my visits, without a name <input type="checkbox" data-set="counted" ${settings.counted ? 'checked' : ''} /></label>
           <div class="danger" data-el="danger" hidden>
             <p>Danger zone</p>
             <button data-act="leave" data-el="leave">Remove my runs from the boards</button>
@@ -317,7 +325,15 @@ export class Hud {
       e.preventDefault()
       const field = this.el.post.querySelector('input')!
       field.blur()
-      actions.post(field.value)
+      actions.post(field.value, false)
+    })
+    this.el.claim.addEventListener('submit', (e) => {
+      e.preventDefault()
+      // It came up under a finger that was on its way to another button.
+      if (performance.now() - this.claimedAt < 700) return
+      const field = this.el.claim.querySelector('input')!
+      field.blur()
+      actions.post(field.value, true)
     })
     this.el.list.addEventListener('submit', (e) => {
       e.preventDefault()
@@ -335,6 +351,7 @@ export class Hud {
       if (t.dataset.set === 'quality') settings.quality = t.value as QualityChoice
       if (t.dataset.set === 'ghost') settings.ghost = t.checked
       if (t.dataset.set === 'notes') settings.notes = t.checked
+      if (t.dataset.set === 'counted') settings.counted = t.checked
       if (t.dataset.set === 'manual') settings.manual = !!t.value
       if (t.dataset.set === 'tune') settings.tune = Number(t.value)
       actions.change(settings)
@@ -453,6 +470,7 @@ export class Hud {
     parts.push(...extra)
     if (!parts.length && this.race.terrain) parts.push('your ghost will be waiting')
     this.el.extra.innerHTML = more
+    this.el.claim.hidden = true
     this.text('resultSub', parts.join(', '))
     this.el.resultTime.dataset.tone = (over === null ? best : met) || won ? 'good' : ''
     this.text('share', 'Challenge a friend')
@@ -570,6 +588,26 @@ export class Hud {
       li.append(line)
       return li
     }))
+  }
+
+  private claimedAt = 0
+  /** On the result: the place the best run would take, or has, and the next one to beat. name: to post it under, null once it is up. */
+  claim({ place, total, above }: Would, name: string | null, fresh: boolean) {
+    const of = total === 1 ? 'the first on this board' : `${ordinal(place)} of ${total}`
+    this.text('claimPlace', name === null ? `You are ${of}` : fresh ? `You would be ${of}` : `Your best would be ${of}`)
+    // Names come from strangers: text nodes only.
+    this.text('claimNext', above ? `Next to beat: ${above.name}, ${above.score === null ? formatTime(above.ticks) : formatScore(above.score)}` : total > 1 ? 'Nobody is ahead of you' : '')
+    const field = this.el.claim.querySelector('input')!
+    if (name !== null && !field.value) field.value = name
+    this.el.claimName.hidden = name === null
+    this.claiming(name === null ? '' : 'The name and the run become public. Later bests post themselves.')
+    if (this.el.claim.hidden) this.claimedAt = performance.now()
+    this.el.claim.hidden = false
+  }
+  /** What is happening to it. */
+  claiming(text: string) {
+    this.text('claimNote', text)
+    this.el.claimNote.hidden = !text
   }
 
   /** On the result: where the run landed. */

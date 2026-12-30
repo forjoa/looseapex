@@ -15,7 +15,8 @@ create index if not exists runs_rank on runs (board, value, created_at);
 create unique index if not exists runs_copy on runs (board, md5(trace));
 create index if not exists runs_player on runs (player);
 
--- Sums per day, nothing else: 'start pass', 'left coast 2', 'fps full'. The server makes it by itself if it is missing.
+-- Sums per day, nothing else: 'start pass', 'left coast 2', 'fps full'. The server makes it by itself if it is missing,
+-- and visits and visit_days next to it: see TABLES in visits.ts, and docs/analytics.md for how long anything is kept.
 create table if not exists counts (
   day date not null,
   what text not null,

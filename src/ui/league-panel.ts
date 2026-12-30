@@ -1,4 +1,5 @@
 import { carById } from '../config/cars.ts'
+import type { Action } from '../config/events.ts'
 import { cleanCode, league as L } from '../config/league.ts'
 import { allStages } from '../config/stages.ts'
 import { explain, type Invitation, type League, type Leagues } from '../league.ts'
@@ -32,8 +33,10 @@ export class LeaguePanel {
   private sure = ''
   private onJoined: () => void
   private url: (code: string) => string
+  private did: (what: Action) => void
 
-  constructor(parent: HTMLElement, leagues: Leagues, invited: string | null, url: (code: string) => string, onJoined: () => void) {
+  constructor(parent: HTMLElement, leagues: Leagues, invited: string | null, url: (code: string) => string, onJoined: () => void, did: (what: Action) => void) {
+    this.did = did
     this.leagues = leagues
     this.invited = invited
     this.url = url
@@ -127,7 +130,8 @@ export class LeaguePanel {
     })
     return f
   }
-  private joined() {
+  private joined(how: Action) {
+    this.did(how)
     this.invited = null
     this.adding = false
     this.at = this.leagues.list.length - 1
@@ -141,7 +145,7 @@ export class LeaguePanel {
       el('h2', { textContent: i?.name ?? code }),
       el('p', { className: 'sub', textContent: i ? `${i.members} ${i.members === 1 ? 'driver' : 'drivers'}, ${i.weekly ? 'new every Monday' : 'all time'}` : 'Looking for the league…' }),
       this.talk,
-      this.form([this.nickname(), el('button', { className: 'main', textContent: 'Join' }), this.fine()], (get) => void this.run(() => this.leagues.join(get('nick'), code), () => this.joined())),
+      this.form([this.nickname(), el('button', { className: 'main', textContent: 'Join' }), this.fine()], (get) => void this.run(() => this.leagues.join(get('nick'), code), () => this.joined('league-join'))),
     ]
   }
   private fine() {
@@ -159,7 +163,7 @@ export class LeaguePanel {
         el('label', {}, 'Name of the league', el('input', { type: 'text', name: 'title', maxLength: L.name, required: true, autocomplete: 'off', spellcheck: false })),
         el('label', { className: 'tick' }, el('input', { type: 'checkbox', name: 'weekly', checked: true }), 'Points start again every Monday'),
         el('button', { className: 'main', textContent: 'Create a league' }),
-      ], (get) => void this.run(() => this.leagues.create(get('nick'), get('title'), !!get('weekly')), () => this.joined())),
+      ], (get) => void this.run(() => this.leagues.create(get('nick'), get('title'), !!get('weekly')), () => this.joined('league-create'))),
       this.form([
         el('label', {}, 'Or join with a code', el('input', { type: 'text', name: 'code', className: 'code', maxLength: 12, required: true, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, placeholder: 'ABC234' })),
         el('button', { className: 'second', textContent: 'Join' }),
@@ -169,7 +173,7 @@ export class LeaguePanel {
         void this.run(async () => {
           if (!code) throw new Error('no league')
           await this.leagues.join(nick, code)
-        }, () => this.joined())
+        }, () => this.joined('league-join'))
       }),
       this.fine(),
       ...(any ? [button('Back', () => { this.adding = false; this.draw() })] : []),
@@ -250,6 +254,7 @@ export class LeaguePanel {
   }
 
   private async share(l: League, b: HTMLButtonElement) {
+    this.did('share-league')
     const url = this.url(l.code)
     const text = `Join my league "${l.name}" on looseapex. Code ${l.code}`
     try {

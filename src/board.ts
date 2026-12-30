@@ -25,6 +25,13 @@ export interface Standings {
   before?: Row[]
 }
 
+/** Where a run would land if it went up now, and the next one to beat. */
+export interface Would {
+  place: number
+  total: number
+  above: { name: string; ticks: number; score: number | null } | null
+}
+
 /** Everybody's points from all driving, whatever the mode. */
 export interface World {
   total: number
@@ -66,6 +73,12 @@ export class Board {
     await this.identify()
     const path = `/api/board?${new URLSearchParams({ board: this.id, ...(this.me && { player: this.me }), ...(week && { week: '1' }) })}`
     return remembered<Standings>(path)
+  }
+  /** Asks only: nothing goes up. Null once the board is closed. */
+  async would(run: { ticks: number; score?: number }): Promise<Would | null> {
+    await this.identify()
+    const s = await ask<Standings & { would: Would }>(`/api/board?${new URLSearchParams({ board: this.id, ...(this.me && { player: this.me }), run: String(run.score === undefined ? run.ticks : -Math.floor(run.score)) })}`)
+    return s.open ? s.would : null
   }
   async world(week = false): Promise<World> {
     await this.identify()

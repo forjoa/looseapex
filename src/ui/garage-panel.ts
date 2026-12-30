@@ -3,6 +3,7 @@ import { STATS, engineId, itemById, pointId, workshop, type Item, type Stat } fr
 import { buildFor, chooseBuild, hasEngine, movePoint, pointsOf } from '../garage.ts'
 import { choosePaint, has, howTo, paintOf, paints, type Paint } from '../paints.ts'
 import { chooseSound, soundOf, sounds, type SoundId } from '../sounds.ts'
+import type { Action } from '../config/events.ts'
 import { legs } from '../legs.ts'
 import type { Wallet } from '../wallet.ts'
 import { formatScore } from './hud.ts'
@@ -14,6 +15,8 @@ export interface GarageActions {
   /** The next car, or the one before. */
   turn(by: number): string
   changed(): void
+  did(what: Action): void
+  sound(id: string): void
   /** Its engine, up and down once. */
   hear(): void
   hush(): void
@@ -110,6 +113,7 @@ export class GaragePanel {
     else if (d.engine) this.swap(d.engine)
     else if (d.sound) {
       chooseSound(this.car, d.sound as SoundId)
+      this.act.sound(d.sound)
       this.act.hear()
     }
     else if (d.buy !== undefined) this.buy()
@@ -155,6 +159,7 @@ export class GaragePanel {
       return
     }
     this.wish = null
+    this.act.did(wish.type === 'paint' ? 'buy-paint' : wish.id.startsWith('engine-') ? 'buy-engine' : 'buy-point')
     const p = paints.find((x) => x.item === wish.id)
     this.note = p ? `${title(wish.name)} is yours.` : wish.id.startsWith('point-') ? 'One more point to give out.' : `${title(wish.name)} is in.`
     if (p) this.wear(p)

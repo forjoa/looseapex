@@ -89,7 +89,8 @@ server.stdout.on('data', (d) => beats.push(...String(d).split('\n').filter((l) =
   await d.page.waitForFunction(() => looseapex.race.phase === 'racing')
   await d.page.goto('about:blank')
   await new Promise((r) => setTimeout(r, 1200))
-  check('one small message when the page closes', beats.length >= 1 && beats.at(-1).length < 200 && JSON.parse(beats.at(-1).slice(5)).starts === 1, beats.at(-1))
+  const said = beats.map((b) => JSON.parse(b.slice(5)))
+  check('small messages, and what was driven is in them', beats.length >= 1 && beats.every((b) => b.length < 700) && said.some((b) => Object.keys(b.sums).some((k) => k.startsWith('start '))), beats.at(-1))
   await d.browser.close()
 }
 
