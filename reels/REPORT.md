@@ -1,6 +1,6 @@
 # Reels report
 
-**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round", `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`; under "Fourth round", `tienda-bed`, `diario-bed`, `fisica2-bed`, `tandem-bed`, `noche-bed`, `forko-bed`, `moto-bed` and `numeros-bed`; under "Fifth round", `humo-bed`, `japon-bed`, `m5-bed`, `v8-bed`, `electrico-bed`, `japos-bed`, `xalapa-bed` and `coches-v2-bed`; under "Sixth round" at the end, `patas-bed`, `chiron-bed`, `interfaz-bed`, `giro-bed`, `peugeot-bed`, `yaris-bed`, `bowl-bed`, `stats-bed`, `perfil-bed` and `numeros2-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
+**Read this first.** The owner has banned everything filmed with the old car models. Do not upload `white-ferrari`, `3am`, `confesion`, `shake-highway`, `shake-offroad`, any `*-engine.mp4`, or the first `sonido.mp4`, `todo.mp4`, `bug.mp4` and `debate.mp4`. The first takes of `mejora-bed.mp4` (commit `b752197`) and `todo-bed.mp4` (commit `85bd643`) are banned too: the truck in them has see-through wheels. Anyone who downloaded them before this note must download them again. The first take of `delinquent-bed.mp4` (commit `aae04bc`), the one with the slides, is banned as well: the owner does not want sliding. What may be used: under "Second round", `mejora-bed`, `sonido-bed`, `todo-bed`, `bug-bed`, `debate-bed` and `delinquent-bed`; under "Third round", `roster-bed`, `gracias-bed`, `fisica-bed`, `puntos-bed`, `reto-bed`, `cozy-bed`, `nieve-bed` and `edit-bed`; under "Fourth round", `tienda-bed`, `diario-bed`, `fisica2-bed`, `tandem-bed`, `noche-bed`, `forko-bed`, `moto-bed` and `numeros-bed`; under "Fifth round", `humo-bed`, `japon-bed`, `m5-bed`, `v8-bed`, `electrico-bed`, `japos-bed`, `xalapa-bed` and `coches-v2-bed`; under "Sixth round" at the end, `patas-bed`, `chiron-bed`, `interfaz-bed`, `giro-bed`, `peugeot-bed`, `yaris-bed`, `bowl-bed`, `stats-bed`, `perfil-bed` and `numeros2-bed`; under "Seventh round" at the end, `cozy2-bed`, `atardecer-bed` and `reflejos-bed`. Anything not named in this list is not to be posted. Where a section above that has a file of the same name, the file has been replaced and the later section counts.
 
 How these were made, once for all of them:
 
@@ -2204,5 +2204,144 @@ What does stand out: the highway spreads the cars far more than the roads do (cr
 ## To decide
 
 The first and last day of a visit are kept on the player's device. That is not a cookie, but in the EU the ePrivacy rules may still ask for consent. There is a switch in the settings and a line in the footer; asking first is a one-line change of the default plus a question on screen. This is not legal advice.
+
+# Seventh round: warmer light, and the sun in the paint
+
+v4.25.0, merged as #54, deployed and checked live on 30 December 2026.
+
+## What changed in the game
+
+- **Colour:** asphalt is no longer lilac, colours are richer, shadows deeper, lights warm when the sun is low. Night, rain and snow keep their cold.
+- **Reflections, the comment left undone:** the sun flashes on the bodywork and shows on glass, lacquer and road. The reflections are baked once from the sky's own colours. Nothing is mirrored live.
+- **Sky:** warm haze along the horizon, more of it towards the sun.
+- **Setting:** settings, picture, light: cozy (default) or classic. It changes while the game runs, and clips are filmed in the light the player has chosen.
+- Nothing in the driving changed: physics stays at 7, times and ghosts stand.
+
+## Before and after
+
+Same car, road, metre and camera. Only the traffic differs, because it moves by itself.
+
+| file | what |
+| --- | --- |
+| `cozy-graphics/highlights.jpg` | four scenes, large |
+| `cozy-graphics/contact-sheet-chase.jpg` | 14 scenes from behind |
+| `cozy-graphics/contact-sheet-side.jpg` | 14 scenes from the side |
+| `cozy-graphics/contact-sheet-sun.jpg` | 14 scenes looking towards the sun |
+
+**The reference:** only the cover of that reel could be seen from here, without an account. The direction (richer ground, warm light, deep soft shadows) comes from that cover and from the order, not from watching the video.
+
+## What it costs
+
+GPU time for one frame at 1366x768, v4.24.1 against v4.25.0. 60 fps leaves 16.7 ms.
+
+| tier | road | before | after | change |
+| --- | --- | ---: | ---: | ---: |
+| low | pass | 1.237 ms | 1.241 ms | +0.3 % |
+| low | coast | 1.140 ms | 1.121 ms | -1.7 % |
+| low | highway | 0.983 ms | 0.901 ms | -8.3 % |
+| medium | pass | 1.45 ms | 1.52 ms | +5 % |
+| high | pass | 1.46 ms | 1.49 ms | +2 % |
+| medium and high | highway | 1.21 ms | 1.18 ms | -2.5 % |
+
+- **Low tier on a graphics chip: no regression.** The first version did cost 4 to 10 % there. Clouds and sea now read their noise from a small texture instead of working it out, and that pays for the light.
+- **Without any graphics chip, drawn by the processor, the pass is 3 to 6 % slower.** Coast is the same within the noise, highway 4 % faster.
+- **Dropped on the low tier because it cost time:** the sun in the lacquer (glass, flash and road keep it) and the finest grain of the ground.
+- All of this was measured on this laptop at the low setting, not on an old computer.
+- 534 tests pass. Bundle 2391.8 kB, 2389.6 before.
+
+## A fault in the earlier reels
+
+The filming rig loaded some colours before the road's own palette was set, so **part of the landscape in earlier reels has the colours of the pass**. It shows most in the desert: in `yaris-bed` the mountains are green, and in the game they are red. Cars, driving and words are right. It is fixed for this round. The older files were not filmed again, because nobody asked for it.
+
+# The three reels
+
+Filmed on v4.25.0 with the usual rig: a script drives with a player's controls and the game's own physics, 60 new pictures a second, drawn at twice the size and scaled down. Nothing is slowed down. Lettering is Space Grotesk Bold. Voice about 1.15 times the usual speed, no pause inside a line, Mexican Spanish.
+
+## C1. cozy2-bed.mp4, "hicimos el juego más cozy"
+
+| | |
+| --- | --- |
+| file | `cozy2-bed.mp4`, no voice and no music in it |
+| cover | `cozy2-cover.jpg`: the truck in the desert, half before and half now |
+| duration | 21.35 s, 1281 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 44.3 MB |
+| audio | engine, tyres and wind only, -16.8 LUFS, peak -7.8 dBFS, hiss -46.3 dB, worst half second -26.5 dB |
+| black or frozen frames | none found |
+
+- The same drive filmed twice, once on the build before (v4.23.0, whose picture is the same as v4.24.1) and once on v4.25.0. Same metre, same camera. A white line passes and changes the light. Eight shots.
+- "Pesa lo mismo" is true for the low setting on a graphics chip, see the table above. It is not true for medium and high, so do not shorten the line.
+- The button is real: settings, picture, light: classic. The shot goes back to the old light while the line says so.
+- The gravel above about 4 kHz is turned down by 14 dB.
+
+### Voiceover script, cozy2
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 2.13 s | Hicimos el juego más cozy. | El juego, más cozy |
+| 2.52 s | 5.22 s | Mismo carro, misma curva. Antes, y ahora. | Mismo carro, misma curva |
+| 5.52 s | 7.80 s | Los colores ya no se ven lavados. | Ya no se ve lavado |
+| 8.12 s | 10.43 s | El asfalto ya es asfalto, no lila. | Asfalto, no lila |
+| 10.72 s | 12.75 s | Y la luz, de las seis de la tarde. | Luz de 6 de la tarde |
+| 13.07 s | 15.84 s | En calidad baja pesa lo mismo. Lo medimos. | En calidad baja, pesa lo mismo |
+| 16.12 s | 18.90 s | ¿Te gustaba antes? Hay un botón y lo regresas. | ¿Te gustaba antes? Hay botón |
+| 19.17 s | 20.79 s | ¿Antes o ahora? Te leo. | ¿Antes o ahora? |
+
+Voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## C2. atardecer-bed.mp4, the drive into the sunset, for a song
+
+| | |
+| --- | --- |
+| file | `atardecer-bed.mp4`, no voice and no music in it |
+| cover | `atardecer-cover.jpg`: the wheel, the open road and the sun low over it |
+| duration | 33.00 s, 1980 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 33.2 MB |
+| audio | engine, tyres and wind only, -19.0 LUFS, peak -11.8 dBFS, hiss -48.8 dB, worst half second -37.8 dB |
+| black or frozen frames | none found |
+
+- One take without a cut, from the driver's seat of the roadster, on the coast road of the cruise mode, at a steady 85 km/h. No lettering in the picture and no voice.
+- **Where to lay the song:** the sun comes in from the right at **7.2 s** and everything turns gold. Put the drop or the first line of the chorus there: **song start = time of the drop in the song minus 7.2 s**. A drop at 0:45 means starting the song at 0:37.8. This is an estimate from the picture; no song was tried.
+- Other marks: the sun is in the middle of the road from 10 to 11 s, leaves at 20.4 s in a bend, and is back at 28.2 s for the end.
+- Engine at -19 LUFS. Keep it about 12 to 15 dB under the song, or mute it. Use a song from the Instagram library, so that the rights are covered.
+- Caption that would fit: "POV: ya saliste, y te vas por la larga."
+- The light is a low golden sun, not a red sky. The coast road has no later hour before night.
+
+## C3. reflejos-bed.mp4, reflections, as asked
+
+| | |
+| --- | --- |
+| file | `reflejos-bed.mp4`, no voice and no music in it |
+| cover | `reflejos-cover.jpg`: the red car at dusk with the sun on its bumper |
+| duration | 18.80 s, 1128 frames, 60 fps, widest gap 16.7 ms |
+| resolution | 1080x1920, H.264 + AAC |
+| size | 40.5 MB |
+| audio | engine, tyres and wind only, -16.8 LUFS, peak -8.4 dBFS, hiss -49.8 dB, worst half second -31.2 dB |
+| black or frozen frames | none found |
+
+- Twelve cars. Every flash on the bodywork is the game's own, at the angle where that car would throw the sun at you. The soft glow at the lamps of some cars is their lights, not a reflection.
+- "Todos los carros" is true: the fourteen cars share the same paint, and the bike has the flash as well.
+- Answer the comment that asked for "reflejos" with the link to this reel.
+
+### Voiceover script, reflejos
+
+| from | to | say, word for word | caption on screen meanwhile |
+| --- | --- | --- | --- |
+| 0.12 s | 1.63 s | Nos pidieron reflejos. | Nos pidieron reflejos |
+| 1.92 s | 3.86 s | Y se nos pasó. Ya, ya quedaron. | Se nos pasó. Ya quedaron |
+| 4.12 s | 5.75 s | El sol pega en la lámina. | El sol en la lámina |
+| 6.02 s | 8.38 s | Se te va resbalando por todo el carro. | Se resbala por todo el carro |
+| 8.67 s | 10.24 s | Se asoma en los vidrios. | Se asoma en los vidrios |
+| 10.52 s | 12.36 s | Y se tiende sobre el asfalto. | Y en el asfalto |
+| 12.62 s | 14.36 s | Lo traen todos los carros. | Todos los carros |
+| 14.82 s | 16.23 s | Gratis, como siempre. | Gratis, como siempre |
+| 16.82 s | 18.39 s | Tú lo pediste. ¿Qué sigue? | Tú lo pediste. ¿Qué sigue? |
+
+Voice at about -14 LUFS, engine ducked by about 10 dB while it speaks.
+
+## How they were checked
+
+Stills of every shot were looked at, and every file was scanned for black, frozen and repeated frames, and for things that sweep past the lens. Loudness, peaks and hiss were measured. **Nobody has listened to them, and no person has watched them through:** do both before posting.
 
 ALL DONE
