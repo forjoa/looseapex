@@ -148,5 +148,5 @@ export const bike: CarConfig = {
     keyCurve: 1.7,
   },
 
-  help: { ...crossover.help, traction: 1, calm: 6, deep: 0.1, deepCalm: 40, airUpright: 7, airDamping: 2 },
+  help: { ...crossover.help, corner: 0, steady: 0.6, traction: 1, calm: 6, deep: 0.1, deepCalm: 40, airUpright: 7, airDamping: 2 },
 }

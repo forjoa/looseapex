@@ -128,7 +128,8 @@ export function onHighway(cfg: CarConfig): CarConfig {
     // Sharp tyres: they bite at once, and dodging is a matter of tenths.
     tyres: { ...tyres, gripFront: Math.max(tyres.gripFront, 1.02) * 1.65, gripRear: Math.max(tyres.gripRear, 1.06) * 1.78, peak: 0.45 },
     steering: { ...cfg.steering, lock: lock as unknown as CarConfig['steering']['lock'], rateIn: 7, rateOut: 14, rateSpeedLoss: 0, keyCurve: 1.4 },
-    help: { ...cfg.help, calm: 3.5, steady: 0 },
+    // Glued down already: none of what helps a car round a corner on a road.
+    help: { ...cfg.help, calm: 3.5, steady: 0, corner: 0, plough: 1, ploughFrom: 1, ploughOver: 0.5, ploughFree: 0 },
     suspension: { ...cfg.suspension, rollInfluence: Math.min(cfg.suspension.rollInfluence, 0.4) },
     drivetrain: { ...d, power, maxForce: d.maxForce * 1.15, drag: power / (top * top * top), gears: [17, 28, 40, 52, 66, 96] },
   }

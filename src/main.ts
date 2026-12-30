@@ -612,7 +612,7 @@ async function start() {
         hud.message(`${race.drift ? '−' : '+'}${game.respawnPenalty} seconds`, 'bad')
         break
       case 'zone':
-        hud.message(`zone cleared +${e.bonus.toLocaleString('en-GB')}`, 'good', 1.6)
+        hud.message(`${e.clean ? 'full circle' : 'ring closed'} +${e.bonus.toLocaleString('en-GB')}`, 'good', 1.6)
         break
       case 'dropped':
         hud.message(`x${e.multiplier} lost`, 'bad', 0.9)

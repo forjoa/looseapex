@@ -33,7 +33,7 @@ export const hatch: CarConfig = {
     rollInfluence: 0.5,
   },
 
-  tyres: { gripFront: 1.11, gripRear: 1.16, peak: 1, tail: 0.82, spin: 0.46, drag: 0.33, offroad: { grip: 1, rolling: 1 } },
+  tyres: { gripFront: 1.11, gripRear: 1.16, peak: 1, tail: 0.82, spin: 0.44, drag: 0.33, offroad: { grip: 1, rolling: 1 } },
 
   drivetrain: {
     ...crossover.drivetrain,
@@ -60,5 +60,5 @@ export const hatch: CarConfig = {
     keyCurve: 1.8,
   },
 
-  help: { ...crossover.help, calm: 0.6, steady: 0.9 },
+  help: { ...crossover.help, calm: 0.55, steady: 0.35, deepCalm: 13 },
 }

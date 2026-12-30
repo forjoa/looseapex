@@ -4,7 +4,7 @@
  * RATES with it, and runs driven on the old numbers are turned away from the leagues instead of
  * being paid differently in two places.
  */
-export const RATES = 1
+export const RATES = 2
 
 /** What a point was earned with. The order is the order they are listed in. */
 export const EARNED = ['drift', 'pass', 'pace', 'clean', 'welcome'] as const
@@ -21,7 +21,7 @@ export const economy = {
      * chains. A circle can be held there without touching anything, so most of it is paid for
      * cleared zones: `idle` is the share without one, and `zones` of them pay in full.
      */
-    arena: 0.006, idle: 0.12, zones: 4,
+    arena: 0.006, idle: 0.12, zones: 3,
   },
   /** Near misses on the highway, times the root of the multiplier: a long chain pays, but never runs away. */
   pass: { close: 3, razor: 7, threaded: 8 },

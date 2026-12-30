@@ -24,7 +24,7 @@ export const fastback: CarConfig = {
 
   suspension: { ...coupe.suspension, stiffness: 22, compression: 2.8, rebound: 4.2, antiRoll: 14, rollInfluence: 0.4 },
 
-  tyres: { gripFront: 1.1, gripRear: 1.17, peak: 1, tail: 0.78, spin: 0.455, drag: 0.4, offroad: { grip: 0.95, rolling: 1.1 } },
+  tyres: { gripFront: 1.1, gripRear: 1.17, peak: 1, tail: 0.78, spin: 0.42, drag: 0.4, offroad: { grip: 0.95, rolling: 1.1 } },
 
   drivetrain: {
     ...crossover.drivetrain,

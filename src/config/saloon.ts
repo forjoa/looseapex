@@ -24,7 +24,7 @@ export const saloon: CarConfig = {
 
   suspension: { ...coupe.suspension, stiffness: 22, compression: 2.7, rebound: 4.1, antiRoll: 11, rollInfluence: 0.46 },
 
-  tyres: { gripFront: 1.09, gripRear: 1.16, peak: 1, tail: 0.79, spin: 0.455, drag: 0.4, offroad: { grip: 0.95, rolling: 1.1 } },
+  tyres: { gripFront: 1.09, gripRear: 1.16, peak: 1, tail: 0.79, spin: 0.42, drag: 0.4, offroad: { grip: 0.95, rolling: 1.1 } },
 
   drivetrain: {
     ...crossover.drivetrain,

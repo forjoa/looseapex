@@ -44,16 +44,16 @@ export class ZoneMarker {
     this.time += dt
     if (this.at !== drift.cleared) {
       this.at = drift.cleared
-      const strip = (from: number, to: number) => {
+      const strip = (from: number, to: number, turns = 1) => {
         const pos: number[] = []
         const idx: number[] = []
-        for (let i = 0; i <= SEGMENTS; i++) {
+        for (let i = 0; i <= SEGMENTS * turns; i++) {
           const a = (i / SEGMENTS) * Math.PI * 2
           for (const d of [from, to]) {
             const [px, pz] = [x + Math.sin(a) * d, z + Math.cos(a) * d]
             pos.push(px, terrain.heightAt(px, pz) + 0.06, pz)
           }
-          if (i < SEGMENTS) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3)
+          if (i < SEGMENTS * turns) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3)
         }
         const g = new THREE.BufferGeometry()
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -63,10 +63,13 @@ export class ZoneMarker {
       this.ring.geometry.dispose()
       this.filled.geometry.dispose()
       this.ring.geometry = strip(r - 0.9, r)
-      this.filled.geometry = strip(r - 1.5, r - 0.2)
+      this.filled.geometry = strip(r - 1.5, r - 0.2, 2)
       this.wall.position.set(x, terrain.heightAt(x, z) - 0.6, z)
     }
-    this.filled.geometry.setDrawRange(0, Math.round(drift.fill * SEGMENTS) * 6)
+    // The paint follows the car round, from where the slide came in. Twice round, so that it can begin anywhere.
+    const drawn = Math.min(SEGMENTS, Math.round(drift.fill * SEGMENTS))
+    const first = Math.floor((drift.from / (Math.PI * 2) + 1) * SEGMENTS) % SEGMENTS
+    this.filled.geometry.setDrawRange((drift.turning > 0 ? first : (first - drawn + SEGMENTS) % SEGMENTS) * 6, drawn * 6)
     const color = drift.inside ? INSIDE : LIVE
     this.ring.material.color.copy(color)
     this.wall.material.color.copy(color)

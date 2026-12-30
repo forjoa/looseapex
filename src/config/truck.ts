@@ -33,7 +33,7 @@ export const truck: CarConfig = {
     rollInfluence: 0.85,
   },
 
-  tyres: { gripFront: 0.94, gripRear: 1.04, peak: 1, tail: 0.8, spin: 0.48, drag: 0.4, offroad: { grip: 1.27, rolling: 0.32 } },
+  tyres: { gripFront: 0.94, gripRear: 1.04, peak: 1, tail: 0.8, spin: 0.40, drag: 0.4, offroad: { grip: 1.27, rolling: 0.32 } },
 
   drivetrain: {
     ...crossover.drivetrain,
@@ -60,5 +60,5 @@ export const truck: CarConfig = {
     keyCurve: 1.6,
   },
 
-  help: { ...crossover.help, airUpright: 6, airDamping: 1.9, calm: 0.7 },
+  help: { ...crossover.help, airUpright: 6, airDamping: 1.9, calm: 0.7, corner: 0.28 },
 }

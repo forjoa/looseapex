@@ -33,7 +33,7 @@ export const roadster: CarConfig = {
     rollInfluence: 0.34,
   },
 
-  tyres: { gripFront: 1.1, gripRear: 1.12, peak: 1, tail: 0.78, spin: 0.5, drag: 0.4, offroad: { grip: 1, rolling: 1.05 } },
+  tyres: { gripFront: 1.1, gripRear: 1.12, peak: 1, tail: 0.78, spin: 0.41, drag: 0.4, offroad: { grip: 1, rolling: 1.05 } },
 
   drivetrain: {
     ...crossover.drivetrain,
@@ -60,5 +60,5 @@ export const roadster: CarConfig = {
     keyCurve: 1.8,
   },
 
-  help: { ...crossover.help, traction: 1.25, calm: 0.65, carry: 0.15, carryFrom: 18 },
+  help: { ...crossover.help, traction: 1.25, calm: 0.65, carry: 0.4 },
 }

@@ -12,7 +12,7 @@ import { encodeTrace } from '../src/sim/trace.ts'
 import { memoryDb } from '../server/dev.ts'
 import { handle } from '../server/handler.ts'
 import { isOpen, stageOf } from '../server/verify.ts'
-import { arenaBot, keyboardBot, skills } from '../tools/bot.ts'
+import { arenaBot, backingOff, keyboardBot, skills } from '../tools/bot.ts'
 import { newRace } from './helpers.ts'
 
 const sql = await memoryDb()
@@ -24,7 +24,7 @@ const call = async (path: string, body?: unknown) => {
 }
 const drive = (race: Race, skill: string, seed = 2) => {
   race.restart()
-  const bot = race.drift ? arenaBot(race, skills[skill], seed) : keyboardBot(race, skills[skill], seed)
+  const bot = race.drift ? arenaBot(race, skills[skill], seed) : backingOff(race, keyboardBot(race, skills[skill], seed))
   let missed = false
   race.onEvent = (e) => (missed ||= e.type === 'missed')
   for (let i = 0; race.phase !== 'finished'; i++) {

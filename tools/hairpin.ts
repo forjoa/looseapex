@@ -23,9 +23,9 @@ function line(s: number, inside: number) {
 }
 
 export interface Pass { seconds: number; widest: number }
-interface Plan { drift: boolean; brakeAt: number; entry: number; from: number }
+interface Plan { drift: boolean; brakeAt: number; entry: number; from: number; ease?: number }
 
-export function hairpin(car: CarConfig, surface: SurfaceId, { drift, brakeAt, entry, from: turnAt }: Plan): Pass {
+export function hairpin(car: CarConfig, surface: SurfaceId, { drift, brakeAt, entry, from: turnAt, ease = 1 }: Plan): Pass {
   const sim = new Simulation(RAPIER, { ...flatGround, surfaceAt: () => surface }, car)
   sim.place({ ...flatGround.start, x: 0, z: 0 })
   const v = sim.vehicle
@@ -59,6 +59,8 @@ export function hairpin(car: CarConfig, surface: SurfaceId, { drift, brakeAt, en
       Object.assign(c, { steer: 1, throttle: 1, handbrake: true })
       thrown = Math.abs(v.slip) > 0.4
     }
+    // In a slide the foot does half the steering: off it when the road runs out, back on once it has come round.
+    if (drift && thrown && s < STRAIGHT + ARC * 0.85 && off > 1) c.throttle = ease
     sim.step(c)
   }
   return done
@@ -68,8 +70,10 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 export function best(car: CarConfig, surface: SurfaceId, drift: boolean): Pass {
   let top: Pass = { seconds: Infinity, widest: 0 }
   for (const from of drift ? [-8, -5, -2, 1] : [0, 4]) for (const brakeAt of [14, 20, 27, 35, 45]) for (const entry of [7.5, 8.5, 9.5, 10.5, 11.5, 13]) {
-    const pass = hairpin(car, surface, { drift, brakeAt, entry, from })
-    if (pass.seconds < top.seconds) top = pass
+    for (const ease of drift ? [1, 0.4] : [1]) {
+      const pass = hairpin(car, surface, { drift, brakeAt, entry, from, ease })
+      if (pass.seconds < top.seconds) top = pass
+    }
   }
   return top
 }

@@ -34,7 +34,7 @@ export const coupe: CarConfig = {
     rollInfluence: 0.45,
   },
 
-  tyres: { gripFront: 1.08, gripRear: 1.12, peak: 1, tail: 0.8, spin: 0.48, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
+  tyres: { gripFront: 1.08, gripRear: 1.08, peak: 1, tail: 0.8, spin: 0.40, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
 
   drivetrain: {
     ...crossover.drivetrain,

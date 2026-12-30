@@ -24,6 +24,8 @@ export interface TyreAsk {
   angle: number
   /** N the ground can hold in any direction. */
   limit: number
+  /** Times that limit across the wheel: a tyre that rolls holds better sideways than it pulls. */
+  side: number
   /** Drive wanted, N, and brake wanted, N, positive. */
   drive: number
   brake: number
@@ -47,11 +49,12 @@ export function tyre(t: TyreAsk, out: { along: number; across: number; used: num
     out.used = 1
     return
   }
-  const hold = Math.min(t.limit * sideShare(t.angle, t.peak, t.slide), Math.abs(t.across) * t.stop)
+  const hold = Math.min(t.limit * t.side * sideShare(t.angle, t.peak, t.slide), Math.abs(t.across) * t.stop)
   let across = -Math.sign(t.across) * hold
   let along = t.drive - Math.sign(t.along) * Math.min(t.brake, Math.abs(t.along) * t.stop)
   // One budget for both directions: power takes side grip away, and that is how the gas steers.
-  const asked = Math.sqrt(along * along + across * across)
+  const wide = across / t.side
+  const asked = Math.sqrt(along * along + wide * wide)
   out.used = t.limit > 0 ? asked / t.limit : 0
   if (asked > t.limit) {
     along *= t.limit / asked
