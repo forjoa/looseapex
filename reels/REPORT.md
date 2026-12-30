@@ -1947,4 +1947,197 @@ Lay the voice over the bed clearly above the engine: voice at about -14 LUFS, en
 
 Every shot was looked at in stills and every file was scanned for black, frozen and repeated frames, and for things that sweep past the lens; five shots were filmed again because of what that showed. Loudness, peaks and hiss were measured. **Nobody has listened to them with ears**, and no person has watched them through: do both before posting.
 
+# Numbers since launch (read 30 December 2026, 14:35 UTC)
+
+Read-only: every query ran in a read-only transaction, and nothing in the database or the game was changed. Totals only; the only names here are nicknames that already stand on the public boards.
+
+**In one paragraph.** 1,822 runs begun and 1,159 ended since counting began on 27 December, six in ten of them on the highway or in rush hour. Seven nicknames on the boards, three of which came back on a later day. All 58 runs on the boards are real: driven again, they give the same result to the tick. One of them used the hard-shoulder trick, on a board that has been closed since 25 December. **The sample is tiny, and it includes the maker's own driving, which cannot be told apart in the sums.** Read it as hints, not as proof.
+
+## What the numbers can and cannot say
+
+| source | what it holds | since | blind spot |
+| --- | --- | --- | --- |
+| `counts` | runs begun, ended, begun again and left, per road and day | 27 Dec, 15:14 Madrid time | no player, no car, no hour. Phones that close without a word are missing, and so is anyone who asks not to be tracked |
+| `runs` | each player's best run on each board | 24 Dec | a better run replaces the older one and its date, so attempts and days are a minimum |
+| `points`, `leagues` | runs the server drove again and paid | 29 Dec, 21:55 UTC | at first only for league members, since v4.22.0 (30 Dec) for every name on a board |
+
+The board opened on the evening of 24 December. For 24, 25 and 26 December there are only bests, no run counts.
+
+## Totals
+
+| | |
+| --- | --- |
+| runs begun / ended | 1,822 / 1,159. On the highway and in rush hour, "ended" means crashed |
+| nicknames on the boards | 7. `joaquin` and `joaquin 2` look like one person, so probably 6 people |
+| bests standing on boards | 58 |
+| points paid by the server | 22,740 AP, for 82 runs by 2 players. AP earned without a name stays in the browser and cannot be counted |
+| leagues | 1, with 2 members |
+| accounts with a password | 1 (they arrived today, in v4.22.0) |
+| challenge (`dare`, since 29 Dec) | 27 begun, 14 finished |
+| new road (`daily`) | 66 begun, 12 finished |
+| rush hour | 258 begun, 219 ended |
+
+By day, UTC:
+
+| day | begun | ended | pages with 10 s of driving or more | challenge | new road | rush hour | names with a standing best from that day | new names | AP paid |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 24 Dec | not counted | not counted | not counted | - | - | - | 1 | 1 | - |
+| 25 Dec | not counted | not counted | not counted | - | - | - | 2 | 2 | - |
+| 26 Dec | not counted | not counted | not counted | - | - | - | 0 | 0 | - |
+| 27 Dec (from the afternoon) | 62 | 34 | 27 | - | 2 | 32 | 3 | 1 | - |
+| 28 Dec | 280 | 227 | 88 | - | 3 | 34 | 1 | 0 | - |
+| 29 Dec | 1,157 | 771 | 389 | 18 | 59 | 166 | 5 | 2 | 12,424 |
+| 30 Dec (until 14:35) | 323 | 127 | 83 | 9 | 2 | 26 | 3 | 1 | 10,316 |
+
+29 December alone is 64% of all runs. One big day is not a trend yet.
+
+## Do they come back
+
+Days on which a nickname left a trace (a standing best or paid points):
+
+| days seen | nicknames |
+| --- | --- |
+| 1 | 4 |
+| 2 | 1 |
+| 4 | 1 |
+| 5 | 1 |
+
+- **3 of 7 came back on a later day.** Of the four that did not, three arrived on 29 or 30 December and have hardly had the chance; the fourth is `joaquin 2`.
+- Days are a minimum: whoever came back without beating a best leaves no trace.
+- A run on the new road, the challenge or rush hour with a streak alive was reported by 15 pages.
+
+**Runs per player cannot be measured.** The sums hold no player, by design. What there is:
+
+| boards with a best on them | nicknames |
+| --- | --- |
+| 1 | 3 |
+| 3 | 1 |
+| 11 | 1 |
+| 12 | 1 |
+| 29 | 1 |
+
+Runs paid by the server: 41 each for the only two players it has paid. Two nicknames hold 40 of the 58 bests: this is a game with a few very keen drivers, and not yet a crowd.
+
+## Roads
+
+| road | begun | share | ended | ended / begun | begun again | left, by quarter of the road 1/2/3/4 | nicknames on its boards |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| highway | 846 | 46% | 772 | crash | 19 | - | 4 |
+| rush hour | 258 | 14% | 219 | crash | 7 | - | 4 |
+| touge | 154 | 8% | 21 | 14% | 118 | 6/3/4/3 | 2 |
+| mesa | 72 | 4% | 31 | 43% | 26 | 8/4/2/0 | 4 |
+| new road | 66 | 4% | 12 | 18% | 17 | 6/2/3/1 | 3 |
+| hills | 63 | 3% | 9 | 14% | 24 | 11/6/3/2 | 2 |
+| forest | 58 | 3% | 7 | 12% | 35 | 5/3/0/1 | 1 |
+| serpent | 46 | 3% | 22 | 48% | 9 | 5/4/3/1 | 2 |
+| old wood | 40 | 2% | 6 | 15% | 30 | 3/0/1/0 | 2 |
+| coast | 37 | 2% | 8 | 22% | 9 | 5/5/4/3 | 2 |
+| challenge | 27 | 1% | 14 | 52% | 7 | 4/1/1/0 | 3 |
+| bowl | 24 | 1% | 16 | 67% | 3 | 4/0/0/0 | 2 |
+| cruise, coast | 23 | 1% | no end | - | - | - | no board |
+| quarry | 20 | 1% | 9 | 45% | 1 | 5/2/1/2 | 0 |
+| proving ground | 19 | 1% | 2 | 11% | 7 | 3/2/3/0 | 1 |
+| ardennes | 19 | 1% | **0** | **0%** | 10 | 6/3/0/0 | 0 |
+| cruise, mountain | 16 | 1% | no end | - | - | - | no board |
+| pass | 13 | 1% | 6 | 46% | 5 | 2/0/0/0 | 3 |
+| xalapa | 10 | 1% | 3 | 30% | 6 | 0/0/1/0 | 1 |
+| cruise, forest | 8 | 0% | no end | - | - | - | no board |
+| docks | 3 | 0% | 2 | 67% | 0 | 1/0/0/0 | 0 |
+
+- **By ended runs:** highway 772, rush hour 219, mesa 31, serpent 22, touge 21, bowl 16, challenge 14, new road 12.
+- **By family:** highway and rush hour 1,104 runs (61%), roads and circuits with a finish line 644 (35%), cruise 47 (3%), drift 27 (1%).
+- On the roads with a finish line 150 of 644 runs got there (23%), 304 were begun again (47%), and 143 pages were closed on the way, half of them (69) in the first quarter.
+- 112 of the 118 restarts on the touge are from 30 December: probably one or two people chasing one time, not a crowd.
+- Touge, docks and Xalapa have only been out since the evening of 29 December. Their small numbers say nothing yet.
+
+## Cars and sounds
+
+**How often a car is driven is not measured.** Only the car of each standing best is known:
+
+| car | bests, all | nicknames | bests from 29 and 30 Dec |
+| --- | --- | --- | --- |
+| roadster | 20 | 4 | 20 |
+| boxer | 13 | 3 | 1 |
+| crossover | 8 | 4 | 0 |
+| bike | 5 | 3 | 4 |
+| coupe | 3 | 1 | 2 |
+| hatch | 2 | 1 | 0 |
+| six | 2 | 2 | 2 |
+| tourer | 2 | 1 | 2 |
+| truck | 2 | 1 | 1 |
+| rotary | 1 | 1 | 1 |
+
+- **The roadster holds 20 of the 33 bests of the last two days.** Three of those are from a challenge that hands everybody the roadster. The rest are choice, and may mean that it is too strong.
+- The other cars have no best at all. The three from today have been out for an hour or so.
+- Two of the 58 bests are in the open class, both in the roadster.
+
+**Sounds chosen: not measurable.** The choice stays in the player's browser. With an account it travels inside that player's private save; there is one, and it was not opened.
+
+## From visit to second race
+
+```mermaid
+flowchart LR
+    V["visits<br/>not measurable"] --> P["587 pages with 10 s<br/>of driving or more"]
+    P --> R["1,822 runs begun"]
+    P --> N["7 nicknames<br/>on a board"]
+    N --> S["4 with bests on<br/>two boards or more"]
+    N --> D["3 seen on<br/>a later day"]
+    N --> A["1 account"]
+```
+
+- **Visits: not measurable.** The game is on GitHub Pages, which gives no visitor numbers, and the game sends nothing if nobody drives. Request figures from Vercel were refused to this session (403), and Instagram cannot be read from here.
+- **First race: not measurable as people.** The nearest thing is 587 pages with ten seconds of driving or more. A page is not a person: changing road or car loads a new one, so one evening can be twenty pages.
+- **Second race: not measurable as a share.** At most 3.1 runs per page on average, and the sums do not say how many pages stopped at one.
+- What is solid is the last step: **587 driven pages and 7 names.** Even if a person makes twenty pages, most of them never put a name on a board.
+- For scale only: the repository page, not the game, was seen 42 times by 16 people up to 29 December.
+
+How it ran, on those 587 pages: 60 fps on 471 (80%), 30 to 57 on 88 (15%), under 30 on 28 (5%).
+
+## When they drive
+
+The run counts have no hour. This is the hour of the 58 standing bests, so treat it as a sketch: no hour has more than two different players in it. Mexico City is UTC-6, Madrid UTC+1.
+
+| UTC | Mexico City | Madrid | bests | without `joaquin` and `joaquin 2` |
+| --- | --- | --- | --- | --- |
+| 00 | 18 | 01 | 1 | 1 |
+| 01 | 19 | 02 | 8 | 8 |
+| **02** | **20** | **03** | **10** | **10** |
+| 03 | 21 | 04 | 5 | 5 |
+| 04 | 22 | 05 | 1 | 1 |
+| 13 | 07 | 14 | 6 | 2 |
+| 14 | 08 | 15 | 4 | 2 |
+| 15 | 09 | 16 | 1 | 1 |
+| 16 | 10 | 17 | 2 | 2 |
+| 17 | 11 | 18 | 5 | 0 |
+| 18 | 12 | 19 | 3 | 3 |
+| 20 | 14 | 21 | 1 | 0 |
+| 21 | 15 | 22 | 1 | 0 |
+| **22** | **16** | **23** | **9** | **9** |
+| 23 | 17 | 00 | 1 | 1 |
+
+Hours not listed have none. The peak is **01:00 to 04:00 UTC: 19:00 to 22:00 in Mexico City, 02:00 to 05:00 in Madrid**, with a second one at 22:00 UTC (16:00 and 23:00).
+
+## Are the top scores real
+
+**Yes, all 58.** Each run is stored as the driver's inputs. All of them were driven again here, each on the code of its own day (physics 2, 4, 5, 6 and 7), and every one gave the same time or score, to the tick and to the point.
+
+| check | result |
+| --- | --- |
+| driven again, same result | 58 of 58 |
+| the same inputs twice on a board | none. The closest pair, two bike runs on the touge 17 ticks apart, shares 68% of its ticks and parts after 12: the same line, not a copy |
+| hands | keys are held for about a fifth of a second and change 1 to 5 times a second, as fingers do. The rest are analogue (touch, pad or wheel) |
+| **a rule bent** | **989,092 on the rush hour of 25 December (version 1), 8 min 9 s.** Seven minutes on the empty hard shoulder. It is the run that brought the police in v3.2.0. That board closed the same night, and the run counts nowhere today |
+
+- Best scores that stand on fair rules: 367,684 on the highway (5 min 23 s, current version) and 303,096 in rush hour (3 min 11 s, version before v4.21.0).
+- What this cannot rule out: a program that presses the keys like a person. Nothing here looks like one.
+- The run counts are softer than the boards. They come from a message without a signature, limited to 60 a minute per address, so somebody could inflate them. The boards and the points cannot be inflated that way.
+
+## Three recommendations
+
+1. **Build: the place you would take, on the crash card.** 61% of the runs are highway and rush hour, 991 of them ended, and 7 names came out of it all. Today the name form is inside the board panel, one tap away from the result. Put "this would be 3rd of 5, put it up" with the name already filled in on the result itself, and the next score to beat under it. Together with it, three anonymous sums: the car, whether it was the browser's first run, and whether a second one followed. Without those, the next report will have the same holes as this one.
+2. **Cut: Ardennes and the proving ground from the front menu.** 38 runs begun, 2 finished, 17 pages closed on the way. Ardennes has never been finished: seven kilometres is a lot to ask. Keep their links and boards alive, and give the space to the touge. Leave docks and Xalapa alone until they have had two weeks. Take a look at the roadster too, before it is the only car on the boards.
+3. **Film: "beat this" in rush hour, with a real run from the board.** It is what people play most, everybody gets the same traffic all week, and the stored inputs let the real run be filmed again from any camera. End on the score and the link. Post at about 18:00 to 19:00 in Mexico City (01:00 to 02:00 in Madrid), just before the peak. Ask whoever drove it before showing their name.
+
+**How sure:** the first is well supported. The second rests on 38 runs, and the hour in the third on 58 bests from a handful of people. Look again after a week.
+
 ALL DONE
