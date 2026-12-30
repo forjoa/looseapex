@@ -2068,7 +2068,7 @@ Runs paid by the server: 41 each for the only two players it has paid. Two nickn
 | rotary | 1 | 1 | 1 |
 
 - **The roadster holds 20 of the 33 bests of the last two days.** Three of those are from a challenge that hands everybody the roadster. The rest are choice, and may mean that it is too strong.
-- The other cars have no best at all. The three from today have been out for an hour or so.
+- The other cars have no best at all. The three from today had been out for about two hours.
 - Two of the 58 bests are in the open class, both in the roadster.
 
 **Sounds chosen: not measurable.** The choice stays in the player's browser. With an account it travels inside that player's private save; there is one, and it was not opened.
