@@ -51,7 +51,7 @@ export type Stat = (typeof STATS)[number]
  */
 export const workshop = {
   /** The bike is left as it is: with more power it only falls over more often. */
-  cars: ['crossover', 'boxer', 'hatch', 'coupe', 'roadster', 'truck', 'six', 'rotary', 'fastback', 'tourer', 'saloon'] as readonly string[],
+  cars: ['crossover', 'boxer', 'hatch', 'coupe', 'roadster', 'truck', 'six', 'rotary', 'fastback', 'tourer', 'saloon', 'pocket', 'sedan', 'hyper'] as readonly string[],
   free: 5,
   most: 15,
   /** The most that goes into one thing. */

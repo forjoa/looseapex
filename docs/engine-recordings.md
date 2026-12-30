@@ -13,7 +13,7 @@ every recording is **cc0 1.0** (public domain dedication), checked on its own fr
 | six | [skyline int drive skids, 194701](https://freesound.org/s/194701/) | martian | a straight six of that family from the inside: two pulls to 5,000 rpm |
 | six, fastback, rotary | [6-cylinder vintage race car, 185151](https://freesound.org/s/185151/) | Ears68 | idle, a pull to 6,500 rpm, the way down |
 | tourer | [Import car revs on Chassis Dyno with Turbo, 496171](https://freesound.org/s/496171/) | editboy23 | a turbo six on a dyno, 3,200 to 8,400 rpm and back |
-| saloon, and the V8 in the garage | [Corvette C5, 360451](https://freesound.org/s/360451/) | Galarne | idle, a pull to 5,500 rpm, two ways down |
+| saloon, hyper, and the V8 in the garage | [Corvette C5, 360451](https://freesound.org/s/360451/) | Galarne | idle, a pull to 5,500 rpm, two ways down |
 | the electric motor in the garage | [Acceleration of an electric car, 761685](https://freesound.org/s/761685/) | justVova | the whine from standstill, 0.4 to 2.7 khz |
 | bike | [Single Cylinder Motorcycle, 361407](https://freesound.org/people/richwise/sounds/361407/) | richwise | idle, pulls to 6,000 rpm, the way down |
 

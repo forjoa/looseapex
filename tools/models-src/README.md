@@ -116,3 +116,28 @@ None of them ships. All on Wikimedia Commons.
 | `saloon-front.jpg` | [2003 BMW M5 (E39) (6307329802).jpg](https://commons.wikimedia.org/wiki/File:2003_BMW_M5_%28E39%29_%286307329802%29.jpg) | Spanish Coches | CC BY 2.0 |
 | `saloon-f.jpg` | [BMW M5 (2002) - Flickr - The Car Spy (15).jpg](https://commons.wikimedia.org/wiki/File:BMW_M5_%282002%29_-_Flickr_-_The_Car_Spy_%2815%29.jpg) | The Car Spy | CC BY 2.0 |
 | `saloon-g.jpg` | [BMW E39 M5 (25287930372).jpg](https://commons.wikimedia.org/wiki/File:BMW_E39_M5_%2825287930372%29.jpg) | Adam Court | CC BY 2.0 |
+| `yaris-fl.jpg` | [2024 Toyota GR Yaris RZ GR-DAT.jpg](https://commons.wikimedia.org/wiki/File:2024_Toyota_GR_Yaris_RZ_GR-DAT.jpg) | TTTNIS | CC0 |
+| `yaris-rl.jpg` | [2024 Toyota GR Yaris RZ GR-DAT rear.jpg](https://commons.wikimedia.org/wiki/File:2024_Toyota_GR_Yaris_RZ_GR-DAT_rear.jpg) | TTTNIS | CC0 |
+| `yaris-side.jpg` | [GR2LL2.jpg](https://commons.wikimedia.org/wiki/File:GR2LL2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `yaris-side2.jpg` | [GR2RR2.jpg](https://commons.wikimedia.org/wiki/File:GR2RR2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `yaris-fl2.jpg` | [GR2VL2.jpg](https://commons.wikimedia.org/wiki/File:GR2VL2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `yaris-fr.jpg` | [GR2VR2.jpg](https://commons.wikimedia.org/wiki/File:GR2VR2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `yaris-back.jpg` | [GR2HH2.jpg](https://commons.wikimedia.org/wiki/File:GR2HH2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `yaris-rl2.jpg` | [GR2HL2.jpg](https://commons.wikimedia.org/wiki/File:GR2HL2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `yaris-rr.jpg` | [GR2HR2.jpg](https://commons.wikimedia.org/wiki/File:GR2HR2.jpg) | Sokrates 399 | CC BY 4.0 |
+| `p505-fl.jpg` | [1985 Peugeot 505 STI sedan (2015-11-11) 01.jpg](https://commons.wikimedia.org/wiki/File:1985_Peugeot_505_STI_sedan_%282015-11-11%29_01.jpg) | OSX | Public domain |
+| `p505-fl2.jpg` | [1985 Peugeot 505 GTI Executive sedan (2015-11-11) 01.jpg](https://commons.wikimedia.org/wiki/File:1985_Peugeot_505_GTI_Executive_sedan_%282015-11-11%29_01.jpg) | OSX | Public domain |
+| `p505-fr.jpg` | [1984 Peugeot 505 STI sedan (2015-06-25) 01.jpg](https://commons.wikimedia.org/wiki/File:1984_Peugeot_505_STI_sedan_%282015-06-25%29_01.jpg) | OSX | Public domain |
+| `p505-front.jpg` | [1982 Peugeot 505 GRD (9673572168).jpg](https://commons.wikimedia.org/wiki/File:1982_Peugeot_505_GRD_%289673572168%29.jpg) | Niels de Wit from Lunteren, The Netherlands | CC BY 2.0 |
+| `p505-side.jpg` | [1987 Peugeot 505 GR Side.jpg](https://commons.wikimedia.org/wiki/File:1987_Peugeot_505_GR_Side.jpg) | M.rJirapat | CC BY-SA 4.0 |
+| `p505-rr.jpg` | [1984 Peugeot 505 STI sedan (2015-06-25) 02.jpg](https://commons.wikimedia.org/wiki/File:1984_Peugeot_505_STI_sedan_%282015-06-25%29_02.jpg) | OSX | Public domain |
+| `p505-rl2.jpg` | [1985 Peugeot 505 GTI Executive sedan (2015-11-11) 02.jpg](https://commons.wikimedia.org/wiki/File:1985_Peugeot_505_GTI_Executive_sedan_%282015-11-11%29_02.jpg) | OSX | Public domain |
+| `p505-back.jpg` | [1982 Peugeot 505 GRD (9670344169).jpg](https://commons.wikimedia.org/wiki/File:1982_Peugeot_505_GRD_%289670344169%29.jpg) | Niels de Wit from Lunteren, The Netherlands | CC BY 2.0 |
+| `chiron-side.jpg` | [2018 Blue Bugatti Chiron at Grand Basel (Ank Kumar) 02.jpg](https://commons.wikimedia.org/wiki/File:2018_Blue_Bugatti_Chiron_at_Grand_Basel_%28Ank_Kumar%29_02.jpg) | Ank Kumar | CC BY-SA 4.0 |
+| `chiron-side2.jpg` | [2018 Blue Bugatti Chiron at Grand Basel (Ank Kumar) 05.jpg](https://commons.wikimedia.org/wiki/File:2018_Blue_Bugatti_Chiron_at_Grand_Basel_%28Ank_Kumar%29_05.jpg) | Ank Kumar | CC BY-SA 4.0 |
+| `chiron-fl.jpg` | [2018 Blue Bugatti Chiron at Grand Basel (Ank Kumar) 01.jpg](https://commons.wikimedia.org/wiki/File:2018_Blue_Bugatti_Chiron_at_Grand_Basel_%28Ank_Kumar%29_01.jpg) | Ank Kumar | CC BY-SA 4.0 |
+| `chiron-front.jpg` | [2018 Blue Bugatti Chiron at Grand Basel (Ank Kumar) 07.jpg](https://commons.wikimedia.org/wiki/File:2018_Blue_Bugatti_Chiron_at_Grand_Basel_%28Ank_Kumar%29_07.jpg) | Ank Kumar | CC BY-SA 4.0 |
+| `chiron-fr.jpg` | [2018 Bugatti Chiron 2.jpg](https://commons.wikimedia.org/wiki/File:2018_Bugatti_Chiron_2.jpg) | Calreyn88 | CC BY-SA 4.0 |
+| `chiron-rr.jpg` | [2018 Blue Bugatti Chiron at Grand Basel (Ank Kumar) 06.jpg](https://commons.wikimedia.org/wiki/File:2018_Blue_Bugatti_Chiron_at_Grand_Basel_%28Ank_Kumar%29_06.jpg) | Ank Kumar | CC BY-SA 4.0 |
+| `chiron-back.jpg` | [2018 Blue Bugatti Chiron at Grand Basel (Ank Kumar) 09.jpg](https://commons.wikimedia.org/wiki/File:2018_Blue_Bugatti_Chiron_at_Grand_Basel_%28Ank_Kumar%29_09.jpg) | Ank Kumar | CC BY-SA 4.0 |
+| `chiron-rl.jpg` | [Bugatti Chiron (2018) (54868595576).jpg](https://commons.wikimedia.org/wiki/File:Bugatti_Chiron_%282018%29_%2854868595576%29.jpg) | Charles from Port Chester, New York | CC0 |

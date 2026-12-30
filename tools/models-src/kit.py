@@ -153,7 +153,7 @@ def crosses(p):
 def opening(poly,kind,inn=.12,out=.35,mirror=True):
     """Cuts this outline out of the shell: along the direction it faces, or the nearest one from which it does not overlap itself."""
     p=np.asarray(poly,float);q=land(p,kind);k=np.linalg.norm(q-np.roll(q,1,0),axis=1)>.005;p,q=p[k],q[k];m=q.mean(0);d0=np.array([1.,0,0]) if kind=='side' else np.array([0,1.,0]) if kind=='top' else np.array([m[0],0,m[2]-(C['FP'] if kind=='front' else C['RP'])]);d0/=np.linalg.norm(d0)
-    for w in(0,.12,-.12,.25,-.25,.4,-.4,.55,-.55,.7):
+    for w in(0,.12,-.12,.25,-.25,.4,-.4,.55,-.55,.7,-.7,.85,-.85,1,-1):
         d=d0 if kind=='top' else np.array([d0[0]*math.cos(w)+d0[2]*math.sin(w),0,d0[2]*math.cos(w)-d0[0]*math.sin(w)]);t=(q-m)@d;base=q-t[:,None]*d;e=np.array([1.,0,0]) if kind=='top' else np.array([d[2],0,-d[0]]);u=np.cross(d,e)
         if not crosses(np.stack([base@e,base@u],1)): break
     else: raise ValueError(f'this outline cannot be cut out: {kind} {np.round(p.mean(0),2)}')
