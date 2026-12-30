@@ -74,8 +74,14 @@ test('visits: back the day after, and hours where people live', async () => {
   assert.deepEqual([hours[20][1], hours[4][3], hours[2][5]], [4, 4, 4])
 })
 
+test('visits: seven days are seven days, from every side', async () => {
+  for (const [n, ago] of [[30, 0], [31, 10]] as const) await visit(sql, { ...base, id: id(n), tag: 'weeks' }, 'FR', Date.now() - ago * DAY)
+  const count = async (days: number) => (await tableOf('Our own links', days)).rows.find((r) => r[0] === 'weeks')![1]
+  assert.deepEqual([await count(7), await count(30)], [1, 2])
+})
+
 test('visits: a country with a handful of visits is not shown by itself', async () => {
-  assert.deepEqual((await tableOf('Country', 90)).rows.map((r) => [r[0], r[1]]), [['MX', 7], ['others', 1]])
+  assert.deepEqual((await tableOf('Country', 90)).rows.map((r) => [r[0], r[1]]), [['MX', 7], ['others', 3]])
   assert.deepEqual(sorted({ title: 'Coming back', head: [], rows: [['30+'], ['1'], ['new']] }).flat(), ['new', '1', '30+'])
 })
 

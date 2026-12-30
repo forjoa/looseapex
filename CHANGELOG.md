@@ -2,6 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.24.1 — seven days are seven days
+
+- the maker's numbers for the last week also counted visits from before it. nothing changes in the game
+
 ## v4.24.0 — you would be third
 
 - **where you would land.** after a run, the result says it: you would be 3rd of 5, and whose is the next one to beat. your name is filled in, one tap and it is up
