@@ -8,9 +8,9 @@ one currency for everything that is driven. this page says what is there now and
 | --- | --- | --- |
 | drift | metres slid, times the angle | on a road only new road counts, so circles on the spot are worth nothing. in the bowl most of it is paid for cleared zones |
 | near misses | close 3, razor 7, threaded 8, times the root of the multiplier | only the highway has them, and only a pass at speed counts |
-| pace | 45 a kilometre, by how close the time is to the ideal one | the ideal time is worked out from the curves and the grip of the road itself, so every day's new road has one |
+| pace | 45 a kilometre, by how close the time is to the ideal one | the ideal time is worked out from the curves and the grip of the road itself, so every new road has one |
 | clean run | half of the pace again | no knock, nobody put back |
-| roads of the day | a quarter more | |
+| challenge, new road, rush hour | a quarter more | |
 
 a good minute is worth about 100 to 200 anywhere, a slow one 10 to 30. a single run never pays more than 5,000. points are paid when the run is finished, and a cruise pays nothing: it has no score on purpose.
 
@@ -77,26 +77,28 @@ the key of a car is its name and five digits in that order: `coupe+20120`, and `
 
 next, not built: a turbo that lags and whistles, and body kits. both fit the same key.
 
-## the daily challenge
+## the challenge
 
-one road, one car, one mark a day. nobody picks it and nobody can change it: it comes out of the date, in UTC, in the browser and on the server alike.
+one road, one car, one mark, for three days. nobody picks it and nobody can change it: it comes out of the date, in UTC, in the browser and on the server alike. how often things change is in [modes](modes.md).
 
 ```mermaid
 flowchart LR
-    D[date] --> S[seed] --> R["road: 13 in a shuffled order, each once per round"]
-    S --> C[car of the day]
+    D[date] --> T[turn: every three days] --> R["road: 13 in a shuffled order, each once per round"]
+    T --> C[its car]
     R --> M["mark: src/config/dares.ts"]
     C --> M
     M --> P[run in the standard car]
-    P -->|mark reached that day| K[streak + 1, on this device]
-    P -->|server drives it again, checks the car| G["world board dare-2026-12-29:5"]
-    P -->|same check, in a league| L[league bests and points, x 1.25]
+    P -->|mark reached| K[done, kept with the progress]
+    P -->|server drives it again, checks the car| G["board dare-2026-12-31:4"]
+    P -->|same check| L[global points and leagues, x 1.25]
 ```
 
-- the marks are driven, not guessed. `tools/dares.ts` sends the drivers of `tools/bot.ts` over every road in every car, six times each. the mark is the best time plus ten per cent, or seventy per cent of the usual points in the bowl. a test refuses the table once the physics changes
-- no power in it: a tuned car has no board there, and the server refuses any car but that of the day
-- the board closes with the day, like the ones of the daily road and the rush hour
-- the streak counts days on which the mark was reached, on the day itself. it lives on the device, buys nothing and is nobody else's business
+- the marks are driven, not guessed. `tools/dares.ts` sends the drivers of `tools/bot.ts` over every road in every car, six times each. the mark is the best time plus ten per cent, or forty per cent of the usual points in the bowl, where the drivers never let go of a circle. a test refuses the table once the physics changes
+- no power in it: a tuned car has no board there, and the server refuses any car but its own
+
+## the global leaderboard
+
+everybody's points from all driving, this week or ever. it is counted exactly like the leagues below, by the server from the inputs. a player is in it from the first run they put on a public board, or with an account.
 
 ## the friends league
 
@@ -120,8 +122,8 @@ sequenceDiagram
 - **make, invite, join.** a league has a name and a code of six letters and digits, none of which look alike. the link is the menu with `?league=CODE`. whoever opens it types a nickname and is in. at most 50 people in a league and five leagues a person
 - **two tables.** points from all driving since the league was made, or since Monday (UTC) when it is weekly, and the best of everyone on every road. bests stay when the points begin again. bests from before joining are sent once and pay nothing
 - **who is who.** the same random key that proves runs on the public boards. it never leaves the browser except to the server, which keeps only its hash. somebody who is only in a league is not put on the public boards
-- **offline.** the panel shows the last table it saw. finished runs wait in an outbox (40 runs at most, oldest go first) and are sent again when the connection is back. a road of the day still counts a week later. the wallet pays at once either way
-- **what it costs a player:** the panel is fetched when somebody opens it, nothing is sent while driving, and without a league nothing is sent at all
+- **offline.** the panel shows the last table it saw. finished runs wait in an outbox (40 runs at most, oldest go first) and are sent again when the connection is back. a road that is over still counts a week later. the wallet pays at once either way
+- **what it costs a player:** the panel is fetched when somebody opens it, nothing is sent while driving, and without a name on a board or in a league nothing is sent at all
 
 ### why the numbers can be believed
 

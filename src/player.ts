@@ -9,6 +9,29 @@ export interface Player {
   name: string
   /** Known to a league of friends only: nothing goes on the public boards until they post there themselves. */
   friends?: true
+  /** Has a password: progress is kept on the server too. */
+  account?: true
+}
+
+const GUEST = 'looseapex:guest'
+let called = ''
+/** Everybody has a name from the first minute. It is only on this device until they put it somewhere. */
+export function guestName() {
+  try {
+    called = localStorage.getItem(GUEST) ?? called
+  } catch {
+    // It lasts for this visit.
+  }
+  return cleanName(called) ?? callGuest(`Driver ${1000 + Math.floor(Math.random() * 9000)}`)
+}
+export function callGuest(name: string) {
+  called = name
+  try {
+    localStorage.setItem(GUEST, name)
+  } catch {
+    // It lasts for this visit.
+  }
+  return name
 }
 
 /** For where nothing can be stored: the name lasts for this visit. */

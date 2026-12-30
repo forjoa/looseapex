@@ -20,7 +20,8 @@ export class Arcade {
   /** Seconds since the crash, or -1. */
   private since = -1
   private finish: (() => void) | null = null
-  music = true
+  /** 0..1, or 0 while something else plays. */
+  music = 0.55
 
   constructor(run: Highway, audio: Audio, hud: Hud) {
     this.run = run
@@ -95,8 +96,8 @@ export class Arcade {
     this.words.update(run)
     const { music } = audio
     if (!music) return
-    music.setVolume(this.music ? 0.55 : 0)
-    music.play(this.music && run.phase !== 'waiting')
+    music.setVolume(this.music)
+    music.play(this.music > 0 && run.phase !== 'waiting')
     if (run.phase === 'racing') music.heat += (Math.min(1, (run.multiplier - 1) / 7 + (run.boosting ? 0.25 : 0)) - music.heat) * Math.min(1, elapsed * 2)
   }
 }

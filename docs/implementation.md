@@ -81,6 +81,8 @@ the ghost is one frame per tick of the *clock*. a respawn adds 5 s to the clock 
 
 ## daily stage
 
+since v4.22 the road is new every monday instead of every day, and the rush hour as well: `config/periods.ts` maps a day to the first of its period, the generators stayed as they were.
+
 ```mermaid
 flowchart LR
     D[utc date] --> H[seed: generator version, date, salt]

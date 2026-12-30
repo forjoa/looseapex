@@ -1,8 +1,10 @@
 import { today } from '../src/sim/daily.ts'
+import { weekOf } from '../src/config/league.ts'
 import { isTuned } from '../src/sim/board-id.ts'
 import { cleanName } from '../src/sim/player-name.ts'
 import { KEY, limit, PLAYER, playerOf, Refusal, type Sql } from './common.ts'
-import { act, drive, forgetLeagues, preview, renamed } from './league.ts'
+import { act as account } from './accounts.ts'
+import { act, drive, world, forgetLeagues, preview, renamed } from './league.ts'
 import { beat, isOwner, names, numbers, page } from './numbers.ts'
 import { isOpen, stageOf, verify } from './verify.ts'
 
@@ -24,7 +26,8 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
   try {
     const url = new URL(request.url)
     const route = `${request.method} ${url.pathname}`
-    if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player'), url.searchParams.has('today')))
+    if (route === 'GET /api/board') return json(await board(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player'), url.searchParams.has('week') ? weekOf() : url.searchParams.has('today') ? today() : null))
+    if (route === 'GET /api/world') return json(await world(sql, url.searchParams.get('player'), url.searchParams.has('week')))
     if (route === 'GET /api/run') return json(await run(sql, url.searchParams.get('board') ?? '', url.searchParams.get('player') ?? ''))
     if (route === 'POST /api/beat') {
       limit(`beat ${request.headers.get('x-real-ip') ?? 'local'}`, 60)
@@ -48,6 +51,10 @@ export async function handle(request: Request, sql: Sql): Promise<Response> {
     if (route === 'POST /api/league') {
       limit(`league ${from}`, 30)
       return json(await act(sql, await read(request, 1000), from))
+    }
+    if (route === 'POST /api/account') {
+      limit(`account-call ${from}`, 40)
+      return json(await account(sql, await read(request), from))
     }
     if (route === 'POST /api/drive') {
       limit(`drive ${from}`, 30)
@@ -78,8 +85,8 @@ async function read(request: Request, most = 70_000): Promise<Record<string, unk
   throw new Refusal(400, 'bad request')
 }
 
-/** Everyone's best, or only the bests set since midnight, UTC. */
-async function board(sql: Sql, name: string, player: string | null, fresh = false) {
+/** Everyone's best, or only the bests set since a day, UTC. */
+async function board(sql: Sql, name: string, player: string | null, since: string | null = null) {
   if (!stageOf(name)) throw new Refusal(404, 'no such board')
   const rows = await sql(
     `with ranked as (
@@ -88,9 +95,9 @@ async function board(sql: Sql, name: string, player: string | null, fresh = fals
          (count(*) over ())::int as total
        from runs where board = $1 and created_at >= $4)
      select * from ranked where place <= $2 or player = $3 order by place`,
-    [name, TOP, player && PLAYER.test(player) ? player : '', fresh ? `${today()}T00:00:00Z` : '2000-01-01T00:00:00Z'],
+    [name, TOP, player && PLAYER.test(player) ? player : '', `${since ?? '2000-01-01'}T00:00:00Z`],
   )
-  return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r), before: fresh ? [] : await earlier(sql, name) }
+  return { total: rows[0]?.total ?? 0, open: isOpen(name), rows: rows.map(({ total: _, ...r }) => r), before: since ? [] : await earlier(sql, name) }
 }
 
 /** Bests from when the cars drove differently: to read, not to beat. One per player, off the older boards of the same road. */
@@ -127,6 +134,8 @@ async function submit(sql: Sql, body: Record<string, unknown>) {
   const { car, ticks, score } = verdict
   const [copy] = await sql('select 1 from runs where board = $1 and md5(trace) = md5($2) and player <> $3', [id, trace, player])
   if (copy) throw new Refusal(409, 'copy')
+  // Before the run goes up: a name belongs to one player.
+  await renamed(sql, player, name)
   await sql(
     `insert into runs (board, player, name, car, ticks, score, value, trace) values ($1, $2, $3, $4, $5, $6, $7, $8)
      on conflict (board, player) do update
@@ -134,10 +143,6 @@ async function submit(sql: Sql, body: Record<string, unknown>) {
        where excluded.value < runs.value`,
     [id, player, name, car, ticks, score, score === null ? ticks : -score, trace],
   )
-  // A new name is a new name everywhere.
-  await sql('update runs set name = $2 where player = $1 and name <> $2', [player, name])
-  // The board does not wait for the leagues, nor fall with them.
-  await renamed(sql, player, name).catch(console.error)
   return board(sql, id, player)
 }
 

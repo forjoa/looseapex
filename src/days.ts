@@ -1,10 +1,10 @@
 import { today } from './sim/daily.ts'
 
 type Days = Record<string, number>
-/** Best result per day: ticks on the daily stage, points in the rush hour. Small enough to keep forever, unlike ghosts. */
+/** Days on which something was finished. The second list is from when the rush hour kept its own. */
 const STAGE = 'looseapex:days'
 const RUSH = 'looseapex:rush'
-/** Only days on which the mark of the challenge was reached. */
+/** Challenges whose mark was reached. */
 const DARE = 'looseapex:dares'
 
 function load(key: string): Days {
@@ -23,19 +23,19 @@ function save(key: string, days: Days) {
   }
 }
 
-/** Every day with a run in it. Any of the three will do: a streak is about turning up. */
-export const loadDays = (): Days => ({ ...load(DARE), ...load(RUSH), ...load(STAGE) })
+/** The first day on which the challenge lasts longer than a day: from here on its marks are no days. */
+const THREE_DAYS = '2026-12-31'
+
+/** Every day with a finished run in it, whatever it was: a streak is about turning up. */
+export const loadDays = (): Days => ({ ...Object.fromEntries(Object.entries(load(DARE)).filter(([day]) => day < THREE_DAYS)), ...load(RUSH), ...load(STAGE) })
 export const loadDares = (): Days => load(DARE)
 
-export function saveDay(day: string, ticks: number) {
-  const days = load(STAGE)
-  if (!(days[day] <= ticks)) save(STAGE, { ...days, [day]: ticks })
-}
-export function saveRush(day: string, score: number) {
-  const days = load(RUSH)
-  if (!(days[day] >= score)) save(RUSH, { ...days, [day]: score })
+export function saveToday(now = Date.now()) {
+  const [days, day] = [load(STAGE), today(now)]
+  if (days[day] === undefined) save(STAGE, { ...days, [day]: 1 })
 }
 
+/** By the first day of the challenge: its mark was reached. */
 export function saveDare(day: string, result: number) {
   const days = load(DARE)
   if (days[day] === undefined) save(DARE, { ...days, [day]: result })

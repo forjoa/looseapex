@@ -91,7 +91,7 @@ test('league: invented runs are refused', async () => {
   assert.equal((await send('ana', bowl, await encodeTrace({ ...more.trace, physics: 1 }))).error, 'version')
   assert.equal((await send('ana', bowl, await encodeTrace({ ...more.trace, car: 'tank' }))).error, 'invalid')
   assert.equal((await send('ana', 'day-2999-01-01:4', more.text)).error, 'no such board')
-  assert.equal((await send('ana', 'day-2026-12-01:4', more.text)).status >= 400, true)
+  assert.equal((await send('ana', 'day-2026-12-07:4', more.text)).status >= 400, true)
   assert.equal((await send('ana', bowl, 'zzzz')).error, 'invalid')
   assert.equal((await send('ana', bowl, more.text, { rates: RATES + 1 })).error, 'version')
   assert.equal((await call('/api/drive', { key: 'short', board: bowl, trace: 'x' })).status, 400)
@@ -177,4 +177,24 @@ test('league: codes and weeks', () => {
   assert.equal(weekOf(Date.UTC(2026, 11, 29, 23)), '2026-12-28')
   assert.equal(weekOf(Date.UTC(2027, 0, 3, 23)), '2026-12-28')
   assert.equal(weekOf(Date.UTC(2027, 0, 4, 0)), '2027-01-04')
+})
+
+test('global board: everyone with a run on a public board, all modes in one sum, and nobody who only plays with friends', async () => {
+  const world = (more = '') => call(`/api/world?week=1${more}`)
+  // Ana and Bo gave their names to a league, and to nobody else.
+  assert.ok(!(await world()).rows.some((r: { name: string }) => r.name === 'ana' || r.name === 'bo'))
+  await call('/api/run', { board: bowl, key: key('eva'), name: 'Eva', trace: (await run(theBowl, 'expert', 5)).text })
+  const next = await run(theBowl, 'average', 6)
+  // No league, and it counts.
+  const got = await send('eva', bowl, next.text)
+  assert.deepEqual([got.status, got.points], [200, next.points])
+  const w = await world()
+  assert.deepEqual(w.rows.map((r: { name: string; points: number; runs: number; place: number }) => [r.name, r.points, r.runs, r.place]), [['Eva', next.points, 1, 1]])
+  assert.equal((await send('nobody', bowl, next.text)).status, 403)
+  // Last week is history on one side of it only.
+  await sql("update points set day = day - 7 where player = $1", [w.rows[0].player])
+  assert.equal((await world()).total, 0)
+  assert.equal((await call('/api/world')).total, 1)
+  await call('/api/forget', { key: key('eva') })
+  assert.equal((await call('/api/world')).total, 0)
 })

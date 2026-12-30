@@ -4,7 +4,7 @@ import { boardOf } from './sim/board-id.ts'
 import { cleanName } from './sim/player-name.ts'
 
 /** The server that drives submitted runs again. VITE_BOARD points a build somewhere else. */
-export const SERVER = import.meta.env.VITE_BOARD ?? 'https://looseapex.vercel.app'
+export const SERVER = import.meta.env?.VITE_BOARD ?? 'https://looseapex.vercel.app'
 
 export interface Row {
   player: string
@@ -18,16 +18,29 @@ export interface Row {
 }
 export interface Standings {
   total: number
-  /** False once the day is over: still there to read and race, closed for new runs. */
+  /** False once its days are over: still there to read and race, closed for new runs. */
   open: boolean
   rows: Row[]
   /** Bests from older versions of the game. They cannot be raced: the cars drive differently now. */
   before?: Row[]
 }
 
+/** Everybody's points from all driving, whatever the mode. */
+export interface World {
+  total: number
+  rows: { player: string; name: string; points: number; runs: number; place: number }[]
+}
+
 /** Looking from one board to the next and back should not ask twice. */
-const seen = new Map<string, { at: number; standings: Standings }>()
+const seen = new Map<string, { at: number; answer: unknown }>()
 const FRESH = 30_000
+async function remembered<T>(path: string): Promise<T> {
+  const known = seen.get(path)
+  if (known && Date.now() - known.at < FRESH) return known.answer as T
+  const answer = await ask<T>(path)
+  seen.set(path, { at: Date.now(), answer })
+  return answer
+}
 
 /** Leaderboard of one stage. Nothing is sent until the player has chosen a name. */
 export class Board {
@@ -48,15 +61,15 @@ export class Board {
     return this.player?.friends ? '' : this.player?.name ?? ''
   }
 
-  /** today: only bests set today. */
-  async standings(today = false): Promise<Standings> {
+  /** week: only bests set since Monday. */
+  async standings(week = false): Promise<Standings> {
     await this.identify()
-    const path = `/api/board?${new URLSearchParams({ board: this.id, ...(this.me && { player: this.me }), ...(today && { today: '1' }) })}`
-    const known = seen.get(path)
-    if (known && Date.now() - known.at < FRESH) return known.standings
-    const standings = await ask<Standings>(path)
-    seen.set(path, { at: Date.now(), standings })
-    return standings
+    const path = `/api/board?${new URLSearchParams({ board: this.id, ...(this.me && { player: this.me }), ...(week && { week: '1' }) })}`
+    return remembered<Standings>(path)
+  }
+  async world(week = false): Promise<World> {
+    await this.identify()
+    return remembered<World>(`/api/world?${new URLSearchParams({ ...(this.me && { player: this.me }), ...(week && { week: '1' }) })}`)
   }
 
   async trace(player: string): Promise<string> {
@@ -70,7 +83,7 @@ export class Board {
     const key = this.player?.key ?? crypto.randomUUID()
     const s = await ask<Standings>('/api/run', { board: this.id, key, name, trace })
     seen.clear()
-    savePlayer({ key, name })
+    savePlayer({ key, name, ...(this.player?.account && { account: true as const }) })
     this.me = ''
     await this.identify()
     return s
@@ -91,9 +104,10 @@ export class Board {
   }
 }
 
-export async function ask<T>(path: string, body?: object): Promise<T> {
+/** last: sent even if the page closes meanwhile. */
+export async function ask<T>(path: string, body?: object, last = false): Promise<T> {
   // text/plain keeps the browser from asking the server for permission first.
-  const r = await fetch(SERVER + path, { signal: AbortSignal.timeout(20_000), ...(body && { method: 'POST', body: JSON.stringify(body) }) })
+  const r = await fetch(SERVER + path, { signal: AbortSignal.timeout(20_000), keepalive: last && JSON.stringify(body).length < 60_000, ...(body && { method: 'POST', body: JSON.stringify(body) }) })
   const answer = await r.json()
   if (!r.ok) throw new Error(answer.error ?? 'server')
   return answer
@@ -101,7 +115,8 @@ export async function ask<T>(path: string, body?: object): Promise<T> {
 
 const reasons: Record<string, string> = {
   name: 'Use a name with letters or numbers.',
-  closed: 'This day is over, its board is closed.',
+  taken: 'Somebody already has that name. Try another one.',
+  closed: 'This one is over, its board is closed.',
   version: 'The game has been updated. Reload the page and drive it again.',
   invalid: 'The server could not repeat this run.',
   copy: 'That exact run is already on the board.',

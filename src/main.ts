@@ -1,12 +1,15 @@
 import RAPIER from '@dimforge/rapier3d-compat'
+import { Account } from './account.ts'
 import { Arcade } from './arcade.ts'
 import { Audio } from './audio/audio.ts'
-import { Board, explain, type Standings } from './board.ts'
+import { Board, explain, type Standings, type World } from './board.ts'
 import { carById, cars, engineOf, keyOf } from './config/cars.ts'
 import { catalogue } from './config/economy.ts'
 import { game } from './config/game.ts'
 import { rush } from './config/highway.ts'
 import { weathers, type Weather } from './config/weather.ts'
+import { goalOf, modeOf } from './config/modes.ts'
+import { current, left } from './config/periods.ts'
 import { byNight, isCruise } from './config/cruises.ts'
 import { applyMood } from './config/moods.ts'
 import { allStages, changeable } from './config/stages.ts'
@@ -22,7 +25,7 @@ import { looksLikeWheel, nameOf } from './input/wheel.ts'
 import { Keyboard } from './input/keyboard.ts'
 import { TouchInput } from './input/touch.ts'
 import { firstTier, Quality } from './render/quality.ts'
-import { loadDares, loadDays, longestStreak, saveDare, saveDay, saveRush, streak } from './days.ts'
+import { loadDays, longestStreak, saveDare, saveToday, streak } from './days.ts'
 import { mineAt } from './garage.ts'
 import { voiceFor } from './sounds.ts'
 import { newPaints, paintOf } from './paints.ts'
@@ -40,7 +43,10 @@ import { Meter } from './sim/meter.ts'
 import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
 import { decodeTrace, encodeTrace } from './sim/trace.ts'
-import { Home, type Choice } from './ui/home.ts'
+import { Tune } from './tune.ts'
+import { Profile } from './ui/profile.ts'
+import { Home, nameOfPlace, type Choice } from './ui/home.ts'
+import { listIn, Radio } from './ui/radio.ts'
 import { WheelPanel } from './ui/wheel-panel.ts'
 import { formatRun, Hud, type Device, type StageInfo } from './ui/hud.ts'
 import { openWallet } from './wallet.ts'
@@ -106,15 +112,19 @@ async function start() {
     if (!paused) race.respawn()
   }
 
+  const mode = modeOf(place, !!stage.arena)
+  /** The one that is on now, of whatever changes on its own. */
+  const running = isEveryday(place) && day === current(place)
   /** What the challenge asks for, as a run. */
   const target = stage.target === undefined ? undefined : stage.arena ? { ticks: 0, score: stage.target } : { ticks: stage.target }
   const info = (): StageInfo => ({
     ...(target && { target }),
-    title: target && day ? `${day === today() ? "today's challenge" : `challenge, ${prettyDay(day)}`}: ${stage.name}, ${car.name}, ${stage.arena ? '' : 'under '}${formatRun(target)}` : !race.terrain ? (day ? `rush hour, ${prettyDay(day)}: the same cars for everyone` : 'pass close, chain it, do not touch anyone') : day ? `${stage.name}, ${day === today() ? "today's stage" : prettyDay(day)}` : stage.arena ? `${stage.name}: ${stage.arena.seconds} seconds, slide inside the glowing ring` : stage.name,
+    title: `${nameOfPlace(place)}${day && !running ? `, ${prettyDay(day)}` : ''}${target || place === 'daily' ? `, ${stage.name.replace('the ', '')}` : ''}${stage.arena ? `, ${stage.arena.seconds} seconds` : ''}`,
+    goal: target ? `${stage.arena ? 'Score' : 'Finish under'} ${formatRun(target)} in ${car.name}` : place === 'rush' ? 'The same traffic for everyone. Pass close, do not crash' : goalOf(mode, !!race.terrain?.circuit),
   })
   /** Without a name, the next one round. */
   const switchStage = (to?: Place) => {
-    const here = day && day !== today() ? null : place
+    const here = day && !running ? null : place
     if (to && to === here) return
     const next = stageUrl(to ?? (here ? places[(places.indexOf(here) + 1) % places.length] : 'daily'), null)
     // Same path and query means the browser would only move the hash.
@@ -156,7 +166,9 @@ async function start() {
   const here = { place, day, weather, stage, board: new Board(stage, !!car.open) }
   let at = here
   let standings: Standings | null = null
-  let since = false
+  let week = false
+  /** Everybody's points instead of one road. */
+  let everyone = false
   /** Best run on this device, if the server can still drive it. */
   const postable = () => {
     const mine = mineAt(home?.choice.car ?? car.id, at.stage)
@@ -164,18 +176,20 @@ async function start() {
     const best = at === here ? race.best : loadGhost(at.stage, keyOf(mine))
     return best?.trace?.physics === game.physics ? best : null
   }
-  const boardTitle = () => `${at.stage.target ? 'challenge, ' : ''}${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', open class' : ''}`
+  /** A road that lasts a few days has no weeks to look at. */
+  const boardTitle = () => `${nameOfPlace(at.place)}${at.stage.target || at.place === 'daily' ? `, ${at.stage.name.replace('the ', '')}` : ''}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', open class' : ''}`
   const boardNote = () => {
     if (!standings) return ''
     const { total, open, rows } = standings
     const own = rows.find((r) => r.player === at.board.me)
-    if (!total) return since ? 'Nobody has set a best here today. Yours would be the only one.' : open ? 'Nobody yet. The first run takes it.' : 'Nobody drove here that day.'
-    return `${total} ${total === 1 ? 'driver' : 'drivers'}${own ? `, you are ${own.place}.` : since ? '.' : `. You have no ${rows[0].score === null ? 'time' : 'points'} here yet.`} Pick one to race their ghost.`
+    if (!total) return week ? 'Nobody has set a best here this week. Yours would be the only one.' : open ? 'Nobody yet. The first run takes it.' : 'Nobody drove here in those days.'
+    return `${total} ${total === 1 ? 'driver' : 'drivers'}${own ? `, you are ${own.place}.` : week ? '.' : `. You have no ${rows[0].score === null ? 'time' : 'points'} here yet.`} Pick one to race their ghost.`
   }
   const drawBoard = (note = boardNote()) => hud.showBoard(note, standings, at.board.me, !at.board.name && !!postable() && standings?.open === true)
   const post = async (name: string) => {
     const run = postable()
     const { board } = at
+    const first = !board.name
     if (!run?.trace) return
     if (hud.boardOpen) drawBoard('Driving your run again on the server…')
     try {
@@ -187,8 +201,11 @@ async function start() {
       }
       hud.canLeave(true)
       wallet.setName(board.name)
+      profile.draw()
+      // The run that brought them here is the first one that counts everywhere.
+      if (first && race.last && race.phase === 'finished' && board === here.board) void leagues.drove(board.id, race.last)
       if (board !== at.board) return
-      if (since) await loadBoard()
+      if (week || everyone) await loadBoard()
       else {
         standings = now
         drawBoard()
@@ -201,16 +218,35 @@ async function start() {
     at = here
     if (at.board.name) void post(at.board.name)
   }
+  const worldNote = ({ total, rows }: World) => {
+    const own = rows.find((r) => r.player === at.board.me)
+    if (!total) return 'Nobody has points here yet. Finish a run and take it.'
+    return `${total} ${total === 1 ? 'driver' : 'drivers'}. ${own ? `You are ${own.place}. ` : ''}${at.board.name ? 'Every finished run, in any mode, adds points.' : 'Put one run on the board of any road, and all your driving counts here.'}`
+  }
   const loadBoard = async () => {
     const { board } = at
-    const asked = since
+    const asked = week
     standings = null
-    hud.openBoard(true, boardTitle(), at.day ? null : since, !!home)
+    const road = at.stage.cruise ? null : nameOfPlace(at.place)
+    if (everyone || !road) {
+      everyone = true
+      hud.openBoard(true, 'Global leaderboard', { world: true, road, week })
+      hud.showWorld('Loading…', null, '')
+      try {
+        const w = await board.world(asked)
+        if (everyone && asked === week) hud.showWorld(worldNote(w), w, board.me)
+      } catch (e) {
+        if (everyone) hud.showWorld(explain(e), null, '')
+      }
+      return
+    }
+    if (at.day) week = false
+    hud.openBoard(true, boardTitle(), { road, week: at.day ? null : week, play: !!home })
     drawBoard('Loading…')
     try {
       const got = await board.standings(asked)
       // Someone may have looked elsewhere meanwhile.
-      if (board !== at.board || asked !== since) return
+      if (board !== at.board || asked !== week || everyone) return
       standings = got
       drawBoard()
       // A better run than the one up there, driven while offline or before there was a name.
@@ -219,7 +255,7 @@ async function start() {
       const better = run && (!own || (own.score === null ? run.ticks < own.ticks : (run.score ?? 0) > own.score))
       if (board.name && got.open && better && !asked) await post(board.name)
     } catch (e) {
-      if (board === at.board) drawBoard(explain(e))
+      if (board === at.board && !everyone) drawBoard(explain(e))
     }
   }
   const toggleBoard = async () => {
@@ -230,16 +266,17 @@ async function start() {
     if (!open && paused) setPaused(false)
     if (!open) return hud.openBoard(false)
     if (!home) at = here
-    since = false
+    everyone = week = false
     await loadBoard()
   }
   /** Any board, straight from its card. */
-  const lookAt = (c: Choice) => {
+  const lookAt = (c: Choice, all = false) => {
     const sky = changeable.includes(c.place) ? c.weather : null
-    const day = isEveryday(c.place) ? today() : null
+    const day = isEveryday(c.place) ? current(c.place) : null
     const stage = stageAt(c.place, today(), c.weather)
     at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, stage).open) }
-    since = false
+    // Whoever asks for everyone wants to know who is ahead now.
+    everyone = week = all
     void loadBoard()
   }
   const shareBoard = async () => {
@@ -271,6 +308,9 @@ async function start() {
     try {
       await here.board.leave()
       leagues.forget()
+      account.lost()
+      profile.draw()
+      home?.named()
       at.board = here.board = new Board(stage, !!car.open)
       standings = null
       hud.canLeave(false)
@@ -382,9 +422,21 @@ async function start() {
     share: () => void share(),
     clip: () => void exportClip(),
     toggleBoard: () => void toggleBoard(),
-    since(today) {
-      since = today
+    since(w) {
+      week = w
       void loadBoard()
+    },
+    world(on) {
+      everyone = week = on
+      void loadBoard()
+    },
+    list(text) {
+      const id = listIn(text)
+      if (!id) return hud.listNote('That link has no playlist in it.')
+      settings.cruise.list = id
+      saveSettings(settings)
+      hud.listNote('Playing. The buttons are in the corner.')
+      radio.play(id)
     },
     playBoard: () => home && play(home.choice),
     shareBoard: () => void shareBoard(),
@@ -402,7 +454,7 @@ async function start() {
       if (cruise) cruise.volume()
       else audio.setVolume(s.volume, s.engine, s.effects)
       view.showGhost = s.ghost
-      if (arcade) arcade.music = s.music
+      tuneIn()
       if (s.manual !== pad.manual) {
         gears()
         if (race.phase === 'racing') hud.message(s.manual ? 'you change gear from here' : 'automatic from the next run', '', 3)
@@ -412,6 +464,44 @@ async function start() {
     },
   })
 
+  const account = new Account()
+  let leaving = false
+  const profile = new Profile(hud.profile, account, {
+    named() {
+      // What is in memory is somebody else's by now: it must not be written down again.
+      if (leaving) return
+      wallet.setName(loadPlayer()?.name ?? '')
+      hud.canLeave(!!loadPlayer())
+      home?.named()
+    },
+    // Wallet, garage and boards all begin again with somebody else's.
+    reload() {
+      leaving = true
+      location.reload()
+    },
+  })
+  /** Other devices first, then what is new here. Nobody waits for it. */
+  const keepUp = async () => {
+    if (!account.on) return
+    try {
+      // In the menu what came in is shown at once; on the road it can wait for the next page.
+      if ((await account.fetch()) && home && !home.busy) return location.reload()
+      await account.sync()
+    } catch (e) {
+      // Taken off the boards from another device: a guest again, with everything still here.
+      if ((e as Error).message === 'nobody') {
+        account.lost()
+        profile.draw()
+      }
+    }
+  }
+  void keepUp()
+  addEventListener('pagehide', () => void account.sync().catch(() => {}))
+
+  const radio = new Radio(hud.root, settings, () => saveSettings(settings))
+  radio.say = (text) => hud.listNote(text)
+  radio.onChange = () => tuneIn()
+
   /** How far a run got before it was left, in quarters. The highway and a cruise have no part to leave. */
   const pulse = new Pulse(place, () => {
     if (!race.terrain || stage.cruise || (race.phase !== 'racing' && race.phase !== 'countdown')) return -1
@@ -420,7 +510,7 @@ async function start() {
     return Math.min(3, Math.max(0, Math.floor(share * 4)))
   })
   const cruise = stage.cruise && race.terrain
-    ? new Cruise(race, view, audio, hud, settings, !!stage.night, {
+    ? new Cruise(race, view, audio, hud, settings, !!stage.night, radio, {
         drive() {
           setPaused(false)
           if (race.phase === 'waiting') restart()
@@ -431,7 +521,10 @@ async function start() {
           startNext()
           location.href = stageUrl(byNight(place, night), null)
         },
-        save: () => saveSettings(settings),
+        save() {
+          tuneIn()
+          saveSettings(settings)
+        },
       })
     : null
 
@@ -623,20 +716,29 @@ async function start() {
         if (e.best && race.best) saveGhost(stage, keyOf(car), race.best)
         if (arcade) {
           arcade.after((summary) => {
-            hud.finish(e, day ? rushNotes(day) : news(), summary)
+            hud.finish(e, notes(!!race.terrain || race.distance >= rush.counts), summary)
             if (e.best) feel.fanfare(true)
           })
           if (e.best) postBest()
           break
         }
-        hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...(target && day ? dareNotes(day, e) : day ? dayNotes(day, e.ticks) : news())])
+        hud.finish(e, [...(race.terrain?.circuit ? [hud.sectors(race.splits, e.ticks)] : []), ...notes(true)])
+        // On the day itself, or it does not count.
+        if (target && day && running && meets(stage, e)) saveDare(day, e.score ?? e.ticks)
         if (e.best) postBest()
         feel.fanfare(e.best)
         break
     }
   }
   const arcade = race.terrain ? null : new Arcade(race, audio, hud)
-  if (arcade) arcade.music = settings.music
+  const tune = race.terrain ? new Tune(audio, race, mode) : null
+  /** One music at a time: theirs, or else ours. */
+  const tuneIn = () => {
+    const level = radio.on || (cruise && settings.cruise.own) ? 0 : settings.tune
+    if (arcade) arcade.music = level
+    if (tune) tune.level = level
+  }
+  tuneIn()
   hud.setPhase('waiting')
   hud.canLeave(!!loadPlayer())
 
@@ -649,6 +751,7 @@ async function start() {
     wallet.earn(meter.done, `${place}, ${car.name.replace('the ', '')}`)
     hud.banked(meter.done, wallet.balance)
     enough = catalogue.find((i) => i.type === 'paint' && !wallet.owns(i.id) && i.price > before && i.price <= wallet.balance)?.name ?? ''
+    void account.sync().catch(() => {})
     if (race.last) void leagues.drove(here.board.id, race.last).then((now) => now !== null && hud.counted(now))
   }
   /** What the run has earned. */
@@ -656,26 +759,11 @@ async function start() {
     const fresh = newPaints(arcade?.feats.done.size ?? new Feats().done.size, longestStreak(loadDays()))
     return [...(fresh.length ? [`new paint: ${fresh.join(', ')}`] : []), ...(enough ? [`enough points for a new paint: ${enough}, in the garage`] : [])]
   }
-  const dayNotes = (d: string, ticks: number) => {
-    // Only the day itself counts: nobody mends a streak afterwards.
-    saveDay(d, ticks)
-    return inARow(d, 'stage')
-  }
-  const dareNotes = (d: string, run: { ticks: number; score?: number }) => {
-    // A streak is of days on which the mark was reached, on the day itself.
-    if (meets(stage, run)) saveDare(d, run.score ?? run.ticks)
-    return inARow(d, 'challenge', streak(loadDares()))
-  }
-  const rushNotes = (d: string) => {
-    if (race.terrain) return []
-    if (race.distance >= rush.counts) saveRush(d, Math.floor(race.points))
-    else if (d === today() && loadDays()[d] === undefined) return ['drive 1 km and today counts for your streak']
-    return inARow(d, 'rush hour')
-  }
-  const inARow = (d: string, what: string, n = streak(loadDays())) => {
-    if (d !== today()) return news()
-    const hours = Math.ceil((Date.parse(`${d}T00:00:00Z`) + 86_400_000 - Date.now()) / 3_600_000)
-    return [...news(), ...(n > 1 ? [`${n} days in a row`] : []), `next ${what} in ${hours} h`]
+  /** What a run was besides its result. counts: long enough to be a day of driving. */
+  const notes = (counts: boolean) => {
+    if (counts) saveToday()
+    const n = streak(loadDays())
+    return [...news(), ...(!counts && loadDays()[today()] === undefined ? ['drive 1 km and today counts for your streak'] : n > 1 ? [`${n} days in a row`] : []), ...(running && isEveryday(place) ? [left(place)] : [])]
   }
 
   let replay: Replay | null = null
@@ -766,6 +854,7 @@ async function start() {
     if (race.phase === 'racing') pulse.frame(elapsed)
     feel.frame(elapsed / 1000)
     arcade?.frame(elapsed / 1000)
+    tune?.frame(elapsed / 1000)
     cruise?.frame(elapsed / 1000)
     // Below 12 fps the game slows down rather than changing how the car behaves.
     acc += Math.min(elapsed / 1000, 5 * STEP) * feel.pace
@@ -785,7 +874,10 @@ async function start() {
   if (touch.boosts) for (const [pad, name] of [['gas', 'boost'], ['brake', 'brake']]) touch.root.querySelector(`[data-pad=${pad}]`)!.textContent = name
   if (atHome) {
     document.body.classList.add('home-open')
-    home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), hear: (cfg) => {
+    home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, world: (c) => lookAt(c, true), me() {
+      setPaused(true)
+      hud.openPane('Profile')
+    }, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), hear: (cfg) => {
       audio.change(engineOf(cfg), voiceFor(cfg.id))
       audio.demo(cfg)
     }, hush: () => {

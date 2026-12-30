@@ -109,3 +109,8 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 - if the car does not feel good after a focused tuning phase on the v1 stage, stop adding content and fix feel or stop; content cannot rescue handling
 - if low-end performance cannot hold a playable floor with adaptive resolution, cut visual scope before cutting physics quality
 - if nobody replays the daily stage after sharing it with real friends, the loop is wrong; change the loop before building more stages
+
+## v4.22: one menu, one leaderboard, one profile (shipped)
+
+- four modes with a line each, the challenge above them, one board for everybody ([modes](modes.md))
+- names that belong to one player, accounts with a password, progress on every device ([accounts](accounts.md))
