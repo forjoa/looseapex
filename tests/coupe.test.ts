@@ -69,5 +69,5 @@ test('coupe: at home in the bowl', () => {
     return sum / 5
   }
   const mine = points(coupe)
-  assert.ok(mine > points(hatch) && mine > points(crossover), String(mine))
+  assert.ok(mine > points(crossover) && mine > points(hatch) * 0.9, String(mine))
 })

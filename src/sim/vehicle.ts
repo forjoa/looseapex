@@ -95,7 +95,7 @@ export class Vehicle {
   private side = new Vector3()
   private ahead = new Vector3()
   private patch = new Vector3()
-  private ask: TyreAsk = { along: 0, across: 0, angle: 0, limit: 0, drive: 0, brake: 0, locked: false, stop: 0, slide: 1, peak: 0.1 }
+  private ask: TyreAsk = { along: 0, across: 0, angle: 0, limit: 0, side: 1, drive: 0, brake: 0, locked: false, stop: 0, slide: 1, peak: 0.1 }
   private force = { along: 0, across: 0, used: 0 }
   readonly cfg: CarConfig
 
@@ -266,6 +266,7 @@ export class Vehicle {
     const com = body.worldCom()
     this.plough = this.scrub = 0
     const going = Math.max(this.velocity.length(), 1)
+    const loose = clamp((Math.abs(this.slip) - help.cornerFrom) / (help.cornerTo - help.cornerFrom), 0, 1)
     for (let i = 0; i < 4; i++) {
       const w = wheels[i]
       if (!w.contact) {
@@ -296,6 +297,7 @@ export class Vehicle {
       ask.across = patch.dot(side)
       ask.angle = atan2(Math.abs(ask.across), Math.max(Math.abs(ask.along), 2.5))
       ask.limit = limit
+      ask.side = 1 + help.corner * (isLoose(s) ? help.cornerLoose : 1) * (front ? 1 : 1 - loose * help.cornerLost)
       ask.peak = s.peak * tyres.peak
       ask.stop = (Math.min(w.load / G, cfg.body.mass / 2) * 0.55) / dt
       ask.locked = handbrake && !front
@@ -310,7 +312,7 @@ export class Vehicle {
       else if (!front) ask.slide *= tyres.tail - tyres.spin * throttle
       tyre(ask, force)
       // Turned far past its best the front only ploughs, and that costs speed: see applyHelp.
-      if (front && !rider) this.plough += clamp((ask.angle / ask.peak - help.ploughFrom) / help.ploughOver, 0, 1) * (w.load / (cfg.body.mass * G)) * grip
+      if (front && !rider) this.plough += (1 - loose * help.ploughFree) * clamp((ask.angle / ask.peak - help.ploughFrom) / help.ploughOver, 0, 1) * (w.load / (cfg.body.mass * G)) * grip
 
       // Along the ground at the patch, across a little higher: that is how much of it rolls the body.
       const [fx, fy] = [force.along * dt, force.across * dt]
@@ -403,7 +405,7 @@ export class Vehicle {
     // On the gas a slide keeps part of the speed that it would scrub off. Straight along the way the
     // car is going, and never more than the tyres have just taken: it neither steers nor speeds up.
     if (!this.rider && brake === 0 && this.scrub > 0 && speed > 3) {
-      const share = help.carry * throttle * clamp((Math.abs(this.slip) - help.carryAngle) / 0.15, 0, 1) * clamp((speed * grip - help.carryFrom) / help.carryOver, 0, 1)
+      const share = help.carry * (this.handbrake ? help.carryLever : 1) * throttle * clamp((Math.abs(this.slip) - help.carryAngle) / 0.15, 0, 1) * clamp((speed - lerp(help.carryLoose, help.carryFrom, clamp((grip - 0.86) / 0.3, 0, 1))) / help.carryOver, 0, 1) * clamp((help.carryNone - speed) / (help.carryNone - help.carryFade), 0, 1)
       const k = (this.scrub * share * dt) / speed
       body.applyImpulse({ x: velocity.x * k, y: 0, z: velocity.z * k }, false)
     }

@@ -1,6 +1,6 @@
-import { cars } from '../config/cars.ts'
-import { itemById, powerId, tuning, type Item } from '../config/economy.ts'
-import { chooseStep, stepOf, stepsOwned } from '../garage.ts'
+import { cars, noPoints, spentOn, type Points } from '../config/cars.ts'
+import { STATS, engineId, itemById, pointId, workshop, type Item, type Stat } from '../config/economy.ts'
+import { buildFor, chooseBuild, hasEngine, movePoint, pointsOf } from '../garage.ts'
 import { choosePaint, has, howTo, paintOf, paints, type Paint } from '../paints.ts'
 import { chooseSound, soundOf, sounds, type SoundId } from '../sounds.ts'
 import type { Wallet } from '../wallet.ts'
@@ -17,6 +17,24 @@ export interface GarageActions {
   hear(): void
   hush(): void
 }
+/** One line per stat: what a point in it does. */
+const statNames: Record<Stat, [string, string]> = {
+  power: ['Power', 'pulls harder out of corners'],
+  speed: ['Top speed', 'runs faster on the straights'],
+  grip: ['Grip', 'corners quicker without sliding'],
+  drift: ['Drift', 'slides sooner, wider and faster'],
+  brakes: ['Brakes', 'stops later for every corner'],
+}
+/** Where to begin: shares, given out until there are no points left. */
+const recipes: { id: string; name: string; order: Stat[] }[] = [
+  { id: 'attack', name: 'Time attack', order: ['grip', 'power', 'grip', 'brakes', 'grip', 'speed'] },
+  { id: 'drift', name: 'Drift', order: ['drift', 'drift', 'power', 'drift', 'drift', 'power'] },
+]
+function cook(order: Stat[], points: number): Points {
+  const p: Record<Stat, number> = { ...noPoints }
+  for (const s of [...order, ...order, ...order, ...order, ...STATS, ...STATS, ...STATS]) if (points && p[s] < workshop.each) { p[s]++; points-- }
+  return p
+}
 const title = (s: string) => s.replace(/^the /, '').replace(/^./, (l) => l.toUpperCase())
 
 /** Paints and power for the car on show. Fetched when it is first opened. */
@@ -27,7 +45,7 @@ export class GaragePanel {
   private car: string
   private goals: number
   private days: number
-  private tab: 'paint' | 'power' | 'sound' = 'paint'
+  private tab: 'build' | 'paint' | 'sound' = 'build'
   /** What the big button would buy. */
   private wish: Item | null = null
   private note = ''
@@ -82,7 +100,10 @@ export class GaragePanel {
       this.car = this.act.turn(Number(d.turn))
       this.reset()
     } else if (d.paint) this.paint(paints.find((p) => p.id === d.paint)!)
-    else if (d.step) this.power(Number(d.step))
+    else if (d.stat) this.move(d.stat as Stat, d.by === '1' ? 1 : -1)
+    else if (d.recipe) this.set(d.recipe === 'none' ? noPoints : cook(recipes.find((r) => r.id === d.recipe)!.order, pointsOf(this.car, this.wallet)))
+    else if (d.more !== undefined) this.wish = itemById(pointId(this.car, pointsOf(this.car, this.wallet) + 1)) ?? null
+    else if (d.engine) this.swap(d.engine)
     else if (d.sound) {
       chooseSound(this.car, d.sound as SoundId)
       this.act.hear()
@@ -100,13 +121,26 @@ export class GaragePanel {
     choosePaint(this.car, p.id)
     this.act.changed()
   }
-  private power(step: number) {
-    const mine = stepsOwned(this.car, this.wallet)
+  private move(stat: Stat, by: 1 | -1) {
     this.wish = null
-    if (step <= mine) {
-      chooseStep(this.car, step)
-      this.act.changed()
-    } else this.wish = itemById(powerId(this.car, step))!
+    if (movePoint(this.car, stat, by, this.wallet)) return this.act.changed()
+    const mine = pointsOf(this.car, this.wallet)
+    // Out of points: the next one is for sale.
+    if (by > 0 && mine < workshop.most && spentOn(buildFor(this.car, this.wallet).points) >= mine) this.wish = itemById(pointId(this.car, mine + 1)) ?? null
+  }
+  private set(points: Points) {
+    this.wish = null
+    chooseBuild(this.car, { ...buildFor(this.car, this.wallet), points })
+    this.act.changed()
+  }
+  private swap(engine: string) {
+    this.wish = null
+    const { points } = buildFor(this.car, this.wallet)
+    if (engine === this.car) chooseBuild(this.car, { points })
+    else if (hasEngine(this.car, engine, this.wallet)) chooseBuild(this.car, { points, engine })
+    else return void (this.wish = itemById(engineId(this.car, engine))!)
+    this.act.changed()
+    this.act.hear()
   }
   private buy() {
     const { wish } = this
@@ -117,13 +151,10 @@ export class GaragePanel {
       return
     }
     this.wish = null
-    this.note = `${title(wish.name)} is yours.`
     const p = paints.find((x) => x.item === wish.id)
+    this.note = p ? `${title(wish.name)} is yours.` : wish.id.startsWith('point-') ? 'One more point to give out.' : `${title(wish.name)} is in.`
     if (p) this.wear(p)
-    else {
-      chooseStep(this.car, stepsOwned(this.car, this.wallet))
-      this.act.changed()
-    }
+    else if (wish.id.startsWith('engine-')) this.swap(wish.id.split('-')[2])
   }
 
   private draw() {
@@ -135,8 +166,8 @@ export class GaragePanel {
     const locked = !!wish?.after && !w.owns(wish.after)
     this.root.innerHTML = `
       <header><button data-turn="-1" aria-label="Previous car">‹</button><h2>${title(Object.values(cars).find((c) => c.id === this.car)!.name)}</h2><button data-turn="1" aria-label="Next car">›</button><p><b>${formatScore(w.balance)}</b> AP</p></header>
-      <div class="picker"><button data-tab="paint" aria-pressed="${tab === 'paint'}">Paint</button><button data-tab="power" aria-pressed="${tab === 'power'}">Power</button><button data-tab="sound" aria-pressed="${tab === 'sound'}">Sound</button></div>
-      <div class="goods">${tab === 'paint' ? this.coats() : tab === 'power' ? this.steps() : this.engines()}</div>
+      <div class="picker">${(['build', 'paint', 'sound'] as const).map((t) => `<button data-tab="${t}" aria-pressed="${tab === t}">${title(t)}</button>`).join('')}</div>
+      <div class="goods">${tab === 'paint' ? this.coats() : tab === 'build' ? this.build() : this.engines()}</div>
       <p class="note" role="status">${this.note}</p>
       <div class="deal">${wish ? `<button class="main" data-buy ${short > 0 || locked ? 'disabled' : ''}>${locked ? 'The step before it comes first' : short > 0 ? `${formatScore(short)} AP to go` : `Buy ${wish.name}, ${formatScore(wish.price)} AP`}</button>` : ''}<button class="${wish ? 'second' : 'main'}" data-done>Done</button></div>`
     this.root.querySelector('.goods')!.scrollTop = down
@@ -158,14 +189,27 @@ export class GaragePanel {
     return `<div class="steps">${sounds.map((s) => `<button data-sound="${s.id}" aria-pressed="${s.id === now}"><b>${s.name}</b><span>${s.line}</span><em>${s.id === now ? 'in use' : ''}</em></button>`).join('')}</div>
       <p class="sub">Free, for every car. Only the sound changes: the car drives exactly as before.</p>`
   }
-  private steps() {
-    if (!tuning.cars.includes(this.car)) return '<p class="sub">This one stays as it is. It falls over often enough.</p>'
-    const mine = stepsOwned(this.car, this.wallet)
-    const now = stepOf(this.car, this.wallet)
-    return `<div class="steps">${[1, ...tuning.power].map((k, i) => {
-      const state = i <= mine ? (i === now ? 'in use' : 'yours') : `${formatScore(tuning.price[i - 1])} AP`
-      return `<button data-step="${i}" aria-pressed="${this.wish ? this.wish.id === powerId(this.car, i) : i === now}"><b>${i ? `Power +${i}` : 'Standard'}</b><span>${i ? `${Math.round((k - 1) * 100)} % more` : 'as it came'}</span><em>${state}</em><i style="width:${Math.round((k / tuning.power[tuning.power.length - 1]) * 100)}%"></i></button>`
-    }).join('')}</div>
-      <p class="sub">For fun, not for places. Tuned cars have boards of their own, and are paid a little less for the same road. On the highway and in the daily challenge everybody drives the standard car.</p>`
+  private build() {
+    if (!workshop.cars.includes(this.car)) return '<p class="sub">This one stays as it is. It falls over often enough.</p>'
+    const { car, wallet } = this
+    const { points, engine } = buildFor(car, wallet)
+    const mine = pointsOf(car, wallet)
+    const left = mine - spentOn(points)
+    const next = mine < workshop.most ? itemById(pointId(car, mine + 1))! : null
+    const row = (s: Stat) => {
+      const n = points[s]
+      const [name, line] = statNames[s]
+      return `<li><b>${name}</b><span>${line}</span><button data-stat="${s}" data-by="-1" aria-label="Less ${name.toLowerCase()}" ${n ? '' : 'disabled'}>−</button><i role="img" aria-label="${n} of ${workshop.each}">${Array.from({ length: workshop.each }, (_, i) => `<u${i < n ? ' class="on"' : ''}></u>`).join('')}</i><button data-stat="${s}" data-by="1" aria-label="More ${name.toLowerCase()}" ${n < workshop.each && (left || next) ? '' : 'disabled'}>+</button></li>`
+    }
+    const open = spentOn(points) > workshop.free || !!engine
+    return `<p class="left"><b>${left}</b> of ${mine} points left ${next ? `<button data-more aria-pressed="${this.wish?.id === next.id}">+1 point, ${formatScore(next.price)} AP</button>` : ''}</p>
+      <div class="recipes">${recipes.map((r) => `<button data-recipe="${r.id}">${r.name}</button>`).join('')}<button data-recipe="none">Clear</button></div>
+      <ul class="stats">${STATS.map(row).join('')}</ul>
+      <p class="sub">${open ? '<b>Open class.</b> More than five points, or another engine: this car has boards of its own.' : 'Up to five points every car is on the same boards.'} The highway and the featured challenge use the standard car.</p>
+      <h3>Engine</h3><div class="steps">${[car, ...Object.keys(workshop.engines).filter((e) => e !== car)].map((e) => {
+        const now = e === (engine ?? car)
+        const d = cars[e].drivetrain
+        return `<button data-engine="${e}" aria-pressed="${this.wish ? this.wish.id === engineId(car, e) : now}"><b>${e === car ? 'Its own' : `From the ${title(cars[e].name).toLowerCase()}`}</b><span>${Math.round(d.power / 1000)} kW, up to ${formatScore(d.maxRpm)} rpm</span><em>${now ? 'in use' : e === car || hasEngine(car, e, wallet) ? 'yours' : `${formatScore(workshop.engines[e])} AP`}</em></button>`
+      }).join('')}</div>`
   }
 }

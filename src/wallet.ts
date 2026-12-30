@@ -7,8 +7,8 @@ export interface Entry {
   /** Milliseconds, this device's clock. */
   at: number
   amount: number
-  /** What it was earned with, or 'spend'. */
-  why: Earnings | 'spend'
+  /** What it was earned with, 'spend', or 'refund' for something that is not sold any more. */
+  why: Earnings | 'spend' | 'refund'
   /** The road and the car, or the id of what was bought. */
   what: string
 }
@@ -28,7 +28,7 @@ interface Saved {
   owned: string[]
 }
 
-export const VERSION = 1
+export const VERSION = 2
 /** Lines kept. The sums know about the rest. */
 export const KEEP = 60
 const KEY = 'looseapex:wallet'
@@ -41,6 +41,19 @@ const whole = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 ? (
 const steps: Record<number, (old: Record<string, unknown>) => Record<string, unknown>> = {
   // Before there was a ledger there was nothing but the player's name.
   0: (old) => ({ ...empty(), name: typeof old.name === 'string' ? old.name : '', version: 1 }),
+  // The steps of power became points to give out: whoever had bought one gets back what it cost.
+  1: (old) => {
+    const owned = Array.isArray(old.owned) ? old.owned.filter((id) => typeof id === 'string') : []
+    const cost: Record<string, number> = { 1: 4000, 2: 10_000, 3: 22_000 }
+    const back = [...new Set(owned)].reduce((sum, id) => sum + (cost[id.match(/^power-[a-z]+-([123])$/)?.[1] ?? ''] ?? 0), 0)
+    const n = whole(old.n) + (back ? 1 : 0)
+    return {
+      ...old, version: 2, n,
+      spent: Math.max(0, whole(old.spent) - back),
+      owned: owned.filter((id) => !id.startsWith('power-')),
+      entries: [...(Array.isArray(old.entries) ? old.entries : []), ...(back ? [{ n, at: Date.now(), amount: back, why: 'refund', what: 'power steps, now points' }] : [])],
+    }
+  },
 }
 
 /** Any older wallet in today's shape. One from a newer version of the game is left alone: null. */

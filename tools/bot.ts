@@ -71,7 +71,8 @@ export function keyboardBot(race: Race, skill: Skill, seed = 1) {
         const decel = Math.max(1.5, mu * 9.81 * 1.2 * skill.late + slope * 6)
         allowed = Math.min(allowed, Math.sqrt(vmax * vmax + 2 * decel * dist))
       }
-      c.throttle = speed < allowed - 0.5 ? 1 : 0
+      // Pointing nowhere near the road nobody stays on the gas: that would only be a circle on the spot.
+      c.throttle = speed < allowed - 0.5 && (Math.abs(err) < 1.2 || speed < 5) ? 1 : 0
       c.brake = speed > allowed + 1.5 ? 1 : 0
       const tight = Math.abs(road.curvature[Math.min(i + 4, road.count - 1)]) > 1 / 32
       c.handbrake = skill.handbrake && tight && speed > 9 && Math.abs(err) > 0.3 && Math.abs(v.slip) < 0.25
@@ -102,11 +103,27 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
 /** Arena driver: heads for the live zone and slides around its barrel. Keys only. */
 export function arenaBot(race: Race, skill: Skill, seed = 1) {
+  return backingOff(race, arenaKeys(race, skill, seed))
+}
+function arenaKeys(race: Race, skill: Skill, seed = 1) {
   const r = rng(seed)
   const queue: { at: number; c: Controls }[] = []
   let [t, nextThink, current, side] = [0, 0, neutral(), 1]
+  // At the ring it draws the circle; how well depends on who is driving.
+  let ring = -1
+  let circle: null | (() => Controls) = null
   return (): Controls => {
     t += 1 / 60
+    const { zone, cleared } = race.drift!
+    const away = Math.hypot(zone.x - race.vehicle.position.x, zone.z - race.vehicle.position.z)
+    if (ring !== cleared || away > 19) circle = null
+    if (!circle && away < 14 && skill.think < 0.15 && !race.vehicle.rider) {
+      ring = cleared
+      const v = race.vehicle
+      const [dx, dz] = [v.position.x - zone.x, v.position.z - zone.z]
+      circle = circleBot(() => race.vehicle, zone, skill.delay < 0.1 ? 9 : 10, false, dz * v.velocity.x - dx * v.velocity.z >= 0 ? 1 : -1)
+    }
+    if (circle) return circle()
     if (t >= nextThink) {
       nextThink = t + skill.think * (0.7 + r() * 0.6)
       const v = race.vehicle

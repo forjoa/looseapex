@@ -57,7 +57,7 @@ export const crossover = {
     /** Share of its grip the back keeps once it slides. Low = the tail stays out until somebody catches it. */
     tail: 0.78,
     /** And how much of that full power takes away: wheels that spin steer the car with the gas. */
-    spin: 0.48,
+    spin: 0.40,
     /** Share of the grip a wheel keeps while the handbrake drags it. */
     drag: 0.4,
     /** Multipliers on surfaces that are not a road. */
@@ -103,12 +103,12 @@ export const crossover = {
     /** Wheel angle to spare beyond the angle of a slide, rad, when steering into it. */
     counter: 0.2,
     /** How fast the steering follows a digital key, full-lock units per second. */
-    rateIn: 4.8,
+    rateIn: 6,
     rateOut: 10,
     /** Steering gets this much slower at 45 m/s. */
     rateSpeedLoss: 0.45,
     /** Key response curve: above 1, a tap is a nudge and a hold is still full lock. */
-    keyCurve: 1.8,
+    keyCurve: 1.5,
   },
 
   /** What the driver gets for free. None of it turns the car: see docs/no-steering-assist.md. */
@@ -119,27 +119,48 @@ export const crossover = {
     pedal: 0.8,
     /** Traction control: share of the grip the engine may ask for. */
     traction: 0.92,
+    /**
+     * Side grip on top while a tyre rolls instead of sliding: what makes a car turn without a drift.
+     * The back loses it between these two slip angles, rad, so throwing the tail out is as easy as ever.
+     */
+    corner: 0.36,
+    cornerFrom: 0.16,
+    cornerTo: 0.34,
+    /** Share of it that goes with the slide, and share of it there is on ground that gives way. */
+    cornerLost: 0.4,
+    cornerLoose: 0.3,
     /** Share of the speed a slide costs that it keeps with the gas down. 0 = a slide is a brake, 1 = it is free. */
-    carry: 0.75,
-    /** From this speed times grip, m/s, and how much more until it is complete. Slower or looser, a slide has to scrub: that is what gets it round a hairpin. */
-    carryFrom: 12.5,
-    carryOver: 5,
+    carry: 0.6,
+    /**
+     * From this speed on, m/s, on tarmac and on loose ground, and how much more until it is complete.
+     * On tarmac that is a circle on the spot that lives as long as the gas is down. On dirt and snow a
+     * slow slide has to scrub: that is what gets it round a hairpin.
+     */
+    carryFrom: 3,
+    carryLoose: 10,
+    carryOver: 4,
+    /** And it fades out again between these two speeds, m/s: fast slides hold their speed, they do not make any. */
+    carryFade: 14,
+    carryNone: 24,
     /** Slip angle, rad, where it starts. Less than this is a corner taken too fast, and that has to cost. */
-    carryAngle: 0.4,
-    /** Extra drag of front tyres that are turned too far, as a share of their grip. */
-    plough: 1,
+    carryAngle: 0.24,
+    /** The same with the handbrake pulled: throwing the car in costs less than stopping it. */
+    carryLever: 1,
+    /** Extra drag of front tyres that are turned too far, as a share of their grip. In a slide they point where they must, and this share of it is let off. */
+    plough: 0.9,
+    ploughFree: 0.5,
     /** Where it starts and how much further it is complete, in peaks. */
-    ploughFrom: 1,
-    ploughOver: 0.5,
+    ploughFrom: 1.3,
+    ploughOver: 1,
     /** How fast a spin dies out by itself on the ground, 1/s. It slows a rotation, whichever way, and never starts one. */
     calm: 0.5,
     /** More of that from 45 km/h up, 1/s at 115: fast cars are heavy to turn, not nervous. */
-    steady: 0.6,
+    steady: 0.35,
     /** And how much harder a fast spin is resisted, 1/s per (rad/s)^2: a drift turns at 1, a spin at 3. */
     whirl: 0.35,
     /** Past this slip angle (rad) the car resists turning further out, 1/s per rad: time to catch it. */
-    deep: 0.7,
-    deepCalm: 10,
+    deep: 0.6,
+    deepCalm: 16,
     /** Upright in the air, 1/s^2, and air spin damping, 1/s. */
     airUpright: 5,
     airDamping: 1.6,
@@ -151,8 +172,10 @@ type Loose<T> = T extends number ? number : T extends string ? string : { readon
 export type CarConfig = Loose<typeof crossover> & {
   /** How the engine breathes: share of its pull over the share of its revs. Without one, the same everywhere. */
   readonly drivetrain: { readonly breath?: readonly (readonly [number, number])[] }
-  /** Step of power from the garage. Without one it is the standard car: see tuned() in cars.ts. */
-  readonly tune?: number
+  /** What was done to it in the workshop: five digits, and maybe an engine. Without it, it is the standard car: see tuned() in cars.ts. */
+  readonly tune?: string
+  /** More than everybody has for nothing. It has boards of its own. */
+  readonly open?: boolean
   /** Two wheels: how far it leans into a corner at most, rad. */
   readonly leans?: number
   /** And the rider who keeps it up while a wheel touches the ground, 1/s^2. */

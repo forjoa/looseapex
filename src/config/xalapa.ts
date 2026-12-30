@@ -7,7 +7,7 @@ export const xalapa: StageConfig = {
   id: 'xalapa',
   name: 'xalapa',
   mood: 'chipichipi',
-  version: 1,
+  version: 2,
   seed: 1313,
   startAt: 40,
   finishBeforeEnd: 90,

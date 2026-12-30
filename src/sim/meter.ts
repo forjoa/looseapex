@@ -1,5 +1,6 @@
 import { surfaces } from '../config/surfaces.ts'
-import { economy as E, tuning, type Reason } from '../config/economy.ts'
+import { buildOf, spentOn } from '../config/cars.ts'
+import { economy as E, workshop, type Reason } from '../config/economy.ts'
 import type { StageConfig } from '../config/stage.ts'
 import type { RaceEvent } from './race.ts'
 import { ROAD_STEP } from './road.ts'
@@ -57,8 +58,8 @@ export class Meter {
   constructor(run: Run, stage: Pick<StageConfig, 'id'>) {
     this.run = run
     this.extra = /^(day|rush|dare)-/.test(stage.id) ? E.daily : 1
-    const { tune } = run.vehicle.cfg
-    if (tune) this.extra *= tuning.pays[tune - 1]
+    const { points, engine } = buildOf(run.vehicle.cfg)
+    this.extra *= 1 - workshop.pays.point * Math.max(0, spentOn(points) - workshop.free) - (engine ? workshop.pays.engine : 0)
     this.ideal = idealTime(run)
     this.reset()
   }

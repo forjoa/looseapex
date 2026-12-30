@@ -10,31 +10,97 @@ import { saloon } from './saloon.ts'
 import { six } from './six.ts'
 import { tourer } from './tourer.ts'
 import { truck } from './truck.ts'
-import { tuning } from './economy.ts'
+import { STATS, workshop, type Stat } from './economy.ts'
 
 export const cars: Record<string, CarConfig> = { crossover, boxer, hatch, coupe, roadster, truck, bike, six, rotary, fastback, tourer, saloon }
 export { bike, boxer, coupe, crossover, fastback, hatch, roadster, rotary, saloon, six, tourer, truck }
 
-/** What a car is called in a run, on a board and in storage. A step of power is part of the name: coupe+2. */
+/** What a car is called in a run, on a board and in storage. What was done to it is part of the name: coupe+20120~six. */
 export const keyOf = (car: Pick<CarConfig, 'id' | 'tune'>) => (car.tune ? `${car.id}+${car.tune}` : car.id)
 
-const steps = new Map<string, CarConfig>()
-/** The same car with more power. Everything else about it stays: a step changes how hard it pulls, not how it handles. */
-export function tuned(car: CarConfig, step: number): CarConfig {
-  const more = tuning.power[step - 1]
-  if (!more || !tuning.cars.includes(car.id)) return car
-  const key = `${car.id}+${step}`
-  const d = car.drivetrain
-  if (!steps.has(key)) steps.set(key, { ...car, tune: step, name: `${car.name} +${step}`, drivetrain: { ...d, power: Math.round(d.power * more), maxForce: Math.round(d.maxForce * (1 + (more - 1) / 2)) } })
-  return steps.get(key)!
+export type Points = Readonly<Record<Stat, number>>
+export interface Build {
+  points: Points
+  /** The car its engine comes from. */
+  engine?: string
+}
+export const noPoints: Points = { power: 0, speed: 0, grip: 0, drift: 0, brakes: 0 }
+export const spentOn = (p: Points) => STATS.reduce((n, s) => n + p[s], 0)
+/** More than everybody has for nothing: such a car drives on the boards of the open class. */
+export const isOpen = (b: Build) => spentOn(b.points) > workshop.free || !!b.engine
+
+const digits = (p: Points) => STATS.map((s) => p[s]).join('')
+/** The build in a car's key, or null for anything that nobody can have built. */
+function readBuild(id: string, tune: string): Build | null {
+  const m = tune.match(/^([0-5]{5})(?:~([a-z]+))?$/)
+  if (!m || !workshop.cars.includes(id)) return null
+  const points = Object.fromEntries(STATS.map((s, i) => [s, Number(m[1][i])])) as unknown as Points
+  const engine = m[2]
+  if (spentOn(points) > workshop.most || (engine !== undefined && (!Object.hasOwn(workshop.engines, engine) || engine === id))) return null
+  return spentOn(points) || engine ? { points, ...(engine && { engine }) } : null
+}
+
+const built = new Map<string, CarConfig>()
+/** The same car with its points given out. Points nobody has, or an engine that does not fit, leave it as it is. */
+export function tuned(car: CarConfig, build: Build): CarConfig {
+  const base = cars[car.id]
+  const tune = digits(build.points) + (build.engine ? `~${build.engine}` : '')
+  if (!base || !readBuild(car.id, tune)) return base ?? car
+  const key = `${car.id}+${tune}`
+  const known = built.get(key)
+  if (known) return known
+  const { power, speed, grip, drift, brakes } = build.points
+  const one = workshop.one
+  const { drivetrain: d, tyres: t, steering: s, help: h } = base
+  const from = build.engine ? cars[build.engine].drivetrain : d
+  const open = isOpen(build)
+  const made: CarConfig = {
+    ...base,
+    tune,
+    open,
+    name: open ? `${base.name} +${spentOn(build.points)}${build.engine ? `, ${build.engine} engine` : ''}` : base.name,
+    drivetrain: {
+      ...d,
+      // The engine moves over, the gearbox stays.
+      power: Math.round(from.power * (1 + one.power.power * power)),
+      maxForce: Math.round(from.maxForce * (1 + one.power.force * power)),
+      idleRpm: from.idleRpm,
+      maxRpm: from.maxRpm,
+      breath: from.breath,
+      drag: d.drag * (1 + one.speed.drag * speed),
+      gears: d.gears.map((g) => g * (1 + one.speed.gears * speed)) as unknown as CarConfig['drivetrain']['gears'],
+      brakeForce: d.brakeForce * (1 + one.brakes.force * brakes),
+    },
+    tyres: {
+      ...t,
+      gripFront: t.gripFront * (1 + one.grip.tyres * grip),
+      gripRear: t.gripRear * (1 + one.grip.tyres * grip + one.drift.rear * drift),
+    },
+    steering: { ...s, lock: s.lock.map(([at, a]) => [at, a * (1 + one.drift.lock * drift)]) as unknown as CarConfig['steering']['lock'] },
+    help: {
+      ...h,
+      corner: h.corner + one.grip.corner * grip,
+      carry: Math.min(0.9, h.carry + one.drift.carry * drift),
+      pedal: Math.min(0.97, h.pedal + one.brakes.pedal * brakes),
+    },
+  }
+  // A server sees the builds of everybody.
+  if (built.size > 400) built.clear()
+  built.set(key, made)
+  return made
 }
 
 /** Names come from links and storage: anything unknown is null. */
 export function carById(name: string | null): CarConfig | null {
   if (name === null) return null
   if (Object.hasOwn(cars, name)) return cars[name]
-  const [, id, step] = name.match(/^([a-z]+)\+([1-9])$/) ?? []
-  if (!id || !Object.hasOwn(cars, id)) return null
-  const car = tuned(cars[id], Number(step))
-  return car.tune ? car : null
+  const at = name.indexOf('+')
+  const id = name.slice(0, Math.max(0, at))
+  if (!Object.hasOwn(cars, id)) return null
+  const build = readBuild(id, name.slice(at + 1))
+  return build && tuned(cars[id], build)
 }
+/** What was done to a car. */
+export const buildOf = (car: Pick<CarConfig, 'id' | 'tune'>): Build => (car.tune && readBuild(car.id, car.tune)) || { points: noPoints }
+/** Whose engine is heard. */
+export const engineOf = (car: Pick<CarConfig, 'id' | 'tune'>) => buildOf(car).engine ?? car.id

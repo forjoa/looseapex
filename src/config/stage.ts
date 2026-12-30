@@ -128,7 +128,7 @@ export const thePass: StageConfig = {
   id: 'the pass',
   name: 'the pass',
   mood: 'golden',
-  version: 3,
+  version: 4,
   seed: 7,
   startAt: 40,
   finishBeforeEnd: 70,

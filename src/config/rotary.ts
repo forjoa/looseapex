@@ -24,7 +24,7 @@ export const rotary: CarConfig = {
 
   suspension: { ...coupe.suspension, stiffness: 22, compression: 2.8, rebound: 4.2, antiRoll: 14, rollInfluence: 0.38 },
 
-  tyres: { gripFront: 1.09, gripRear: 1.18, peak: 1, tail: 0.79, spin: 0.46, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
+  tyres: { gripFront: 1.09, gripRear: 1.19, peak: 1, tail: 0.79, spin: 0.44, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
 
   drivetrain: {
     ...crossover.drivetrain,

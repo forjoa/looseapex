@@ -7,7 +7,7 @@ export const theSerpent: StageConfig = {
   id: 'the serpent',
   name: 'the serpent',
   mood: 'dusk',
-  version: 1,
+  version: 2,
   seed: 58,
   startAt: 40,
   finishBeforeEnd: 80,

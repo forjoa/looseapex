@@ -24,7 +24,7 @@ export const six: CarConfig = {
 
   suspension: { ...coupe.suspension, stiffness: 22, compression: 2.8, rebound: 4.2, antiRoll: 13, rollInfluence: 0.42 },
 
-  tyres: { gripFront: 1.09, gripRear: 1.17, peak: 1, tail: 0.79, spin: 0.46, drag: 0.4, offroad: { grip: 0.98, rolling: 1.05 } },
+  tyres: { gripFront: 1.09, gripRear: 1.17, peak: 1, tail: 0.79, spin: 0.44, drag: 0.4, offroad: { grip: 0.98, rolling: 1.05 } },
 
   drivetrain: {
     ...crossover.drivetrain,

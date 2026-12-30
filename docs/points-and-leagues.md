@@ -32,27 +32,50 @@ flowchart LR
 | | price | what it does |
 | --- | --- | --- |
 | ten paints | 400, 900 or 2,500 | a colour, on every car |
-| power +1, +2, +3, per car | 4,000, 10,000, 22,000 | 8, 16 and 25 % more power, half of that at the start |
+| points 6 to 15, per car | 500 up to 5,000, 21,700 in all | one more point to give out |
+| an engine from another car | 2,500 to 7,500 | its power, its revs and its sound |
 
-a slow driver has the first paint in about a quarter of an hour. all the power of one car is three hours of nothing but good driving, six or more for most people. what was paid for the time before there were points is never enough for power.
+a slow driver has the first paint in about a quarter of an hour. all fifteen points of one car are about two hours of nothing but good driving, four or more for most people.
 
 ```mermaid
 flowchart LR
     W[(wallet)] -->|spend| C[catalogue] --> O[owned: ids in the wallet]
     O --> P[paint: chosen per car]
-    O --> T[power: step chosen per car]
-    T --> K["the car: coupe+2"] --> R[run: inputs and the name coupe+2]
-    R --> S[server drives it with that power] --> B["board pass:5+"]
+    O --> T[points and engines, given out per car]
+    T --> K["the car: coupe+20120"] --> R[run: inputs and the name coupe+20120]
+    R --> S[server builds that car and drives it] --> Q{more than five points,<br/>or another engine?}
+    Q -->|no| B["board pass:4"]
+    Q -->|yes| BO["open class, board pass:4+"]
 ```
+
+### the workshop: points to give out (v4.21, álvaro's design)
+
+every car has five points to give out for nothing, and up to fifteen with ap. no stat takes more than five. up costs one, down gives it back, as often as you like.
+
+| a point in | does |
+| --- | --- |
+| power | 4.5 % more power, 2.2 % more pull from standstill |
+| top speed | 5 % less drag, gears 1.4 % longer |
+| grip | 1.1 % more grip on all four, and more of what makes a car turn without sliding |
+| drift | the rear lets go 0.9 % sooner, a slide keeps more speed, and there is more lock to catch it |
+| brakes | 6 % more brake force, 3 % more of the grip used for it |
+
+measured on the crossover with five points in one thing: 60 degrees at 80 km/h in 1.73 s instead of 1.97 (grip), 120 to 0 in 31 m instead of 35 (brakes), 0 to 100 in 4.1 s instead of 4.7 (power), 185 km/h instead of 169 (top speed), and a circle on the spot at 43 km/h instead of 32 (drift).
+
+the key of a car is its name and five digits in that order: `coupe+20120`, and `coupe+20120~six` with another engine.
 
 ### why it is not pay to win
 
-- points come from driving and from nowhere else
-- a tuned run carries its step in the name of the car, `coupe+2`, in the trace, on the board and in storage. `carById` makes the car from it, in the browser and on the server, so a run driven with power and sent as a standard car comes out differently and is refused
-- boards with a `+` at the end are for tuned cars, all others for standard ones, and the server turns away what does not fit. the highway has none: everyone has the standard car there
-- the meter pays a tuned run a little less, 0.98, 0.96 and 0.93, which is about what the extra pace would bring. measured with the drivers of `tools/bot.ts` on six cars and six roads
-- the bike has no steps: with more power it only falls over more often
-- somebody can write a step into their own browser without having earned it. it puts them on the tuned boards and nowhere else
+- ap come from driving and from nowhere else
+- five points are for everybody, so cars with up to five share one board. more than that, or an engine from another car, is the **open class**: boards with a `+` at the end. the server turns away what does not fit
+- what was done to a car is in its name, in the trace, on the board and in storage. `carById` builds the car from it, in the browser and on the server, so a run driven with fifteen points and sent as a standard car comes out differently and is refused
+- on the highway and in the challenge everyone has the standard car
+- the meter pays the open class a little less, 0.7 % per point above five and 2 % for the engine
+- the bike has no points: with more power it only falls over more often
+- somebody can write points into their own browser without having earned them. it puts them in the open class and nowhere else
+- the steps of power from before are gone. whoever had bought one got back every ap, as a line in the ledger
+
+next, not built: a turbo that lags and whistles, and body kits. both fit the same key.
 
 ## the daily challenge
 

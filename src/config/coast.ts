@@ -6,7 +6,7 @@ export const theCoast: StageConfig = {
   id: 'the coast',
   name: 'the coast',
   mood: 'coast',
-  version: 3,
+  version: 4,
   seed: 41,
   startAt: 40,
   finishBeforeEnd: 100,

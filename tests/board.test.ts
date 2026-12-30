@@ -12,7 +12,7 @@ import { encodeTrace } from '../src/sim/trace.ts'
 import { memoryDb } from '../server/dev.ts'
 import { handle } from '../server/handler.ts'
 import { isOpen, stageOf } from '../server/verify.ts'
-import { arenaBot, keyboardBot, skills } from '../tools/bot.ts'
+import { arenaBot, backingOff, keyboardBot, skills } from '../tools/bot.ts'
 import { newRace } from './helpers.ts'
 
 const sql = await memoryDb()
@@ -24,7 +24,7 @@ const call = async (path: string, body?: unknown) => {
 }
 const drive = (race: Race, skill: string, seed = 2) => {
   race.restart()
-  const bot = race.drift ? arenaBot(race, skills[skill], seed) : keyboardBot(race, skills[skill], seed)
+  const bot = race.drift ? arenaBot(race, skills[skill], seed) : backingOff(race, keyboardBot(race, skills[skill], seed))
   let missed = false
   race.onEvent = (e) => (missed ||= e.type === 'missed')
   for (let i = 0; race.phase !== 'finished'; i++) {
@@ -92,9 +92,9 @@ test('board: invented times, wrong stages and old versions are refused', async (
   assert.equal(await send({ ...fast, physics: 1 }), 'version')
   assert.equal(await send({ ...fast, car: 'tank' }), 'invalid')
   assert.equal(await send({ ...fast, car: 'hatch' }), 'invalid')
-  assert.equal(await send(fast, `day-${today()}:3`), 'invalid')
-  assert.equal(await send(fast, 'day-2026-12-01:3'), 'closed')
-  assert.equal(await send(fast, 'day-2999-01-01:3'), 'no such board')
+  assert.equal(await send(fast, `day-${today()}:4`), 'invalid')
+  assert.equal(await send(fast, 'day-2026-12-01:4'), 'closed')
+  assert.equal(await send(fast, 'day-2999-01-01:4'), 'no such board')
   assert.equal((await call('/api/run', { board: pass, key: key(9), name: 'x', trace: 'zzzz' })).error, 'invalid')
   assert.equal((await call('/api/run', { board: pass, key: 'short', name: 'x', trace: 'zzzz' })).status, 400)
   assert.equal((await call('/api/run', [])).status, 400)
@@ -126,8 +126,8 @@ test('board: names and days', () => {
   assert.equal(cleanName('<b>José  Luis</b>'), 'bJosé Luisb')
   assert.equal(cleanName('a'.repeat(40)), 'a'.repeat(16))
   for (const bad of ['', '   ', '...', '\u202e', 5, null]) assert.equal(cleanName(bad), null)
-  assert.equal(stageOf('day-2027-13-01:3'), null)
+  assert.equal(stageOf('day-2027-13-01:4'), null)
   assert.equal(stageOf(pass), thePass)
   const noon = Date.UTC(2027, 0, 10, 12)
-  assert.ok(isOpen('day-2027-01-10:3', noon) && isOpen('day-2027-01-09:3', noon) && !isOpen('day-2027-01-08:3', noon))
+  assert.ok(isOpen('day-2027-01-10:4', noon) && isOpen('day-2027-01-09:4', noon) && !isOpen('day-2027-01-08:4', noon))
 })

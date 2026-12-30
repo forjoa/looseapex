@@ -63,7 +63,7 @@ the audit of every term that steered or held the car, in all modes:
 | extra braking, traction limit, drag of ploughing front tyres | `vehicle.ts` | kept: straight against the travel or along it, no turning |
 | the rider's balance | `sim/rider.ts` | kept: without it a bike falls over. it leans where the bars say |
 
-`tests/drift.test.ts` holds the hands-off test, the countersteer test, a full drifting lap of a bowl zone in five cars on keys and on a wheel, and drift against grip through a hairpin.
+`tests/drift.test.ts` holds the hands-off test, the countersteer test, a full drifting lap of a bowl zone in five cars on keys and on a wheel, and drift against grip through a hairpin. `tools/feel.ts` measures turning and sliding.
 
 ## gears by hand (v4.1)
 
@@ -120,9 +120,9 @@ the same property is what a leaderboard needs: a server can drive the submitted 
 
 a `StageConfig` with an `arena` block: the short approach road is a normal stage, and `Terrain` presses a flat, rimmed bowl into the ground at its end. there are no gates; `DriftScore` runs inside the simulation step, so a replay scores exactly what the run did.
 
-points per second = 130 x angle x speed x multiplier (1 to 6, one step per 1.6 s of sliding) x 2 inside the live zone. a pause of 0.9 s or hitting a barrel ends the chain; that is long enough to change direction. 2.2 s of sliding inside a zone clears it for 1000 x multiplier and lights the next. going back to the start costs 5 s of the 60.
+points per second = 100 x angle x speed x multiplier (1 to 6, one step per 1.6 s of sliding) x 2.6 inside the live ring. a pause of 1.3 s or hitting a barrel ends the chain; that is long enough to change direction. sliding once round the barrel closes the ring for 3000 x multiplier, twice that in one slide, and lights the next: [driving-feel.md](driving-feel.md). going back to the start costs 5 s of the 60.
 
-what bots make of it (`node tools/arena-run.ts`): driving straight 0, donuts in one place about 8 000 to 9 000, chasing zones mostly 11 000 to 26 000 (a bot that keeps hitting the barrel stays under 3 000). if donuts ever win, the zones pay too little.
+what bots make of it (`node tools/arena-run.ts`): driving straight 0, donuts in one place 10 000 to 17 000, good drivers in the rings mostly 35 000 to 90 000. if donuts ever win, the zones pay too little.
 
 ## adding a car
 

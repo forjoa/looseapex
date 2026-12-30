@@ -102,11 +102,12 @@ for (const car of four)
   })
 
 for (const car of four)
-  test(`${car.name}: through a hairpin on dirt and snow, drifting costs nothing`, () => {
+  test(`${car.name}: through a hairpin on dirt and snow a clean line is the quick one, and drifting costs little`, () => {
     for (const surface of ['dirt', 'snow'] as const) {
       const [grip, drift] = [best(car, surface, false), best(car, surface, true)]
       assert.ok(drift.widest > 30 && grip.widest < 15, `${surface}: ${drift.widest} ${grip.widest}`)
-      assert.ok(drift.seconds < grip.seconds * 1.02, `${surface}: ${drift.seconds.toFixed(2)} s against ${grip.seconds.toFixed(2)} s`)
+      // The other way round until physics 7, when cars only turned by sliding. The slide itself is as quick as it was.
+      assert.ok(drift.seconds < Math.min(grip.seconds * 1.13, surface === 'dirt' ? 11 : 12.6), `${surface}: ${drift.seconds.toFixed(2)} s against ${grip.seconds.toFixed(2)} s`)
     }
   })
 

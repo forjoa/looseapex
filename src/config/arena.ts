@@ -21,7 +21,7 @@ export interface ArenaConfig {
 export const theBowl: StageConfig = {
   id: 'the bowl',
   name: 'the bowl',
-  version: 3,
+  version: 4,
   seed: 23,
   startAt: 34,
   finishBeforeEnd: 4,
@@ -38,19 +38,29 @@ export const theBowl: StageConfig = {
 export const scoring = {
   /** Slides count from this angle (rad) and speed (m/s) up. */
   minAngle: 0.17,
-  minSpeed: 5,
+  minSpeed: 3.5,
   /** Angle and speed that earn the full rate; beyond them only a little more. */
   fullAngle: 0.7,
   fullSpeed: 13,
   /** Points per second at the full rate, before multipliers. */
-  rate: 130,
+  rate: 100,
   /** Seconds of sliding for each extra multiplier step, and the most steps. */
   step: 1.6,
   maxMultiplier: 6,
   /** Seconds without a slide before the chain is gone. Long enough to change direction. */
-  grace: 0.9,
-  /** Inside the live zone everything counts double; this many seconds of it clear the zone. */
-  zoneBoost: 2,
-  zoneSeconds: 2.2,
-  zoneBonus: 1000,
+  grace: 1.3,
+  /** Inside the live ring everything counts this many times. */
+  zoneBoost: 2.6,
+  /**
+   * The ring fills with the circle you draw round the barrel: this many turns of sliding close it,
+   * and what is drawn stays drawn. Sliding through without going round fills it too, in this many
+   * seconds: slower, but never for nothing.
+   */
+  zoneTurns: 1,
+  zoneSeconds: 8,
+  /** Nearer to the barrel than this, metres, a turn counts as if it were this wide. */
+  zoneNear: 5,
+  zoneBonus: 3000,
+  /** Times the bonus for a circle drawn in one slide, without letting go. */
+  cleanCircle: 2,
 } as const

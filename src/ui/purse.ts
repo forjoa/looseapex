@@ -10,7 +10,7 @@ const how: readonly [string, string][] = [
   ['Clean run', 'half the pace again if you hit nothing and never go back'],
 ]
 const line = (e: Entry) => {
-  const why = e.why === 'spend' ? 'bought' : EARNED.filter((r) => (e.why as Partial<Record<Reason, number>>)[r]).map((r) => reasonNames[r]).join(', ')
+  const why = e.why === 'spend' ? 'bought' : e.why === 'refund' ? 'given back' : EARNED.filter((r) => (e.why as Partial<Record<Reason, number>>)[r]).map((r) => reasonNames[r]).join(', ')
   return [`${e.amount > 0 ? '+' : '−'}${fmt(Math.abs(e.amount))}`, e.why === 'spend' ? itemById(e.what)?.name ?? e.what : e.what, why]
 }
 

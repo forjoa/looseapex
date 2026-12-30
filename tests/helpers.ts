@@ -38,12 +38,15 @@ export const run = (race: Race, skill: string, seed = 1, limit = 240, reverses =
   race.restart()
   const keys = keyboardBot(race, skills[skill], seed)
   const bot = reverses ? backingOff(race, keys) : keys
-  let [missed, idle] = [false, 0]
+  let [missed, idle, far, since] = [false, 0, 0, 0]
   race.onEvent = (e) => { if (e.type === 'missed') missed = true }
   for (let i = 0; i < limit * 60 && race.phase !== 'finished'; i++) {
     race.step(bot())
     idle = race.phase === 'racing' && Math.abs(race.vehicle.forwardSpeed) < 1 ? idle + 1 : 0
-    if (missed || idle > 180) { race.respawn(); missed = false; idle = 0 }
+    // Backwards and forwards against the same tree for a quarter of a minute: anybody would press R.
+    since = Math.abs(race.roadIndex - far) > 5 ? 0 : since + 1
+    if (!since) far = race.roadIndex
+    if (missed || idle > 180 || since > 900) { race.respawn(); missed = false; idle = since = 0 }
   }
   assert.equal(race.phase, 'finished', `${race.vehicle.cfg.id} ${skill} #${seed}`)
   return race.clock / 60

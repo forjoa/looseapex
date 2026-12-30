@@ -24,7 +24,7 @@ export const tourer: CarConfig = {
 
   suspension: { ...coupe.suspension, stiffness: 22, compression: 2.75, rebound: 4.1, antiRoll: 11, rollInfluence: 0.44 },
 
-  tyres: { gripFront: 1.1, gripRear: 1.19, peak: 1, tail: 0.8, spin: 0.47, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
+  tyres: { gripFront: 1.1, gripRear: 1.19, peak: 1, tail: 0.8, spin: 0.42, drag: 0.4, offroad: { grip: 0.92, rolling: 1.2 } },
 
   drivetrain: {
     ...crossover.drivetrain,
