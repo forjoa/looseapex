@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { lit, sunSpot } from './look.ts'
 import type { CarConfig } from '../config/car.ts'
 import type { CarModel } from './car-model.ts'
 
@@ -95,6 +96,16 @@ function together(list: THREE.BufferGeometry[], looks: (keyof typeof finishes)[]
   out.setIndex(index)
   return out
 }
+/** The sun in the paint, on top of what three.js works out: also where there is no lacquer to answer it. */
+const sunny = (s: { uniforms: Record<string, THREE.IUniform>; fragmentShader: string }) => {
+  s.uniforms.sunGlint = lit.glint
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float sunGlint;').replace('#include <opaque_fragment>', `${sunSpot}\n#include <opaque_fragment>`)
+}
+function lacquer(color: string) {
+  const m = new THREE.MeshPhysicalMaterial({ color, vertexColors: true, metalness: 0.5, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9 })
+  m.onBeforeCompile = sunny
+  return m
+}
 /** Glass, chrome, gold, rubber and plastic at once: what each spot is made of comes with its vertices. */
 function mixed() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 2.2 })
@@ -122,6 +133,7 @@ function panes() {
         // Weak machines get them closed: opaque, and as dark as they are with a cabin behind them.
         diffuseColor.a = opacity < 1.0 ? clamp(vFinish.x + mirrored, 0.0, 1.0) : 1.0;
         #include <opaque_fragment>`)
+    sunny(s)
   }
   m.opacity = 0.99
   return m
@@ -192,7 +204,7 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   const { coach, wheels, glow, brakeLights } = car
   // Dark corners are in the colours of the vertices: no textures, nothing more to fetch.
   const looks: Record<string, THREE.Material> = {
-    paint: new THREE.MeshPhysicalMaterial({ color: paint ?? source.factory, vertexColors: true, metalness: 0.5, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.9 }),
+    paint: lacquer(paint ?? source.factory),
     parts: mixed(),
     panes: panes(),
     lamp: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, emissive: '#fff0c8', emissiveIntensity: 0.12, envMapIntensity: 1.5 }),

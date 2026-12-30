@@ -3,6 +3,7 @@ import { palette as P } from '../config/palette.ts'
 import type { Terrain } from '../sim/terrain.ts'
 import { rng } from '../sim/util.ts'
 import { box, merge, tint } from './geo.ts'
+import { grain } from './ground-detail.ts'
 
 const cylinder = (top: number, bottom: number, h: number, y: number, n = 9) => new THREE.CylinderGeometry(top, bottom, h, n).translate(0, y, 0)
 
@@ -40,17 +41,15 @@ export class Sea {
         transparent: true,
         depthWrite: false,
         uniforms: {
-          time: { value: 0 }, sun: { value: sun }, glow: { value: new THREE.Color(P.sun) },
+          grain: { value: grain() }, time: { value: 0 }, sun: { value: sun }, glow: { value: new THREE.Color(P.sun) },
           deep: { value: new THREE.Color(night ? '#060f2a' : t.weather === 'dry' ? '#07496b' : '#2b4654') }, light: { value: new THREE.Color(night ? '#1c3566' : t.weather === 'dry' ? '#1d8f9e' : '#5d7f88') }, haze: { value: new THREE.Color(P.fog) },
         },
         vertexShader: 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.0); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
         fragmentShader: `
-          uniform float time; uniform vec3 sun; uniform vec3 glow; uniform vec3 deep; uniform vec3 light; uniform vec3 haze; varying vec3 at;
-          float hash(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+          uniform sampler2D grain; uniform float time; uniform vec3 sun; uniform vec3 glow; uniform vec3 deep; uniform vec3 light; uniform vec3 haze; varying vec3 at;
           float noise(vec2 p) {
             vec2 i = floor(p), f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+            return texture2D(grain, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 128.0).r;
           }
           void main() {
             vec3 to = at - cameraPosition;
@@ -65,8 +64,8 @@ export class Sea {
             vec3 n = normalize(vec3((swell - 0.5) * 0.35 + (chop - 0.5) * 0.3, 1.0, (chop - 0.5) * 0.4));
             float fres = pow(1.0 - abs(look.y), 3.0);
             c = mix(c, haze, fres * 0.45);
-            c += glow * pow(max(dot(reflect(look, n), sun), 0.0), 60.0) * 1.25;
-            c += glow * pow(max(dot(reflect(look, n), sun), 0.0), 8.0) * 0.12;
+            float s = max(dot(reflect(look, n), sun), 0.0);
+            c += glow * (pow(s, 60.0) * 1.25 + pow(s, 8.0) * 0.12);
             c = mix(c, haze, pow(1.0 - abs(look.y), 8.0) * 0.2 + smoothstep(300.0, 1450.0, d) * 0.7);
             gl_FragColor = vec4(c, mix(0.84, 1.0, smoothstep(20.0, 120.0, d)));
             #include <tonemapping_fragment>

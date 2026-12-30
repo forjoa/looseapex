@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { grain } from './ground-detail.ts'
+import { lit } from './look.ts'
 
 /** One moment of the day. */
 interface Hour {
@@ -42,25 +44,16 @@ export class HighwaySky {
       new THREE.SphereGeometry(1400, 24, 14),
       new THREE.ShaderMaterial({
         side: THREE.BackSide, depthWrite: false,
-        uniforms: { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sun: { value: this.sunDir }, night: { value: 0 } },
+        uniforms: { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, low: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, sun: { value: this.sunDir }, night: { value: 0 }, cozy: lit.glint, grain: { value: grain() } },
         vertexShader: 'varying vec3 dir; void main() { dir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `
-          uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 glow; uniform vec3 sun; uniform float night; varying vec3 dir;
+          uniform vec3 top; uniform vec3 mid; uniform vec3 low; uniform vec3 glow; uniform vec3 sun; uniform float night; uniform float cozy; uniform sampler2D grain; varying vec3 dir;
           float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 
+          // Value noise in one lookup, as on the ground: the texture holds the corners, its filter does the mixing.
           float vnoise(vec2 p) {
             vec2 i = floor(p), f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            return mix(mix(hash(vec3(i, 1.0)), hash(vec3(i + vec2(1, 0), 1.0)), f.x),
-                       mix(hash(vec3(i + vec2(0, 1), 1.0)), hash(vec3(i + vec2(1, 1), 1.0)), f.x), f.y);
-          }
-          // Cloud bands: stretched noise, lit on the sun side, gone at the horizon and overhead.
-          vec3 clouds(vec3 d, vec3 sunDir, vec3 lit, vec3 shade, float amount) {
-            vec2 p = d.xz / (abs(d.y) + 0.18);
-            float n = vnoise(p * 1.4) * 0.65 + vnoise(p * 3.7 + 9.0) * 0.35;
-            float band = smoothstep(0.52, 0.78, n) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y));
-            vec3 c = mix(shade, lit, pow(max(dot(d, sunDir), 0.0), 3.0) * 0.85 + 0.15);
-            return c * band * amount;
+            return texture2D(grain, (i + 0.5 + f * f * (3.0 - 2.0 * f)) / 128.0).r;
           }
           void main() {
             vec3 d = normalize(dir);
@@ -68,14 +61,23 @@ export class HighwaySky {
             float s = max(dot(d, sun), 0.0);
             vec3 c = mix(low, mid, smoothstep(0.0, 0.2, h));
             c = mix(c, top, smoothstep(0.12, 0.6, h));
-            c = mix(c, clouds(d, sun, low, mid, 1.0), smoothstep(0.52, 0.78, vnoise(d.xz / (abs(d.y) + 0.18) * 1.4) * 0.65 + vnoise(d.xz / (abs(d.y) + 0.18) * 3.7 + 9.0) * 0.35) * smoothstep(0.02, 0.14, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y)) * (1.0 - night * 0.85) * 0.55);
+            // Warm haze low over the land, more of it on the side of the sun.
+            float haze = max(1.0 - h * 2.6, 0.0);
+          c = mix(c, low, cozy * (1.0 - night) * haze * haze * haze * (0.06 + 0.34 * s * s));
+            // Cloud bands: stretched noise, lit on the sun side, gone at the horizon and overhead.
+            if (h > 0.02 && h < 0.95) {
+              vec2 p = d.xz / (h + 0.18);
+              float band = smoothstep(0.52, 0.78, vnoise(p * 1.4) * 0.65 + vnoise(p * 3.7 + 9.0) * 0.35) * smoothstep(0.02, 0.14, h) * (1.0 - smoothstep(0.55, 0.95, h));
+              c = mix(c, mix(mid, low, s * s * s * 0.85 + 0.15) * band, band * (1.0 - night * 0.85) * 0.55);
+            }
             float disc = smoothstep(mix(0.9975, 0.9988, night), mix(0.998, 0.9991, night), s);
             // The sun is cut into bands towards its foot, as it should be on a night like this.
             float bands = mix(smoothstep(0.25, 0.3, fract((d.y - sun.y) * 95.0)), 1.0, step(sun.y, d.y));
             c += glow * (pow(s, 14.0) * 0.22 + pow(s, 160.0) * 0.4) + glow * disc * mix(1.0, bands, 1.0 - night) * 1.3;
-            vec3 cell = floor(d * 150.0);
-            float star = step(0.9965, hash(cell)) * smoothstep(0.5, 0.1, length(fract(d * 150.0) - 0.5));
-            c += star * night * night * smoothstep(0.03, 0.3, h) * 0.9;
+            if (night > 0.0) {
+              float star = step(0.9965, hash(floor(d * 150.0))) * smoothstep(0.5, 0.1, length(fract(d * 150.0) - 0.5));
+              c += star * night * night * smoothstep(0.03, 0.3, h) * 0.9;
+            }
             gl_FragColor = vec4(c, 1.0);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>

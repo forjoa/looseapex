@@ -1,3 +1,4 @@
+import type { LookChoice } from '../settings.ts'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { PerspectiveCamera } from 'three'
 import type { CarConfig } from '../config/car.ts'
@@ -20,6 +21,7 @@ export interface Order {
   stage: StageConfig
   car: CarConfig
   paint: string | null
+  look: LookChoice
   trace: Trace
   /** The run on screen: its land is borrowed, and nothing else. */
   like: Run
@@ -119,7 +121,7 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
       until = performance.now() + 12
     }
 
-    view = new View(picture, race, car, stage, true, order.paint)
+    view = new View(picture, race, car, stage, true, order.paint, order.look)
     view.showGhost = false
     // The same car from the first picture to the last.
     await view.car.model.ready
