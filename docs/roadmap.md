@@ -82,6 +82,11 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - one road, one car, one mark a day, with a streak, a world board and the league's
 
+## v4.21: the driving, third round, and the workshop (shipped)
+
+- cars that turn without sliding, slides that keep their speed, a bowl that counts circles: [driving-feel.md](driving-feel.md)
+- five to fifteen points per car, and engine swaps: [points-and-leagues.md](points-and-leagues.md)
+
 ## next, in this order
 
 - more to buy, then seasons, in the order and with the limits of [points-and-leagues.md](points-and-leagues.md)

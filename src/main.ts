@@ -2,7 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { Arcade } from './arcade.ts'
 import { Audio } from './audio/audio.ts'
 import { Board, explain, type Standings } from './board.ts'
-import { carById, cars, keyOf } from './config/cars.ts'
+import { carById, cars, engineOf, keyOf } from './config/cars.ts'
 import { catalogue } from './config/economy.ts'
 import { game } from './config/game.ts'
 import { rush } from './config/highway.ts'
@@ -72,7 +72,7 @@ async function start() {
   view.inside = settings.inside[seat]
   view.snap()
   const quality = new Quality(view, settings.quality, first)
-  const audio = new Audio(car.id, voiceFor(car.id))
+  const audio = new Audio(engineOf(car), voiceFor(car.id))
   audio.setVolume(settings.volume, settings.engine, settings.effects)
   audio.load()
   audio.raining = stage.weather === 'rain'
@@ -153,18 +153,18 @@ async function start() {
   }
 
   /** The board on screen: the one of this road, or of any other from the menu. */
-  const here = { place, day, weather, stage, board: new Board(stage, !!car.tune) }
+  const here = { place, day, weather, stage, board: new Board(stage, !!car.open) }
   let at = here
   let standings: Standings | null = null
   let since = false
   /** Best run on this device, if the server can still drive it. */
   const postable = () => {
     const mine = mineAt(home?.choice.car ?? car.id, at.stage)
-    if (isTuned(at.board.id) !== !!mine.tune) return null
+    if (isTuned(at.board.id) !== !!mine.open) return null
     const best = at === here ? race.best : loadGhost(at.stage, keyOf(mine))
     return best?.trace?.physics === game.physics ? best : null
   }
-  const boardTitle = () => `${at.stage.target ? 'challenge, ' : ''}${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', tuned' : ''}`
+  const boardTitle = () => `${at.stage.target ? 'challenge, ' : ''}${at.stage.name}${at.day ? `, ${prettyDay(at.day)}` : at.weather && at.weather !== 'dry' ? `, ${at.weather}` : ''}${isTuned(at.board.id) ? ', open class' : ''}`
   const boardNote = () => {
     if (!standings) return ''
     const { total, open, rows } = standings
@@ -238,7 +238,7 @@ async function start() {
     const sky = changeable.includes(c.place) ? c.weather : null
     const day = isEveryday(c.place) ? today() : null
     const stage = stageAt(c.place, today(), c.weather)
-    at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, stage).tune) }
+    at = { place: c.place, day, weather: sky, stage, board: new Board(stage, !!mineAt(c.car, stage).open) }
     since = false
     void loadBoard()
   }
@@ -271,7 +271,7 @@ async function start() {
     try {
       await here.board.leave()
       leagues.forget()
-      at.board = here.board = new Board(stage, !!car.tune)
+      at.board = here.board = new Board(stage, !!car.open)
       standings = null
       hud.canLeave(false)
       hud.message('your runs are off the boards', '', 3)
@@ -786,11 +786,11 @@ async function start() {
   if (atHome) {
     document.body.classList.add('home-open')
     home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), hear: (cfg) => {
-      audio.change(cfg.id, voiceFor(cfg.id))
+      audio.change(engineOf(cfg), voiceFor(cfg.id))
       audio.demo(cfg)
     }, hush: () => {
       audio.silence()
-      audio.change(car.id, voiceFor(car.id))
+      audio.change(engineOf(car), voiceFor(car.id))
     }, change: () => saveSettings(settings), trouble: () => hud.message('the garage needs a connection the first time', 'bad', 4) })
     view.show = true
     if (invited) {
@@ -804,7 +804,7 @@ async function start() {
   }
   else if (lookAtBoard) {
     const tuned = lookAtBoard === 'tuned' && !stage.endless
-    if (tuned !== !!car.tune) at = { ...here, board: new Board(stage, tuned) }
+    if (tuned !== !!car.open) at = { ...here, board: new Board(stage, tuned) }
     void loadBoard()
   }
   else if (startsNow()) restart()

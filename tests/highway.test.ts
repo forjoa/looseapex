@@ -230,7 +230,7 @@ test('any run can be driven again from its inputs, and the server agrees', async
   const replay = new Replay(RAPIER, theHighway, cars.hatch as never, (await decodeTrace(text))!)
   while (!replay.done) replay.advance(50)
   assert.equal(replay.ghost?.score, run.best.score)
-  assert.equal(stageOf('highway:5')?.id, theHighway.id)
+  assert.equal(stageOf('highway:6')?.id, theHighway.id)
   assert.deepEqual(await verify(theHighway, text), { ok: true, car: 'hatch', ticks: run.clock, score: run.best.score })
 })
 

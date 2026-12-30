@@ -172,8 +172,10 @@ type Loose<T> = T extends number ? number : T extends string ? string : { readon
 export type CarConfig = Loose<typeof crossover> & {
   /** How the engine breathes: share of its pull over the share of its revs. Without one, the same everywhere. */
   readonly drivetrain: { readonly breath?: readonly (readonly [number, number])[] }
-  /** Step of power from the garage. Without one it is the standard car: see tuned() in cars.ts. */
-  readonly tune?: number
+  /** What was done to it in the workshop: five digits, and maybe an engine. Without it, it is the standard car: see tuned() in cars.ts. */
+  readonly tune?: string
+  /** More than everybody has for nothing. It has boards of its own. */
+  readonly open?: boolean
   /** Two wheels: how far it leans into a corner at most, rad. */
   readonly leans?: number
   /** And the rider who keeps it up while a wheel touches the ground, 1/s^2. */

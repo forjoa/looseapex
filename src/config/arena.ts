@@ -21,7 +21,7 @@ export interface ArenaConfig {
 export const theBowl: StageConfig = {
   id: 'the bowl',
   name: 'the bowl',
-  version: 3,
+  version: 4,
   seed: 23,
   startAt: 34,
   finishBeforeEnd: 4,

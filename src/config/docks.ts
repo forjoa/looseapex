@@ -6,7 +6,7 @@ export const theDocks: StageConfig = {
   id: 'the docks',
   name: 'the docks',
   title: 'docks 港',
-  version: 1,
+  version: 2,
   seed: 35,
   startAt: 34,
   finishBeforeEnd: 4,

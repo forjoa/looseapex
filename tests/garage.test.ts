@@ -2,18 +2,18 @@ import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { appraise, stageOf, verify } from '../server/verify.ts'
-import { carById, cars, keyOf, tuned } from '../src/config/cars.ts'
-import { catalogue, economy, powerId, tuning } from '../src/config/economy.ts'
+import { buildOf, carById, cars, isOpen, keyOf, noPoints, tuned } from '../src/config/cars.ts'
+import { STATS, catalogue, economy, engineId, pointId, workshop } from '../src/config/economy.ts'
 import { theHighway } from '../src/config/highway.ts'
 import { theSerpent } from '../src/config/serpent.ts'
-import { chooseStep, mineAt, stepOf, stepsOwned } from '../src/garage.ts'
+import { buildFor, chooseBuild, mineAt, movePoint, pointsOf } from '../src/garage.ts'
 import { has, paints } from '../src/paints.ts'
 import { boardOf } from '../src/sim/board-id.ts'
 import { Meter, sumOf } from '../src/sim/meter.ts'
 import { Race } from '../src/sim/race.ts'
 import { decodeTrace, encodeTrace } from '../src/sim/trace.ts'
 import { chooseSound, soundOf, voiceFor } from '../src/sounds.ts'
-import { Wallet } from '../src/wallet.ts'
+import { Wallet, migrate } from '../src/wallet.ts'
 import { keyboardBot, skills } from '../tools/bot.ts'
 
 await RAPIER.init()
@@ -31,46 +31,83 @@ test('shop: every paint for sale is a paint, and none of the earned ones is sold
   assert.ok(paints.filter((p) => !p.item).every((p) => has(p, 21, 30, nobody)))
 })
 
-test('shop: the first paint is an evening, power is a long way', () => {
+test('shop: the first paint is an evening, all the points of a car are a long way', () => {
   const paint = Math.min(...catalogue.filter((i) => i.type === 'paint').map((i) => i.price))
   // Points a minute, driving slowly and driving well.
   assert.ok(paint / 30 <= 20, 'a slow driver has one in twenty minutes')
-  assert.ok(tuning.price[0] / 200 >= 20 && tuning.price.reduce<number>((a, b) => a + b, 0) / 200 >= 180)
-  // What was driven before there were points does not buy power.
-  assert.ok(economy.welcome.most < tuning.price[0])
+  assert.equal(workshop.free + workshop.price.length, workshop.most)
+  assert.ok(workshop.price.every((p, i, all) => !i || p > all[i - 1]))
+  // Minutes of driving well.
+  const all = workshop.price.reduce<number>((a, b) => a + b, 0) / 200
+  assert.ok(all > 90 && all < 180, `${all}`)
+  assert.ok(economy.welcome.most < workshop.price[0] + workshop.price[1] + workshop.price[2])
 })
 
-test('garage: a step has to be bought, in order, and is remembered', () => {
-  const w = new Wallet()
-  w.earn({ drift: 15_000 }, 'x')
-  chooseStep('coupe', 3)
-  assert.equal(stepOf('coupe'), 0)
-  assert.equal(w.spend(item(powerId('coupe', 2))).ok, false)
-  assert.ok(w.spend(item(powerId('coupe', 1))).ok && w.spend(item(powerId('coupe', 2))).ok)
-  assert.deepEqual([stepsOwned('coupe'), stepOf('coupe'), stepsOwned('hatch')], [2, 2, 0])
-  assert.equal(mineAt('coupe'), carById('coupe+2'))
-  assert.equal(mineAt('coupe', { endless: true }), cars.coupe)
-  chooseStep('coupe', 0)
+test('workshop: five points for everybody, up is one less, down gives it back', () => {
+  assert.equal(pointsOf('coupe'), 5)
   assert.equal(mineAt('coupe'), cars.coupe)
-  for (const odd of ['[]', 'null', '{"coupe":"x"}', '{"coupe":-4}', '{']) {
-    kept.set('looseapex:power', odd)
-    assert.equal(stepOf('coupe'), 0, odd)
+  for (const s of ['power', 'power', 'drift', 'drift', 'drift'] as const) assert.ok(movePoint('coupe', s, 1))
+  assert.equal(movePoint('coupe', 'grip', 1), false)
+  assert.equal(keyOf(mineAt('coupe')), 'coupe+20030')
+  assert.ok(movePoint('coupe', 'drift', -1) && movePoint('coupe', 'grip', 1))
+  assert.equal(mineAt('coupe'), carById('coupe+20120'))
+  assert.equal(movePoint('coupe', 'speed', -1), false)
+  // Everybody is on the same highway, and in the car of the challenge.
+  assert.equal(mineAt('coupe', { endless: true }), cars.coupe)
+  assert.equal(mineAt('hatch'), cars.hatch)
+  assert.equal(pointsOf('bike'), 0)
+})
+
+test('workshop: the sixth point is bought, in order, and nothing takes a stat past five', () => {
+  const w = new Wallet()
+  w.earn({ drift: 5000 }, 'x')
+  chooseBuild('coupe', { points: { ...noPoints, power: 5, grip: 5 } })
+  assert.deepEqual(buildFor('coupe').points, { ...noPoints, power: 5 })
+  assert.equal(w.spend(item(pointId('coupe', 7))).ok, false)
+  assert.ok(w.spend(item(pointId('coupe', 6))).ok && w.spend(item(pointId('coupe', 7))).ok)
+  assert.deepEqual([pointsOf('coupe'), pointsOf('hatch')], [7, 5])
+  assert.deepEqual(buildFor('coupe').points, { ...noPoints, power: 5, grip: 2 })
+  assert.equal(movePoint('coupe', 'power', 1), false)
+  chooseBuild('coupe', { points: noPoints, engine: 'boxer' })
+  assert.equal(mineAt('coupe'), cars.coupe, 'not bought yet')
+  assert.ok(w.spend(item(engineId('coupe', 'boxer'))).ok)
+  assert.equal(keyOf(mineAt('coupe')), 'coupe+00000~boxer')
+  for (const odd of ['[]', 'null', '{"coupe":"x"}', '{"coupe":{"points":{"power":-4,"grip":"many"},"engine":"toString"}}', '{']) {
+    kept.set('looseapex:build', odd)
+    assert.equal(mineAt('coupe'), cars.coupe, odd)
   }
 })
 
-test('tuned: only the engine changes, and the name says so', () => {
-  for (const id of tuning.cars) for (const step of [1, 2, 3]) {
-    const [was, is] = [cars[id], carById(`${id}+${step}`)!]
-    assert.ok(is.drivetrain.power > was.drivetrain.power)
-    assert.deepEqual({ ...is, tune: 0, name: '', drivetrain: { ...is.drivetrain, power: 0, maxForce: 0 } }, { ...was, tune: 0, name: '', drivetrain: { ...was.drivetrain, power: 0, maxForce: 0 } })
-    assert.equal(keyOf(is), `${id}+${step}`)
+test('workshop: a point does what it says, the rest stays, and the name tells', () => {
+  const does = {
+    power: (c: typeof cars.coupe) => c.drivetrain.power, speed: (c: typeof cars.coupe) => -c.drivetrain.drag, grip: (c: typeof cars.coupe) => c.tyres.gripFront,
+    drift: (c: typeof cars.coupe) => c.help.carry - c.tyres.gripRear, brakes: (c: typeof cars.coupe) => c.drivetrain.brakeForce,
   }
-  assert.equal(tuned(cars.bike, 1), cars.bike)
-  for (const odd of ['bike+1', 'coupe+4', 'coupe+0', 'coupe+', '+1', 'coupe+1+1', 'toString', 'toString+1']) assert.equal(carById(odd), null, odd)
+  for (const id of workshop.cars) for (const s of STATS) {
+    const with1 = tuned(cars[id], { points: { ...noPoints, [s]: 1 } })
+    const with5 = tuned(cars[id], { points: { ...noPoints, [s]: 5 } })
+    assert.ok(does[s](with1) > does[s](cars[id]) && does[s](with5) > does[s](with1), `${id} ${s}`)
+    for (const other of STATS) if (other !== s) assert.ok(does[other](with5) <= does[other](cars[id]) + 0.12, `${id} ${s} ${other}`)
+    assert.deepEqual([with5.body, with5.suspension, with5.wheels], [cars[id].body, cars[id].suspension, cars[id].wheels])
+    assert.equal(carById(keyOf(with5)), with5)
+    assert.ok(!with5.open && with5.name === cars[id].name)
+  }
+  assert.equal(isOpen(buildOf({ id: 'coupe', tune: '20120' })), false)
+  assert.ok(carById('coupe+20121')!.open && carById('coupe+00000~six')!.open)
+  for (const odd of ['bike+10000', 'coupe+2', 'coupe+00000', 'coupe+60000', 'coupe+', '+10000', 'coupe+55555', 'coupe+44440', 'coupe+10000~coupe', 'coupe+10000~bike', 'coupe+10000~', 'coupe+10000~toString', 'toString', 'toString+10000']) assert.equal(carById(odd), null, odd)
+})
+
+test('wallet: the steps of power from before are paid back to the last point', () => {
+  const old = { version: 1, name: 'Bo', earned: 40_000, spent: 14_400, n: 9, by: {}, entries: [], owned: ['paint-sky', 'power-coupe-1', 'power-coupe-2'] }
+  const now = migrate(old)!
+  assert.deepEqual([now.earned, now.spent, now.owned, now.n], [40_000, 400, ['paint-sky'], 10])
+  assert.deepEqual([now.entries.at(-1)!.amount, now.entries.at(-1)!.why], [14_000, 'refund'])
+  // Nothing bought, nothing given back.
+  assert.deepEqual([migrate({ ...old, spent: 400, owned: ['paint-sky'] })!.entries.length, migrate(now)!.spent], [0, 400])
 })
 
 test('tuned: a run proves its power, stays off the standard board, and is paid by the same meter', async () => {
-  const car = carById('coupe+3')!
+  const car = carById('coupe+52422~six')!
   const race = new Race(RAPIER, theSerpent, car)
   const meter = new Meter(race, theSerpent)
   race.onEvent = (e) => meter.on(e)
@@ -79,8 +116,8 @@ test('tuned: a run proves its power, stays off the standard board, and is paid b
   while (race.phase !== 'finished') { race.step(bot()); meter.step() }
   const text = await encodeTrace(race.last!)
   const trace = (await decodeTrace(text))!
-  assert.equal(trace.car, 'coupe+3')
-  assert.deepEqual(await verify(theSerpent, text, true), { ok: true, car: 'coupe+3', ticks: race.clock, score: null })
+  assert.equal(trace.car, 'coupe+52422~six')
+  assert.deepEqual(await verify(theSerpent, text, true), { ok: true, car: 'coupe+52422~six', ticks: race.clock, score: null })
   assert.equal((await verify(theSerpent, text)).ok, false)
   assert.equal((await appraise(theSerpent, trace)).ok, false)
   const paid = await appraise(theSerpent, trace, true)
@@ -90,7 +127,18 @@ test('tuned: a run proves its power, stays off the standard board, and is paid b
   assert.ok(!lie.ok || lie.ticks !== race.clock)
 })
 
-test('tuned boards: one for every road, none for the highway', () => {
+test('five points or fewer: the board everybody is on, and none of them on the highway', async () => {
+  const race = new Race(RAPIER, theSerpent, carById('hatch+01310')!)
+  race.restart()
+  const bot = keyboardBot(race, skills.expert, 1)
+  while (race.phase !== 'finished') race.step(bot())
+  const text = await encodeTrace(race.last!)
+  assert.deepEqual(await verify(theSerpent, text), { ok: true, car: 'hatch+01310', ticks: race.clock, score: null })
+  assert.equal((await verify(theSerpent, text, true)).ok, false)
+  assert.equal((await verify(theHighway, text)).ok, false)
+})
+
+test('open boards: one for every road, none for the highway', () => {
   const board = boardOf(theSerpent, true)
   assert.equal(board, `${boardOf(theSerpent)}+`)
   assert.equal(stageOf(board), theSerpent)

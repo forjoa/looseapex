@@ -3,7 +3,7 @@ import type { StageConfig } from './stage.ts'
 import { table } from '../sim/util.ts'
 
 /** Goes up when the same driving is worth something else, or meets something else. Older boards stay as they are. */
-export const RULES = 5
+export const RULES = 6
 
 /** What turns a stage into a road without an end: lanes, traffic and one life. */
 export const theHighway: StageConfig = {

@@ -2,6 +2,19 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.21.0 — cars that turn, circles that count, points to give out
+
+you asked for all of this. thank you, álvaro and diana.
+
+- **the cars turn without sliding.** 60 degrees at 80 km/h take 1.9 seconds, they took 2.4. time attack is about the line now, not about surviving the corner
+- **a drift is not a brake any more.** slides hold their speed, and with every key held down the car draws a circle for as long as you like instead of running out of speed
+- **the bowl counts circles.** the ring fills as you go round the barrel, what is drawn stays drawn, and a full circle in one slide pays double
+- **points for every car**: five to give out between power, top speed, grip, drift and brakes, up to fifteen with ap. take them back whenever you like. two buttons to start from: time attack and drift
+- **engine swaps** in the garage, sound included
+- up to five points everybody is on the same boards. more than that is the open class, with boards of its own
+- the old steps of power are gone and paid back, to the last ap
+- the cars drive differently, so all boards start again. your old times stay in sight
+
 ## v4.20.2 — smoke on dense screens
 
 - on phones and screens with very fine pixels the clouds of smoke came out too small. they are as big as everywhere else now

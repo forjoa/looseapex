@@ -16,8 +16,8 @@ test('every weather has a board of its own, and dry stages keep theirs', () => {
   for (const stage of allStages) assert.equal(stageOf(boardOf(stage)), stage)
   assert.equal(stageIn('pass', 'dry'), stages.pass)
   assert.equal(stageIn('mesa', 'rain'), stages.mesa)
-  assert.equal(boardOf(stageIn('coast', 'rain')), 'coast-rain:3')
-  assert.equal(stageOf('mesa-rain:2'), null)
+  assert.equal(boardOf(stageIn('coast', 'rain')), 'coast-rain:4')
+  assert.equal(stageOf('mesa-rain:3'), null)
 })
 
 test('weather changes the ground, never the road', () => {
@@ -55,5 +55,5 @@ test('the daily sky: mostly dry, the same for everyone, never over days already 
   for (const d of ['2026-12-20', '2026-12-25', '2026-12-27']) assert.equal(weatherOf(d), 'dry')
   const rainy = dailyStage(days.find((d) => weatherOf(d) === 'rain')!)
   assert.match(rainy.name, /in the rain$/)
-  assert.match(boardOf(rainy), /^day-2027-\d\d-\d\d:3$/)
+  assert.match(boardOf(rainy), /^day-2027-\d\d-\d\d:4$/)
 })

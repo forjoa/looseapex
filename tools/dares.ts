@@ -1,5 +1,5 @@
 // What a good drive is on every road in every car, for the targets of the daily challenge.
-// Usage: node tools/dares.ts > src/config/dares.ts   (a minute or two: every road is driven many times, one process each)
+// Usage: node tools/dares.ts > src/config/dares.ts   (a minute or two: every road is driven many times, one process each; JOBS=3 on a small machine)
 import { spawn } from 'node:child_process'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { cars } from '../src/config/cars.ts'
@@ -37,7 +37,8 @@ if (process.argv[2]) {
     got.sort((a, b) => a - b)
     if (!got.length) continue
     // Between what a very good driver does and what an ordinary one does: within reach after a few tries.
-    if (race.drift) out[id] = Math.floor((got[got.length >> 1] * 0.7) / 500) * 500
+    // In the bowl the drivers here never let go of a circle once they have it, and people do.
+    if (race.drift) out[id] = Math.floor((got[got.length >> 1] * 0.4) / 500) * 500
     else out[id] = Math.ceil((got[0] * 1.1) / 30) * 30
     console.error(process.argv[2], id, got.map((t) => (race.drift ? Math.round(t) : (t / 60).toFixed(1))).join(' '), '->', race.drift ? out[id] : out[id] / 60)
   }
@@ -52,7 +53,7 @@ if (process.argv[2]) {
     p.stdout.on('data', (d) => (text += d))
     p.on('close', () => { table[road] = text.trim(); done() })
   })
-  await Promise.all(Array.from({ length: 6 }, async () => { while (left.length) await one(left.shift()!) }))
+  await Promise.all(Array.from({ length: Number(process.env.JOBS ?? 6) }, async () => { while (left.length) await one(left.shift()!) }))
   console.log(`/** Written by tools/dares.ts. Ticks to stay under, or points to reach in the bowl, for a standard car on this physics. */
 export const PHYSICS = ${game.physics}
 export const targets: Readonly<Record<string, Readonly<Record<string, number>>>> = {

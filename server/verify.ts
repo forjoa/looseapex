@@ -37,8 +37,8 @@ export const isOpen = (board: string, now = Date.now()) => (dayOf(board) ?? '9')
 
 export type Verdict = { ok: true; car: string; ticks: number; score: number | null } | { ok: false; why: 'version' | 'invalid' }
 
-/** Tuned cars on tuned boards, and on the challenge nothing but the car of the day. */
-const allowed = (stage: StageConfig, car: string, tuned: boolean) => !!carById(car)?.tune === tuned && (!stage.only || car === stage.only)
+/** The open class on its own boards, the standard car on the highway, and on the challenge nothing but the car of the day. */
+const allowed = (stage: StageConfig, car: string, tuned: boolean) => !!carById(car)?.open === tuned && (!stage.only || car === stage.only) && (!stage.endless || !carById(car)?.tune)
 
 /** Drives the inputs again and believes only what comes out. */
 export async function verify(stage: StageConfig, text: string, tuned = false): Promise<Verdict> {

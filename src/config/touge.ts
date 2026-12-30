@@ -9,7 +9,7 @@ export const theTouge: StageConfig = {
   name: 'the touge',
   title: 'touge 峠',
   mood: 'sakura',
-  version: 1,
+  version: 2,
   seed: 86,
   startAt: 40,
   finishBeforeEnd: 80,

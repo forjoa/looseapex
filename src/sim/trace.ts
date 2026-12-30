@@ -110,7 +110,7 @@ export async function decodeTrace(text: string): Promise<Trace | null> {
     if (varint() !== FORMAT) return null
     const physics = varint()
     const letters = varint()
-    if (letters > 20) return null
+    if (letters > 40) return null
     const car = String.fromCharCode(...Array.from({ length: letters }, varint))
     const ticks = varint()
     const table = varint()

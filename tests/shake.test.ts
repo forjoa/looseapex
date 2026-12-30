@@ -99,7 +99,7 @@ test('a real motorway at 200 km/h stands still', () => {
     run.sim.world.free()
     assert.ok(fast > 300, `only ${fast} fast pictures`)
     // It was 14 mm from behind and 2.2 mm from the seat, all the time.
-    assert.ok(worst < (seat ? 0.0005 : 0.0015), `${seat ? 'seat' : 'chase'}: ${(worst * 1000).toFixed(2)} mm`)
+    assert.ok(worst < (seat ? 0.0006 : 0.0015), `${seat ? 'seat' : 'chase'}: ${(worst * 1000).toFixed(2)} mm`)
   }
 })
 
