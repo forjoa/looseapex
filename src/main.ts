@@ -96,6 +96,9 @@ async function start() {
   pulse.idle = () => race.phase === 'finished' || race.phase === 'waiting'
 
   let paused = false
+  let cruise: Cruise | null = null
+  let arcade: Arcade | null = null
+  let tune: Tune | null = null
   const setPaused = (p: boolean, panel = p) => {
     if (paused === p) return
     paused = p
@@ -552,7 +555,7 @@ async function start() {
   radio.say = (text) => hud.listNote(text)
   radio.onChange = () => tuneIn()
 
-  const cruise = stage.cruise && race.terrain
+  cruise = stage.cruise && race.terrain
     ? new Cruise(race, view, audio, hud, settings, !!stage.night, radio, {
         drive() {
           setPaused(false)
@@ -784,10 +787,10 @@ async function start() {
         break
     }
   }
-  const arcade = race.terrain ? null : new Arcade(race, audio, hud)
-  const tune = race.terrain ? new Tune(audio, race, mode) : null
+  arcade = race.terrain ? null : new Arcade(race, audio, hud)
+  tune = race.terrain ? new Tune(audio, race, mode) : null
   /** One music at a time: theirs, or else ours. */
-  const tuneIn = () => {
+  function tuneIn() {
     const level = radio.on || (cruise && settings.cruise.own) ? 0 : settings.tune
     if (arcade) arcade.music = level
     if (tune) tune.level = level
