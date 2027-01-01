@@ -6,13 +6,20 @@ import { sorted, type Report } from './report.ts'
 import { add, tables } from './visits.ts'
 
 /** SHA-256 of the owner's key. The key itself is only in the owner's link. */
-const OWNER = '534fe25834c397b5f3b9a8a2715efbe1bed59f0e8d216459ddaceaaa760ce185'
+const OWNER = [
+  '534fe25834c397b5f3b9a8a2715efbe1bed59f0e8d216459ddaceaaa760ce185',
+  'ccb1a8f68e6ae7e03fb1eb53cac629a21c125a9bb2e9f3cfafc4ec643b3aeca2',
+]
 /** What a week is, here and in anything that is posted about it. */
 export const WEEK = 7
 /** Round numbers worth a thank you. */
 const ROUND = [100, 500, 1000, 2000, 5000, 10_000]
 
-export const isOwner = (key: string | null, owner = OWNER) => !!key && timingSafeEqual(Buffer.from(createHash('sha256').update(key).digest('hex')), Buffer.from(owner))
+export const isOwner = (key: string | null, owner: string | string[] = OWNER) => {
+  if (!key) return false
+  const hash = Buffer.from(createHash('sha256').update(key).digest('hex'))
+  return (Array.isArray(owner) ? owner : [owner]).some((o) => timingSafeEqual(hash, Buffer.from(o)))
+}
 
 const whole = (v: unknown, most: number) => (Number.isInteger(v) && (v as number) >= 0 ? Math.min(v as number, most) : 0)
 
