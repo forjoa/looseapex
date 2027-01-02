@@ -4,7 +4,7 @@ import { Arcade } from './arcade.ts'
 import { Audio } from './audio/audio.ts'
 import { Board, explain, type Standings, type World } from './board.ts'
 import { carById, cars, engineOf, keyOf } from './config/cars.ts'
-import { catalogue } from './config/economy.ts'
+import { catalogue, type Item } from './config/economy.ts'
 import { game } from './config/game.ts'
 import { rush } from './config/highway.ts'
 import { weathers, type Weather } from './config/weather.ts'
@@ -29,6 +29,8 @@ import { loadDares, loadDays, longestStreak, saveDare, saveToday, streak } from 
 import { mineAt } from './garage.ts'
 import { soundOf, voiceFor } from './sounds.ts'
 import { newPaints, paintOf } from './paints.ts'
+import { rimsFor, sameRims } from './rims.ts'
+import { savingFor } from './goal.ts'
 import { Leagues } from './league.ts'
 import { guestName, loadPlayer } from './player.ts'
 import { forgetVisit, Pulse } from './pulse.ts'
@@ -72,7 +74,8 @@ async function start() {
   // Smooth edges cannot be switched off later, and weak GPUs pay dearly for them.
   const smooth = first.tier === 'medium' || first.tier === 'high'
   const paint = paintOf(car.id)
-  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth, paint.color, settings.look)
+  const rims = rimsFor(car.id, wallet)
+  const view = new View(document.querySelector<HTMLCanvasElement>('#view')!, race, car, stage, smooth, paint.color, settings.look, rims)
   view.showGhost = settings.ghost
   const seat = stage.endless ? 'highway' : stage.cruise ? 'cruise' : 'stages'
   view.inside = settings.inside[seat]
@@ -405,7 +408,7 @@ async function start() {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
     audio.silence()
-    if (c.place === place && mineAt(c.car, stage) === car && paintOf(car.id) === paint && (sky ?? 'dry') === (weather ?? 'dry') && !!stage.night === built) {
+    if (c.place === place && mineAt(c.car, stage) === car && paintOf(car.id) === paint && sameRims(rimsFor(car.id, wallet), rims) && (sky ?? 'dry') === (weather ?? 'dry') && !!stage.night === built) {
       home?.close()
       home = null
       hud.openBoard(false)
@@ -447,7 +450,7 @@ async function start() {
     try {
       const { ClipPanel } = await import('./clip/panel.ts')
       clip = new ClipPanel(hud.root, {
-        stage, car, paint: paint.color, look: settings.look, trace, like: race, pick: 'best', camera: 'chase', slow: false, clean: true,
+        stage, car, paint: paint.color, rims, look: settings.look, trace, like: race, pick: 'best', camera: 'chase', slow: false, clean: true,
         voice: voiceFor(car.id), raining: !!stage.cruise && settings.cruise.rain, lamps: view.lamps,
         labels: { mode, car: car.name, result, dare: stage.cruise ? 'no clock, just road' : result ? 'can you beat it?' : 'come and drive it',
           // Asked for as the card is drawn: the server may still be driving the run when the filming starts.
@@ -799,7 +802,7 @@ async function start() {
   hud.setPhase('waiting')
   hud.canLeave(!!loadPlayer())
 
-  /** A paint the last run has just made affordable. */
+  /** Something the last run has just made affordable: what this player saves for, or else a paint. */
   let enough = ''
   /** Points for the run just finished: into the wallet, whatever it was. */
   const bank = () => {
@@ -807,14 +810,17 @@ async function start() {
     const before = wallet.balance
     wallet.earn(meter.done, `${place}, ${car.name.replace('the ', '')}`)
     hud.banked(meter.done, wallet.balance)
-    enough = catalogue.find((i) => i.type === 'paint' && !wallet.owns(i.id) && i.price > before && i.price <= wallet.balance)?.name ?? ''
+    const reached = (i: Item | null | undefined) => !!i && i.price > before && i.price <= wallet.balance
+    const goal = savingFor(wallet)
+    const found = reached(goal) ? goal : catalogue.find((i) => i.type === 'paint' && !wallet.owns(i.id) && reached(i))
+    enough = found ? `enough points for ${found.type === 'paint' ? `a new paint: ${found.name}` : found.name}, in the garage` : goal && goal.price > wallet.balance ? `${(goal.price - wallet.balance).toLocaleString('en-GB')} AP to go for ${goal.name}` : ''
     void account.sync().catch(() => {})
     if (race.last) void leagues.drove(here.board.id, race.last).then((now) => now !== null && hud.counted(now))
   }
   /** What the run has earned. */
   const news = () => {
     const fresh = newPaints(arcade?.feats.done.size ?? new Feats().done.size, longestStreak(loadDays()))
-    return [...(fresh.length ? [`new paint: ${fresh.join(', ')}`] : []), ...(enough ? [`enough points for a new paint: ${enough}, in the garage`] : [])]
+    return [...(fresh.length ? [`new paint: ${fresh.join(', ')}`] : []), ...(enough ? [enough] : [])]
   }
   /** What a run was besides its result. counts: long enough to be a day of driving. */
   const notes = (counts: boolean) => {
@@ -934,7 +940,7 @@ async function start() {
     home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, world: (c) => lookAt(c, true), me() {
       setPaused(true)
       hud.openPane('Profile')
-    }, league: () => void openLeague(), car: (cfg, paint) => view.preview(cfg, paint), hear: (cfg) => {
+    }, league: () => void openLeague(), car: (cfg, paint, rims) => view.preview(cfg, paint, rims), beside: (on) => (view.beside = on), hear: (cfg) => {
       audio.change(engineOf(cfg), voiceFor(cfg.id))
       audio.demo(cfg)
     }, hush: () => {

@@ -15,12 +15,14 @@ import { CARD, partOf, scout, TAIL, type Part, type Pick, type Scout } from './p
 import { graphicsProblem } from './refuse.ts'
 import { filmSet } from './set.ts'
 import { direct, hearing, pose, slowly, SLOWER, type Camera, type Kind } from './shots.ts'
+import type { Rims } from '../rims.ts'
 import { Soundtrack } from './sound.ts'
 
 export interface Order {
   stage: StageConfig
   car: CarConfig
   paint: string | null
+  rims: Rims
   look: LookChoice
   trace: Trace
   /** The run on screen: its land is borrowed, and nothing else. */
@@ -121,7 +123,7 @@ export async function film(canvas: HTMLCanvasElement, order: Order, signal: Abor
       until = performance.now() + 12
     }
 
-    view = new View(picture, race, car, stage, true, order.paint, order.look)
+    view = new View(picture, race, car, stage, true, order.paint, order.look, order.rims)
     view.showGhost = false
     // The same car from the first picture to the last.
     await view.car.model.ready

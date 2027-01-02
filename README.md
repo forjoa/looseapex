@@ -84,7 +84,7 @@ the model is one short run: one clock, one ghost of your best, one leaderboard f
 
 **close your eyes, which car is this?** every engine is a real one: recordings of a flat four on a dyno, a rally boxer, a small turbo, a diesel, three straight sixes, a V8, an electric motor and a single, cut into loops and put back together by the revs. where they come from: [engine recordings](docs/engine-recordings.md).
 
-**apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. they buy paint, points for your cars and engines, and every run counts on the global leaderboard ([how](docs/points-and-leagues.md)).
+**apex points:** slides, near misses, pace and clean runs all pay into one wallet, whatever you drive. they buy paint, rims, tyres, points for your cars and engines up to a W16, and every run counts on the global leaderboard ([how](docs/points-and-leagues.md)).
 
 **accounts:** you play as a guest with a name of your own. a name and a password take your points, cars and paints to any other browser ([how](docs/accounts.md)).
 

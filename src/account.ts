@@ -4,7 +4,7 @@ import { callGuest, guestName, loadPlayer, savePlayer } from './player.ts'
 import { KEEP, migrate, type Entry } from './wallet.ts'
 
 /** What travels with an account. How this device looks, sounds and steers stays here, and so do ghosts: they are large. */
-const TRAVELS = ['wallet', 'build', 'paint', 'paints', 'days', 'rush', 'dares', 'feats', 'sound', 'car', 'legs'] as const
+const TRAVELS = ['wallet', 'build', 'paint', 'paints', 'days', 'rush', 'dares', 'feats', 'sound', 'car', 'legs', 'rims', 'goal'] as const
 type Part = (typeof TRAVELS)[number]
 export type Progress = Partial<Record<Part, string>>
 /** What this device and the server last agreed on. */

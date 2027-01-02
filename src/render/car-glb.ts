@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { lit, sunSpot } from './look.ts'
 import type { CarConfig } from '../config/car.ts'
 import type { CarModel } from './car-model.ts'
+import type { Rims } from '../rims.ts'
+import { rimCoats } from '../config/economy.ts'
 
 // Cars modelled in Blender. The car built in code is there from the first picture; this one is
 // fetched afterwards, only for the car in use, and takes its place. If it does not come, nothing is missing.
@@ -185,19 +187,58 @@ function pack(g: THREE.BufferGeometry) {
   g.computeBoundingSphere()
 }
 
+const load = (id: string) => {
+  if (!fetched.has(id)) fetched.set(id, parts(id))
+  return fetched.get(id)!.catch((e: unknown) => {
+    fetched.delete(id)
+    throw e
+  })
+}
+
+const coated = new Map<string, THREE.BufferGeometry>()
+/** The same wheel with its metal in another colour. Shade and edges stay, because only the hue is laid over them. */
+function recoat(id: string, wheel: THREE.BufferGeometry, coat: string): THREE.BufferGeometry {
+  const key = `${id} ${coat}`
+  const known = coated.get(key)
+  if (known) return known
+  const { finish, color } = wheel.attributes
+  const metal = (i: number) => Math.abs(finish.getY(i) - finishes.rim[1]) < 0.02
+  const light = (i: number) => Math.max(color.getX(i), color.getY(i), color.getZ(i))
+  let most = 0.01
+  for (let i = 0; i < color.count; i++) if (metal(i)) most = Math.max(most, light(i))
+  const to = new THREE.Color(rimCoats[coat].color)
+  const flat = new Uint8Array(color.array)
+  for (let i = 0; i < color.count; i++) {
+    if (!metal(i)) continue
+    const shade = (light(i) / most) * 255
+    flat.set([to.r * shade, to.g * shade, to.b * shade], i * 4)
+  }
+  const out = new THREE.BufferGeometry()
+  for (const [name, a] of Object.entries(wheel.attributes)) out.setAttribute(name, a)
+  out.setAttribute('color', new THREE.BufferAttribute(flat, 4, true))
+  out.setIndex(wheel.index)
+  coated.set(key, out)
+  return out
+}
+
 export const hasModel = (id: string) => id in sources
 
 /** Puts the modelled car on in place of the one built in code. Resolves when it is on, or when it is not going to be. */
-export async function dress(car: CarModel, cfg: CarConfig, paint: string | null): Promise<boolean> {
+export async function dress(car: CarModel, cfg: CarConfig, paint: string | null, rims: Rims = {}): Promise<boolean> {
   // Tests build cars too, and have nowhere to show them.
   if (!hasModel(cfg.id) || typeof document === 'undefined') return false
   const source = sources[cfg.id]
+  const from = rims.from && hasModel(rims.from) ? rims.from : cfg.id
   let p: Parts
+  let wheel: THREE.BufferGeometry
   try {
-    if (!fetched.has(cfg.id)) fetched.set(cfg.id, parts(cfg.id))
-    p = await fetched.get(cfg.id)!
+    // Somebody else's wheels are a download more. If they do not come, it keeps its own.
+    const other = from === cfg.id ? null : load(from).catch(() => null)
+    p = await load(cfg.id)
+    const theirs = (await other)?.wheel_parts
+    wheel = theirs ?? p.wheel_parts
+    if (rims.coat && Object.hasOwn(rimCoats, rims.coat)) wheel = recoat(theirs ? from : cfg.id, wheel, rims.coat)
   } catch (e) {
-    fetched.delete(cfg.id)
     console.info('the modelled car did not come, the one built in code stays', e)
     return false
   }
@@ -239,15 +280,21 @@ export async function dress(car: CarModel, cfg: CarConfig, paint: string | null)
   coach.add(...skin.outside, ...skin.inside)
   // A tyre as big as that car's own. The physics may roll on a bigger one: then the axle hangs lower, and it still stands on the ground.
   p.wheel_parts.computeBoundingBox()
-  const sink = cfg.wheels.radius - p.wheel_parts.boundingBox!.max.y
+  const own = p.wheel_parts.boundingBox!
+  const sink = cfg.wheels.radius - own.max.y
+  // Any wheel is made as big as the one it replaces, and its face stands where that one's stood: it fits every arch.
+  wheel.computeBoundingBox()
+  const size = own.max.y / wheel.boundingBox!.max.y
+  const face = own.max.x - wheel.boundingBox!.max.x * size
   for (const [i, pivot] of wheels.entries()) {
     const spinner = pivot.children[0]
     spinner.position.y = -sink
     spinner.clear()
     const side = i % 2 ? -1 : 1
-    const m = mesh(p.wheel_parts, 'parts', true)
+    const m = mesh(wheel, 'parts', true)
+    m.scale.setScalar(size)
     if (side < 0) m.rotation.y = Math.PI
-    m.position.x = -side * source.tuck
+    m.position.x = side * (face - source.tuck)
     spinner.add(m)
   }
   const lamps = coach.children.filter((c) => c instanceof THREE.Sprite)

@@ -17,6 +17,7 @@ import { Particles } from './particles.ts'
 import { seated } from './rider-model.ts'
 import { onKerb } from './shake.ts'
 import { SpeedLines } from './speed-lines.ts'
+import { sameRims, type Rims } from '../rims.ts'
 import { SkidMarks } from './skid-marks.ts'
 import { WheelEffects } from './wheel-effects.ts'
 
@@ -65,12 +66,14 @@ export class View {
   drawDistance = 480
 
   private paint: string | null
+  private rims: Rims
   /** Weak or low sun: people put their lamps on. */
   private dim: boolean
 
-  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId; night?: boolean }, antialias = true, paint: string | null = null, look: LookChoice = 'cozy') {
+  constructor(canvas: HTMLCanvasElement, race: Run, cfg: CarConfig, stage: { name: string; title?: string; mood: MoodId; night?: boolean }, antialias = true, paint: string | null = null, look: LookChoice = 'cozy', rims: Rims = {}) {
     this.race = race
     this.paint = paint
+    this.rims = rims
     const light = lightOf(stage.mood, stage.night)
     this.warm = warmthOf(stage.mood, stage.night)
     // Before the first shader is put together.
@@ -80,7 +83,7 @@ export class View {
     this.dim = light.sunPower < 2 || light.sunDir[1] < 0.28
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias, powerPreference: 'high-performance', stencil: false })
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    this.renderer.shadowMap.type = THREE.PCFShadowMap
     // Colour grade per mood: warm sunset, cold snow, night teal, one aces curve under all.
     this.renderer.toneMappingExposure = stage.night ? 1.02 : stage.mood === 'snowfall' ? 1.14 : stage.mood === 'coast' || stage.mood === 'golden' || stage.mood === 'dusk' ? 1.1 : stage.mood === 'rain' || stage.mood === 'overcast' ? 1.0 : 1.06
 
@@ -101,7 +104,7 @@ export class View {
     lit.sun.value = this.sunDir
     lit.wet.value = race.terrain?.weather === 'rain' ? 1 : race.terrain?.land?.drizzle ? 0.6 : 0
     this.setLook(look)
-    this.car = new CarView(cfg, paint)
+    this.car = new CarView(cfg, paint, rims)
     this.glint.wear(this.car.model.root)
     void this.car.model.ready.then(() => this.glint.wear(this.car.model.root))
     scene.add(this.glint.mesh)
@@ -207,6 +210,10 @@ export class View {
     this.outside = on
     this.seat()
   }
+  /** From beside the car on show: for its wheels. */
+  set beside(on: boolean) {
+    this.chase.beside = on
+  }
   /** The car on show for the home page, beside the menu. */
   set show(on: boolean) {
     this.stand = on
@@ -214,12 +221,12 @@ export class View {
     this.resize(innerWidth, innerHeight, this.renderer.getPixelRatio())
   }
   /** Another car, or this one in another colour. */
-  preview(cfg: CarConfig, paint: string | null) {
+  preview(cfg: CarConfig, paint: string | null, rims: Rims = {}) {
     if (this.guest) this.scene.remove(this.guest.root)
     this.guest = null
-    this.car.model.root.visible = cfg.id === this.race.vehicle.cfg.id && paint === this.paint
+    this.car.model.root.visible = cfg.id === this.race.vehicle.cfg.id && paint === this.paint && sameRims(rims, this.rims)
     if (this.car.model.root.visible) return
-    const { root, wheels, bike } = buildCar(cfg, false, paint)
+    const { root, wheels, bike } = buildCar(cfg, false, paint, rims)
     for (const wheel of wheels) wheel.position.y = cfg.wheels.mountY - standing(cfg)
     bike?.pose(seated, 0)
     this.guest = { root, up: rideHeight(cfg) - rideHeight(this.race.vehicle.cfg) }

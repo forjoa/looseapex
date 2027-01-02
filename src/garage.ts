@@ -1,6 +1,6 @@
 import type { CarConfig } from './config/car.ts'
 import { cars, noPoints, spentOn, tuned, type Build, type Points } from './config/cars.ts'
-import { STATS, engineId, pointId, workshop, type Stat } from './config/economy.ts'
+import { STATS, engineId, pointId, tyresId, workshop, type Stat } from './config/economy.ts'
 import { Wallet } from './wallet.ts'
 
 const KEY = 'looseapex:build'
@@ -23,11 +23,12 @@ export function pointsOf(car: string, wallet = new Wallet()) {
   return n
 }
 export const hasEngine = (car: string, from: string, wallet = new Wallet()) => wallet.owns(engineId(car, from))
+export const hasTyres = (car: string, kind: string, wallet = new Wallet()) => wallet.owns(tyresId(car, kind))
 
 /** The build it drives with: what was chosen, as far as it is this player's to choose. */
 export function buildFor(car: string, wallet = new Wallet()): Build {
   const all = load()
-  const kept = (Object.hasOwn(all, car) ? all[car] : null) as { points?: Partial<Record<Stat, unknown>>; engine?: unknown } | null
+  const kept = (Object.hasOwn(all, car) ? all[car] : null) as { points?: Partial<Record<Stat, unknown>>; engine?: unknown; tyres?: unknown } | null
   let left = pointsOf(car, wallet)
   const points: Record<Stat, number> = { ...noPoints }
   for (const s of STATS) {
@@ -36,7 +37,8 @@ export function buildFor(car: string, wallet = new Wallet()): Build {
     left -= points[s]
   }
   const engine = typeof kept?.engine === 'string' && Object.hasOwn(workshop.engines, kept.engine) && kept.engine !== car && hasEngine(car, kept.engine, wallet) ? kept.engine : undefined
-  return { points, ...(engine && { engine }) }
+  const tyres = typeof kept?.tyres === 'string' && Object.hasOwn(workshop.tyres, kept.tyres) && hasTyres(car, kept.tyres, wallet) ? kept.tyres : undefined
+  return { points, ...(engine && { engine }), ...(tyres && { tyres }) }
 }
 export function chooseBuild(car: string, build: Build) {
   try {

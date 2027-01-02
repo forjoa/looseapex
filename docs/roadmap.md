@@ -86,6 +86,7 @@ v1 is done when a first-time player opens the link, drives within ten seconds, f
 
 - cars that turn without sliding, slides that keep their speed, a bowl that counts circles: [driving-feel.md](driving-feel.md)
 - five to fifteen points per car, and engine swaps: [points-and-leagues.md](points-and-leagues.md)
+- v4.26: rims, tyres, the W16 and something to save for, on the same page
 
 ## next, in this order
 

@@ -10,7 +10,9 @@ import { loadDares, loadDays, longestStreak, streak } from '../days.ts'
 import { Feats } from '../feats.ts'
 import { mineAt } from '../garage.ts'
 import { guestName, loadPlayer } from '../player.ts'
-import { has, paintOf, paints } from '../paints.ts'
+import { paintOf } from '../paints.ts'
+import { rimsFor, type Rims } from '../rims.ts'
+import { savingFor } from '../goal.ts'
 import { atNight, isEveryday, isNight, stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
 import { current } from '../config/periods.ts'
@@ -106,8 +108,8 @@ export class Home {
   choice: Choice
   private root = document.createElement('main')
   private settings: Settings
-  private onCar: (cfg: CarConfig, paint: string | null) => void
-  private actions: { hear(cfg: CarConfig): void; hush(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void }
+  private onCar: (cfg: CarConfig, paint: string | null, rims: Rims) => void
+  private actions: { hear(cfg: CarConfig): void; hush(): void; beside(on: boolean): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void }
   private garage: GaragePanel | null = null
   private parent: HTMLElement
   private trouble: () => void
@@ -123,7 +125,7 @@ export class Home {
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null): void; hear(cfg: CarConfig): void; hush(): void; change(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void; trouble(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null, rims: Rims): void; hear(cfg: CarConfig): void; hush(): void; beside(on: boolean): void; change(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void; trouble(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
@@ -233,17 +235,18 @@ export class Home {
   }
   private showCar() {
     const { id } = this.shownCar
-    this.onCar(cars[id], paintOf(id).color)
+    this.onCar(cars[id], paintOf(id).color, rimsFor(id, this.wallet))
   }
   private async openGarage() {
     try {
       const { GaragePanel } = await import('./garage-panel.ts')
       this.garage ??= new GaragePanel(this.parent, this.wallet, this.shownCar.id, this.goals, this.days, {
-        show: (paint) => this.onCar(cars[this.shownCar.id], paint),
+        show: (paint, rims) => this.onCar(cars[this.shownCar.id], paint, rims),
         turn: (by) => {
           this.turnCar(by)
           return this.shownCar.id
         },
+        beside: (on) => this.actions.beside(on),
         changed: () => this.draw(),
         did: (what) => this.actions.did(what),
         sound: (id) => this.actions.picked('sound', id),
@@ -278,7 +281,6 @@ export class Home {
     const car = shownCar.id
     const n = streak(loadDays())
     const mine = paintOf(car)
-    const got = paints.filter((p) => has(p, this.goals, this.days, this.wallet))
     const at = shelfOf(place)
     if (at) {
       this.open = at
@@ -317,7 +319,8 @@ export class Home {
     root.querySelector('.car b')!.textContent = title(shownCar.name)
     root.querySelector('.car span')!.textContent = place === 'dare' ? 'The same car for everyone' : about[car] ?? ''
     for (const b of root.querySelectorAll<HTMLButtonElement>('[data-turn]')) b.disabled = place === 'dare'
-    root.querySelector('.paint em')!.textContent = `Garage, paints ${got.length}/${paints.length}`
+    const goal = savingFor(this.wallet)
+    root.querySelector('.paint em')!.textContent = !goal ? 'Garage, parts and paint' : this.wallet.balance >= goal.price ? `Garage: ${goal.name}, ready to buy` : `Garage, ${Math.floor((this.wallet.balance / goal.price) * 100)}% of ${goal.name}`
     root.querySelector<HTMLElement>('.paint i')!.style.background = mine.color ?? ''
     root.querySelector<HTMLElement>('.sky')!.hidden = !changeable.includes(place)
     for (const b of root.querySelectorAll<HTMLElement>('[data-sky]')) b.setAttribute('aria-pressed', String(b.dataset.sky === weather))
@@ -333,6 +336,9 @@ export class Home {
     this.root.querySelector('.me span')!.textContent = [player?.account ? '' : 'guest', days > 1 ? `${days} days in a row` : ''].filter(Boolean).join(', ')
   }
   close() {
+    // Whatever way the menu goes, the garage does not stay behind it.
+    document.body.classList.remove('garage-open')
+    this.actions.beside(false)
     this.garage?.root.remove()
     this.purse.root.remove()
     this.root.remove()
