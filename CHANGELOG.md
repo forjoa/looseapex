@@ -2,6 +2,10 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.28.1 — room for a full wallet
+
+- five figures of AP fit beside the name of the car in the garage on small phones. the letters were cut off, just when you could pay for the W16
+
 ## v4.28.0 — one run a day
 
 - **the first run of the day pays extra**, seven days in a row of prizes: 100 points on the first, 600 on the seventh, 2,000 in a week. Play says what is waiting
