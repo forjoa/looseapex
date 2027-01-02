@@ -2,6 +2,13 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.28.2 — everywhere
+
+- **Play is always on the screen.** on phones with little height it was below the edge, and you had to scroll to find it
+- the menu fits small phones on their side: no arrow or Board off the edge, and every road keeps its name
+- a big wallet no longer covers your name on the narrowest screens
+- rankings and boards answer when many people come at once after a quiet hour. they used to fail for a few seconds
+
 ## v4.28.1 — room for a full wallet
 
 - five figures of AP fit beside the name of the car in the garage on small phones. the letters were cut off, just when you could pay for the W16
