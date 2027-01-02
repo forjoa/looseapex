@@ -309,6 +309,7 @@ async function home([width, height]) {
   check(`menu ${width}x${height}: and close to it again`, await page.evaluate(() => document.querySelector('.settings').hidden && !!document.querySelector('.home') && looseapex.race.phase === 'waiting'))
   // The colours: all in sight, the locked ones locked, and a new one on the car at once.
   await page.click('[data-paints]')
+  await page.waitForFunction(() => looseapex.view.chase.indoors)
   for (const tab of ['build', 'engine', 'wheels', 'sound', 'paint']) {
     await page.click(`.shop [data-tab=${tab}]`)
     const over = await page.evaluate(() => { const g = document.querySelector('.shop .goods'); const p = document.querySelector('.shop').getBoundingClientRect(); return g.scrollWidth > g.clientWidth + 1 || p.top < 0 || p.bottom > innerHeight || p.left < 0 || p.right > innerWidth || [...document.querySelectorAll('.shop [data-tab]')].some((b) => b.scrollWidth > b.clientWidth + 1) })
@@ -324,6 +325,7 @@ async function home([width, height]) {
   check(`menu ${width}x${height}: paints fit, and only the earned ones open`, coats.fits && coats.open === 'factory,red,midnight,cherry', JSON.stringify(coats))
   await page.click('[data-paint=cherry]')
   await page.click('.shop [data-done]')
+  check(`menu ${width}x${height}: out of the garage, back on the road`, await page.evaluate(() => !looseapex.view.chase.indoors))
   await page.waitForTimeout(150)
   await page.screenshot({ path: `${out}/home-${width}x${height}.png` })
   await page.click('.play')

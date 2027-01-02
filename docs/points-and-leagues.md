@@ -74,6 +74,7 @@ the key of a car is its name and five digits in that order: `coupe+20120`, `coup
 - **tyres** change shares of the grip on the road, the grip and the drag off it, and how much speed a slide keeps. numbers are in `workshop.tyres`
 - **rims** are the wheels of the other cars, scaled to the tyre they replace: still one draw call per wheel, and the physics never hears of them. a colour only changes the vertices that are metal
 - **a goal** is the one thing somebody saves for. the menu shows how far it is in percent, and the result of every run how many points are left
+- **the room** (`src/render/garage-room.ts`, v4.27) is built in code the first time the garage opens: walls that are only there from inside, five draw calls of its own, and the sun and sky of the game moved to the ceiling, so no shader is made again. about 25 calls with the car, 60 to 100 on a road
 - `node tools/parts.ts touge roadster expert ,.sport,~hyper` measures any of it
 
 ### why it is not pay to win

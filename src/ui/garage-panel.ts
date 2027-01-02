@@ -16,6 +16,8 @@ export interface GarageActions {
   show(paint: string | null, rims: Rims): void
   /** Looks at the car from beside it. */
   beside(on: boolean): void
+  /** Into the garage, or back out on the road. */
+  indoors(on: boolean): void
   /** The next car, or the one before. */
   turn(by: number): string
   changed(): void
@@ -86,6 +88,7 @@ export class GaragePanel {
     this.reset()
     this.root.hidden = false
     document.body.classList.add('garage-open')
+    this.act.indoors(true)
     this.act.beside(this.tab === 'wheels')
     this.draw()
     this.root.querySelector<HTMLElement>('[data-tab][aria-pressed=true]')?.focus({ preventScroll: true })
@@ -96,6 +99,7 @@ export class GaragePanel {
     this.root.hidden = true
     if (open) {
       document.body.classList.remove('garage-open')
+      this.act.indoors(false)
       this.act.beside(false)
       this.reset()
       this.act.hush()

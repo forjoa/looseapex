@@ -30,6 +30,7 @@ import { mineAt } from './garage.ts'
 import { soundOf, voiceFor } from './sounds.ts'
 import { newPaints, paintOf } from './paints.ts'
 import { rimsFor, sameRims } from './rims.ts'
+import type { GarageRoom } from './render/garage-room.ts'
 import { savingFor } from './goal.ts'
 import { Leagues } from './league.ts'
 import { guestName, loadPlayer } from './player.ts'
@@ -404,6 +405,21 @@ async function start() {
   }
   let home: Home | null = null
   /** From the menu: at once if it is already here behind it, else on the next page. */
+  /** The room is fetched and built the first time somebody goes in. Without it the car stays on the road. */
+  let room: Promise<GarageRoom> | null = null
+  let inGarage = false
+  const enter = async (on: boolean) => {
+    inGarage = on
+    if (!on) return view.indoors(null)
+    try {
+      room ??= import('./render/garage-room.ts').then((m) => new m.GarageRoom(view.renderer))
+      const at = await room
+      if (inGarage) view.indoors(at)
+    } catch (e) {
+      room = null
+      console.warn(e)
+    }
+  }
   const play = (c: Choice) => {
     audio.unlock()
     const sky = changeable.includes(c.place) ? c.weather : null
@@ -940,7 +956,7 @@ async function start() {
     home = new Home(hud.root, { place, car: own, weather: weather ?? 'dry' }, settings, wallet, { play, board: lookAt, world: (c) => lookAt(c, true), me() {
       setPaused(true)
       hud.openPane('Profile')
-    }, league: () => void openLeague(), car: (cfg, paint, rims) => view.preview(cfg, paint, rims), beside: (on) => (view.beside = on), hear: (cfg) => {
+    }, league: () => void openLeague(), car: (cfg, paint, rims) => view.preview(cfg, paint, rims), beside: (on) => (view.beside = on), indoors: (on) => void enter(on), hear: (cfg) => {
       audio.change(engineOf(cfg), voiceFor(cfg.id))
       audio.demo(cfg)
     }, hush: () => {

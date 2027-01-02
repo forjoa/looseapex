@@ -109,7 +109,7 @@ export class Home {
   private root = document.createElement('main')
   private settings: Settings
   private onCar: (cfg: CarConfig, paint: string | null, rims: Rims) => void
-  private actions: { hear(cfg: CarConfig): void; hush(): void; beside(on: boolean): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void }
+  private actions: { hear(cfg: CarConfig): void; hush(): void; beside(on: boolean): void; indoors(on: boolean): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void }
   private garage: GaragePanel | null = null
   private parent: HTMLElement
   private trouble: () => void
@@ -125,7 +125,7 @@ export class Home {
   private wallet: Wallet
   private purse: Purse
 
-  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null, rims: Rims): void; hear(cfg: CarConfig): void; hush(): void; beside(on: boolean): void; change(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void; trouble(): void }) {
+  constructor(parent: HTMLElement, choice: Choice, settings: Settings, wallet: Wallet, actions: { play(c: Choice): void; board(c: Choice): void; world(c: Choice): void; me(): void; league(): void; car(cfg: CarConfig, paint: string | null, rims: Rims): void; hear(cfg: CarConfig): void; hush(): void; beside(on: boolean): void; indoors(on: boolean): void; change(): void; did(what: Action): void; picked(what: 'pick' | 'choose' | 'sound', id: string): void; trouble(): void }) {
     this.choice = choice
     this.settings = settings
     this.wallet = wallet
@@ -247,6 +247,7 @@ export class Home {
           return this.shownCar.id
         },
         beside: (on) => this.actions.beside(on),
+        indoors: (on) => this.actions.indoors(on),
         changed: () => this.draw(),
         did: (what) => this.actions.did(what),
         sound: (id) => this.actions.picked('sound', id),
@@ -339,6 +340,7 @@ export class Home {
     // Whatever way the menu goes, the garage does not stay behind it.
     document.body.classList.remove('garage-open')
     this.actions.beside(false)
+    this.actions.indoors(false)
     this.garage?.root.remove()
     this.purse.root.remove()
     this.root.remove()

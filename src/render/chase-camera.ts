@@ -29,6 +29,8 @@ export class ChaseCamera {
   orbit = false
   /** And standing beside it, where its wheels are. */
   beside = false
+  /** On a floor: whatever hill there is outside does not count. */
+  indoors = false
   private near = 0
   /** On a cruise: lower, later, and in no hurry. */
   easy = false
@@ -208,7 +210,7 @@ export class ChaseCamera {
     const a = this.yaw + 2.55 - this.near * 0.72 + Math.sin(this.time * 0.13) * (0.75 - this.near * 0.5)
     const d = (5.9 + this.near * 1.1) * clamp(1.7 / cam.aspect, 1, 1.75)
     cam.position.set(carPos.x - Math.sin(a) * d, this.y + 1.05 - this.near * 0.35, carPos.z - Math.cos(a) * d)
-    cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.6)
+    if (!this.indoors) cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.6)
     cam.lookAt(carPos.x, this.y + 0.1, carPos.z)
     this.zoom(42, dt)
   }
