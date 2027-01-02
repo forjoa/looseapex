@@ -58,8 +58,8 @@ export class Meter {
   constructor(run: Run, stage: Pick<StageConfig, 'id'>) {
     this.run = run
     this.extra = /^(day|rush|dare)-/.test(stage.id) ? E.daily : 1
-    const { points, engine } = buildOf(run.vehicle.cfg)
-    this.extra *= 1 - workshop.pays.point * Math.max(0, spentOn(points) - workshop.free) - (engine ? workshop.pays.engine : 0)
+    const { points, engine, tyres } = buildOf(run.vehicle.cfg)
+    this.extra *= 1 - workshop.pays.point * Math.max(0, spentOn(points) - workshop.free) - (engine ? workshop.pays.engine : 0) - (tyres ? workshop.pays.tyres : 0)
     this.ideal = idealTime(run)
     this.reset()
   }

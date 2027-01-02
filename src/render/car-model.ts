@@ -3,6 +3,7 @@ import { rideHeight, type CarConfig } from '../config/car.ts'
 import { palette as P } from '../config/palette.ts'
 import { BikeParts, bikeShape, bikeWheel } from './bike-model.ts'
 import { dress, type Skin } from './car-glb.ts'
+import type { Rims } from '../rims.ts'
 import { boxerShape } from './boxer-model.ts'
 import { coupeShape } from './coupe-model.ts'
 import { crossoverShape } from './crossover-model.ts'
@@ -88,7 +89,7 @@ export interface CarShape {
 
 const shapes: Record<string, CarShape> = { crossover: crossoverShape, boxer: boxerShape, hatch: hatchShape, coupe: coupeShape, roadster: roadsterShape, truck: truckShape, bike: bikeShape, six: sixShape, rotary: rotaryShape, fastback: fastbackShape, tourer: tourerShape, saloon: saloonShape, pocket: pocketShape, sedan: sedanShape, hyper: hyperShape }
 
-export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = null): CarModel {
+export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = null, rims: Rims = {}): CarModel {
   const shape = shapes[cfg.id]
   const [main, dark] = shape.coat
   const deep = paint && `#${new THREE.Color(paint).multiplyScalar(0.42).getHexString()}`
@@ -188,7 +189,7 @@ export function buildCar(cfg: CarConfig, ghost = false, paint: string | null = n
   }
   const bike = lean && new BikeParts(cfg, body, wheels, bodyMat, paint, ghost)
   const car: CarModel = { root, lean, material: bodyMat, wheels, brakeLights, pops, bike, shell, body, coach, glow, skin: null, lamp: null, coat: null, panes: null, ready: Promise.resolve(false) }
-  if (!ghost) car.ready = dress(car, cfg, paint)
+  if (!ghost) car.ready = dress(car, cfg, paint, rims)
   return car
 }
 

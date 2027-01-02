@@ -40,3 +40,12 @@
 .stats i { grid-row: 1 / 3; grid-column: 3; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .stats u { height: 20px; border-radius: 4px; background: rgb(255 246 230 / 0.16); } .stats u.on { background: var(--paint); }
 @media (max-width: 420px) { .stats li { grid-template-columns: 1fr 40px 84px 40px; column-gap: 6px; } .stats button { width: 40px; } .stats span { font-size: 12px; } }
 .shop h3, .shop .sub { text-align: left; }
+
+/* Only the car and the shop: the menu waits behind, and a touch beside the shop still closes it. */
+body.garage-open .home { background: none; overflow: hidden; } body.garage-open .home > * { visibility: hidden; }
+
+/* Too dear for now: the button says how far it is, and a touch makes it the goal. */
+.shop .main[data-goal] { position: relative; overflow: hidden; background: rgb(255 246 230 / 0.16); color: var(--paper); }
+.shop .main[data-goal] i { position: absolute; inset: 0 auto 0 0; background: rgb(255 215 94 / 0.38); } .shop .main[data-goal] span { position: relative; }
+.shop .picker button { padding-inline: 4px; }
+.coats button:not(:has(i)) { grid-template-columns: 1fr; } .coats button:not(:has(i)) span { grid-column: 1; }

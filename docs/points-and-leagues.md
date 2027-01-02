@@ -18,7 +18,7 @@ a good minute is worth about 100 to 200 anywhere, a slow one 10 to 30. a single 
 
 - `src/sim/meter.ts` reads the simulation and never touches it. the same inputs are worth the same points everywhere, which a test checks on a road, in the bowl and on the highway
 - `src/wallet.ts` is a ledger on this device: every change is a line with a reason, the balance is earned minus spent. old lines are dropped, sums stay. it has a version and a step from each version to the next; a file it cannot read is set aside, and one from a newer game is not touched
-- `catalogue` in the config is the shop: id, type (car, paint, upgrade), price, the car it fits and what has to be owned first. `wallet.spend(item)` buys once, in order, never on credit
+- `catalogue` in the config is the shop: id, type (car, paint, upgrade, rims), price, the car it fits and what has to be owned first. `wallet.spend(item)` buys once, in order, never on credit
 
 ```mermaid
 flowchart LR
@@ -34,6 +34,10 @@ flowchart LR
 | ten paints | 400, 900 or 2,500 | a colour, on every car |
 | points 6 to 15, per car | 500 up to 5,000, 21,700 in all | one more point to give out |
 | an engine from another car | 2,500 to 7,500 | its power, its revs and its sound |
+| the W16 of the hypercar | 40,000 per car | 335 kW in anything, and 260 kg more in the nose |
+| tyres, per car | 1,500, 3,000 or 6,000 | drift, gravel or sport: each is worse somewhere |
+| rims, for every car | 500 to 3,000 | looks |
+| a colour for the rims | 300, 600 or 900 | looks |
 
 a slow driver has the first paint in about a quarter of an hour. all fifteen points of one car are about two hours of nothing but good driving, four or more for most people.
 
@@ -41,9 +45,9 @@ a slow driver has the first paint in about a quarter of an hour. all fifteen poi
 flowchart LR
     W[(wallet)] -->|spend| C[catalogue] --> O[owned: ids in the wallet]
     O --> P[paint: chosen per car]
-    O --> T[points and engines, given out per car]
+    O --> T[points, engine and tyres, per car]
     T --> K["the car: coupe+20120"] --> R[run: inputs and the name coupe+20120]
-    R --> S[server builds that car and drives it] --> Q{more than five points,<br/>or another engine?}
+    R --> S[server builds that car and drives it] --> Q{more than five points,<br/>another engine or other tyres?}
     Q -->|no| B["board pass:4"]
     Q -->|yes| BO["open class, board pass:4+"]
 ```
@@ -62,20 +66,28 @@ every car has five points to give out for nothing, and up to fifteen with ap. no
 
 measured on the crossover with five points in one thing: 60 degrees at 80 km/h in 1.73 s instead of 1.97 (grip), 120 to 0 in 31 m instead of 35 (brakes), 0 to 100 in 4.1 s instead of 4.7 (power), 185 km/h instead of 169 (top speed), and a circle on the spot at 43 km/h instead of 32 (drift).
 
-the key of a car is its name and five digits in that order: `coupe+20120`, and `coupe+20120~six` with another engine.
+the key of a car is its name and five digits in that order: `coupe+20120`, `coupe+20120~six` with another engine, and `coupe+20120~six.sport` on other tyres as well.
+
+### engines, tyres and rims (v4.26)
+
+- **the W16** is meant to take weeks. it brings longer gears and 260 kg, and moves the centre of mass 13 cm forward. measured with the same driver in the roadster: it runs 201 km/h on the hills instead of 155, and on the touge it is half a second slower than the saloon's V8, which costs a fifth. the other engines weigh nothing extra, so runs driven with them before this version are still the same runs
+- **tyres** change shares of the grip on the road, the grip and the drag off it, and how much speed a slide keeps. numbers are in `workshop.tyres`
+- **rims** are the wheels of the other cars, scaled to the tyre they replace: still one draw call per wheel, and the physics never hears of them. a colour only changes the vertices that are metal
+- **a goal** is the one thing somebody saves for. the menu shows how far it is in percent, and the result of every run how many points are left
+- `node tools/parts.ts touge roadster expert ,.sport,~hyper` measures any of it
 
 ### why it is not pay to win
 
 - ap come from driving and from nowhere else
-- five points are for everybody, so cars with up to five share one board. more than that, or an engine from another car, is the **open class**: boards with a `+` at the end. the server turns away what does not fit
+- five points are for everybody, so cars with up to five share one board. more than that, an engine from another car or other tyres, is the **open class**: boards with a `+` at the end. the server turns away what does not fit
 - what was done to a car is in its name, in the trace, on the board and in storage. `carById` builds the car from it, in the browser and on the server, so a run driven with fifteen points and sent as a standard car comes out differently and is refused
 - on the highway and in the challenge everyone has the standard car
-- the meter pays the open class a little less, 0.7 % per point above five and 2 % for the engine
+- the meter pays the open class a little less, 0.7 % per point above five 2 % for the engine and 1 % for the tyres
 - the bike has no points: with more power it only falls over more often
 - somebody can write points into their own browser without having earned them. it puts them in the open class and nowhere else
 - the steps of power from before are gone. whoever had bought one got back every ap, as a line in the ledger
 
-next, not built: a turbo that lags and whistles, and body kits. both fit the same key.
+next, not built: a reward for driving every day, a turbo that lags and whistles, and body kits.
 
 ## the challenge
 
@@ -168,7 +180,7 @@ flowchart TB
     T -.-> Q
 ```
 
-1. **more to buy.** cars first, then tyres and weight. every car and paint that is free or earned today stays that way. anything that changes how a car drives goes the way of power: into the name of the car, onto the tuned boards
+1. **more to buy.** cars first, then weight. every car and paint that is free or earned today stays that way. anything that changes how a car drives goes the way of power: into the name of the car, onto the tuned boards
 2. **seasons.** a weekly league forgets its winner on Monday. a season would keep the last tables and show who won. `points` is stored by day on the server, so past weeks can still be added up. nothing has to be collected first
 
 ### known limits

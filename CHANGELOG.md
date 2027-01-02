@@ -2,6 +2,18 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.26.0 — a W16 in the roadster
+
+you asked for cars that are yours down to the wheels. this is the first part.
+
+- **the W16.** the engine of the hypercar fits every car now, and it is not cheap: 40,000 points. it pulls like nothing else, it weighs 260 kg, and the nose knows
+- **rims.** the wheels of fourteen cars fit all the others, in seven colours. bought once, they are yours on every car
+- **tyres.** drift, gravel or sport. each is better at one thing and worse at another
+- **something to drive for.** pick what you want and the garage remembers: the menu says how far you are, and every run how much is left
+- **the garage is a garage.** the menu steps aside, and the camera walks round to the wheels when you choose them
+- other engines and other tyres race in the open class. rims are looks, and change no time at all
+- nothing changes for the cars you have. times, ghosts and links stand
+
 ## v4.25.0 — warmer light, and the sun in the paint
 
 - **cozier.** richer colours, deeper shadows and warm light where the sun is low. asphalt is asphalt again and not lilac. night, rain and snow keep their cold

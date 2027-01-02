@@ -167,10 +167,12 @@ async function pauseAndQuality() {
   await page.waitForTimeout(500)
   const b = await page.evaluate(() => looseapex.race.clock)
   check('settings pause the clock', a === b, `${a} ${b}`)
+  await page.click('[data-pane=Sound]')
   await page.focus('[data-set=volume]')
   await page.keyboard.press('ArrowLeft')
   const volume = await page.evaluate(() => looseapex.settings.volume)
   check('settings slider works from the keyboard', Math.abs(volume - 0.75) < 0.01, String(volume))
+  await page.click('[data-pane=Picture]')
   await page.selectOption('[data-set=quality]', 'low')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
@@ -260,26 +262,34 @@ async function home([width, height]) {
   })
   // A board without a run: one tap, whatever the road, and it fits.
   await page.route('**/api/board*', (r) => r.fulfill({ json: { total: 23, open: true, rows: Array.from({ length: 10 }, (_, i) => ({ player: String(i), name: 'Sixteen letters!', car: 'crossover', ticks: 6000 + i, score: null, place: i + 1, day: '2026-12-27' })) } }))
-  await page.click('[data-tab="1"]')
-  await page.click('[data-place=forest]')
+  /** A road by its name, on whichever shelf it stands. */
+  const road = async (id) => {
+    await page.click('.home [data-tab=attack]')
+    for (const shelf of await page.evaluate(() => [...document.querySelectorAll('[data-shelf]')].map((b) => b.dataset.shelf))) {
+      if (await page.locator(`[data-place=${id}]`).count()) break
+      await page.click(`[data-shelf=${shelf}]`)
+    }
+    await page.click(`.cards [data-place=${id}]`)
+  }
+  await road('forest')
   const small = await page.evaluate(() => [...document.querySelectorAll('[data-board], [data-tab]')].filter((b) => { const r = b.getBoundingClientRect(); return r.width < 40 || r.height < 40 || r.right > innerWidth || !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }).length)
   check(`menu ${width}x${height}: the board button and every tab can be hit`, !small, String(small))
   await page.click('[data-board=forest]')
   await page.locator('.board li').nth(9).waitFor({ state: 'attached' })
   await page.screenshot({ path: `${out}/board-${width}x${height}.png` })
   const panel = await page.evaluate(() => { const r = document.querySelector('.panel.board').getBoundingClientRect(); return { fits: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth, title: document.querySelector('.board h2').textContent } })
-  check(`menu ${width}x${height}: a board opens over the menu and fits`, panel.fits && panel.title === 'the forest', JSON.stringify(panel))
+  check(`menu ${width}x${height}: a board opens over the menu and fits`, panel.fits && panel.title === 'Forest', JSON.stringify(panel))
   await page.click('.board [data-act=board]')
-  for (const [i, name] of ['highway', 'roads', 'circuits', 'cruise'].entries()) {
-    await page.click(`[data-tab="${i}"]`)
+  for (const name of ['attack', 'drift', 'highway', 'cruise']) {
+    await page.click(`.home [data-tab=${name}]`)
     const crowded = await misplaced()
     // Names cut off by their own card, and more on screen than anyone can take in.
     const seen = await page.evaluate(() => ({ cut: [...document.querySelectorAll('.cards button')].filter((c) => { const [a, b] = [c.getBoundingClientRect(), c.querySelector('b').getBoundingClientRect()]; return b.top < a.top + 2 || b.right > a.right || b.bottom > a.bottom }).map((c) => c.textContent), cards: document.querySelectorAll('.cards button').length }))
-    check(`menu ${width}x${height}: ${name} fits, a card for each road`, !crowded.length && !seen.cut.length && seen.cards === [2, 7, 5, 3][i], crowded.concat(seen.cut).join('; '))
+    check(`menu ${width}x${height}: ${name} fits, and is not too much`, !crowded.length && !seen.cut.length && seen.cards > 0 && seen.cards < 9, crowded.concat(seen.cut).join('; '))
   }
-  await page.click('[data-tab="1"]')
+  await page.click('.home [data-tab=attack]')
   check(`menu ${width}x${height}: a tab remembers its road`, (await page.locator('.cards [aria-pressed=true] b').innerText()) === 'Forest')
-  await page.click('[data-place=coast]')
+  await road('coast')
   await page.click('[data-sky=rain]')
   await page.click('[data-turn="1"]')
   await page.waitForTimeout(250)
@@ -299,6 +309,11 @@ async function home([width, height]) {
   check(`menu ${width}x${height}: and close to it again`, await page.evaluate(() => document.querySelector('.settings').hidden && !!document.querySelector('.home') && looseapex.race.phase === 'waiting'))
   // The colours: all in sight, the locked ones locked, and a new one on the car at once.
   await page.click('[data-paints]')
+  for (const tab of ['build', 'engine', 'wheels', 'sound', 'paint']) {
+    await page.click(`.shop [data-tab=${tab}]`)
+    const over = await page.evaluate(() => { const g = document.querySelector('.shop .goods'); const p = document.querySelector('.shop').getBoundingClientRect(); return g.scrollWidth > g.clientWidth + 1 || p.top < 0 || p.bottom > innerHeight || p.left < 0 || p.right > innerWidth || [...document.querySelectorAll('.shop [data-tab]')].some((b) => b.scrollWidth > b.clientWidth + 1) })
+    check(`menu ${width}x${height}: garage, ${tab} fits`, !over)
+  }
   await page.locator('.shop .coats').first().waitFor()
   const coats = await page.evaluate(() => {
     const p = document.querySelector('.shop').getBoundingClientRect()
@@ -321,7 +336,10 @@ async function home([width, height]) {
   await browser.close()
 }
 
-await Promise.all([
+// Some of it: ONLY=drive, wheel, small or large.
+const only = process.env.ONLY
+const some = (name) => !only || only === name
+if (some('drive')) await Promise.all([
   highway('highway-landscape', { width: 844, height: 390 }),
   highway('highway-portrait', { width: 390, height: 844 }),
   touch('phone-landscape', { width: 844, height: 390 }),
@@ -330,7 +348,7 @@ await Promise.all([
   pauseAndQuality(),
 ])
 // On its own: the checks above are about timing, and one more browser makes them late.
-await wheel()
-await Promise.all([[360, 740], [390, 844], [844, 390], [740, 360]].map(home))
-await Promise.all([[1280, 720], [1024, 768], [1920, 1080], [820, 1180]].map(home))
+if (some('wheel')) await wheel()
+if (some('small')) await Promise.all([[360, 740], [390, 844], [844, 390], [740, 360]].map(home))
+if (some('large')) await Promise.all([[1280, 720], [1024, 768], [1920, 1080], [820, 1180]].map(home))
 process.exit(failed ? 1 : 0)

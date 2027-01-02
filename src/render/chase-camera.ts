@@ -27,6 +27,9 @@ export class ChaseCamera {
   cut = false
   /** Circling a parked car for the home page. */
   orbit = false
+  /** And standing beside it, where its wheels are. */
+  beside = false
+  private near = 0
   /** On a cruise: lower, later, and in no hurry. */
   easy = false
   /** A motorway or a cruise: asphalt without a single stone in it. */
@@ -201,9 +204,10 @@ export class ChaseCamera {
   private circle(carPos: THREE.Vector3, dt: number) {
     const cam = this.camera
     this.lens(0.3)
-    const a = this.yaw + 2.55 + Math.sin(this.time * 0.13) * 0.75
-    const d = 5.9 * clamp(1.7 / cam.aspect, 1, 1.75)
-    cam.position.set(carPos.x - Math.sin(a) * d, this.y + 1.05, carPos.z - Math.cos(a) * d)
+    this.near = damp(this.near, this.beside ? 1 : 0, 4, dt)
+    const a = this.yaw + 2.55 - this.near * 0.72 + Math.sin(this.time * 0.13) * (0.75 - this.near * 0.5)
+    const d = (5.9 + this.near * 1.1) * clamp(1.7 / cam.aspect, 1, 1.75)
+    cam.position.set(carPos.x - Math.sin(a) * d, this.y + 1.05 - this.near * 0.35, carPos.z - Math.cos(a) * d)
     cam.position.y = Math.max(cam.position.y, this.heightAt(cam.position.x, cam.position.z) + 0.6)
     cam.lookAt(carPos.x, this.y + 0.1, carPos.z)
     this.zoom(42, dt)

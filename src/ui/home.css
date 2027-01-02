@@ -51,7 +51,7 @@
 .car button:hover { background: rgb(28 22 38 / 0.85); }
 .car svg { display: block; width: 26px; height: 26px; }
 .home .paint { display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-top: 6px; padding: 0 13px; border-radius: 10px; }
-.paint em { font: 600 14px system-ui, sans-serif; }
+.home .paint { max-width: 100%; } .paint em { font: 600 14px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .paint i { width: 15px; height: 15px; border-radius: 50%; border: 2px solid var(--paper); background: conic-gradient(#e4471f, #ffc23d, #1f8f8a, #2c5aa8, #6a3fb0, #e4471f); }
 .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .home .picker button { min-width: 0; min-height: 42px; background: none; border-radius: 10px; }
@@ -101,7 +101,7 @@ body.home-open .settings [data-act='home'] { display: none; } body.home-open .se
   .home .picker button { min-height: 40px; padding: 0 10px; font-size: 14px; }
 }
 @media (orientation: portrait) and (max-width: 420px) { .choices { gap: 6px; } .home .picker { padding: 3px; } .home .picker button { padding: 0 8px; font-size: 13px; } }
-@media (orientation: portrait) and (max-height: 700px) { .cards { height: 176px; } .cards:is([data-group='roads'], [data-group='circuits'], [data-group='cruise']) button:nth-child(n) span { display: none; } }
+@media (orientation: portrait) and (max-height: 790px) { .cards { height: 176px; } .cards:is([data-group='roads'], [data-group='circuits'], [data-group='cruise']) button:nth-child(n) span { display: none; } }
 @media (orientation: portrait) and (min-width: 700px) { .cards { height: 420px; } .cards[data-group] button span { display: block; } }
 
 .result .row { row-gap: 0; }
@@ -197,3 +197,7 @@ body[data-device='touch'].highway .tank { width: 30vw; }
 @media (orientation: portrait) and (max-width: 640px) { .home .pockets { top: calc(max(10px, env(safe-area-inset-top)) + 52px); right: var(--edge); } .home .pockets button { min-height: 40px; padding: 0 12px; } .home .me { display: grid; gap: 0; justify-items: start; line-height: 1.2; font-size: 14px; } .me span { font-size: 11px; } }
 .car > button:disabled { visibility: hidden; }
 @media (max-width: 480px), (max-height: 460px) { .cards[data-group='roads'] button:nth-child(-n + 2) span { font-size: 12px; line-height: 1.2; } }
+/* The smallest phones: the same three buttons, a little closer, and clear of the name and the challenge. */
+@media (orientation: portrait) and (max-width: 400px) { .home .pockets { gap: 6px; } .home .pockets button { padding: 0 9px; font-size: 14px; } }
+@media (max-height: 460px) and (max-width: 800px) { .home .pockets { gap: 6px; } .home .pockets button { padding: 0 9px; font-size: 14px; } }
+@media (max-height: 380px) { .cards[data-group='cruise'] button:nth-child(n) span { display: none; } }

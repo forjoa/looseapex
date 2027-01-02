@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { CarConfig } from '../config/car.ts'
 import type { Vehicle } from '../sim/vehicle.ts'
 import { buildCar, leanTo, type CarModel } from './car-model.ts'
+import type { Rims } from '../rims.ts'
 import type { Pose } from './rider-model.ts'
 import { STEP } from '../sim/simulation.ts'
 import { LegsView } from './legs-view.ts'
@@ -86,9 +87,9 @@ export class CarView {
   /** The body from outside, and opened up for the view from inside. */
   private shells: [THREE.BufferGeometry, THREE.BufferGeometry] | null = null
 
-  constructor(cfg: CarConfig, paint: string | null = null) {
+  constructor(cfg: CarConfig, paint: string | null = null, rims: Rims = {}) {
     this.cfg = cfg
-    this.model = buildCar(cfg, false, paint)
+    this.model = buildCar(cfg, false, paint, rims)
   }
 
   /** From the driver's seat: what they see of the car, or the car as others see it. */
