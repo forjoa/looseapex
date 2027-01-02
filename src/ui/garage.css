@@ -49,3 +49,5 @@ body.garage-open .home { background: none; overflow: hidden; } body.garage-open 
 .shop .main[data-goal] i { position: absolute; inset: 0 auto 0 0; background: rgb(255 215 94 / 0.38); } .shop .main[data-goal] span { position: relative; }
 .shop .picker button { padding-inline: 4px; }
 .coats button:not(:has(i)) { grid-template-columns: 1fr; } .coats button:not(:has(i)) span { grid-column: 1; }
+/* A wallet big enough for the W16 has five figures, and a small phone has to hold them beside the name. */
+@media (max-width: 380px) { .shop header { gap: 5px; } .shop header button { width: 40px; } .shop h2 { min-width: 5.6em; font-size: 21px; } .shop header b { font-size: 20px; } }
