@@ -1,10 +1,11 @@
 import { ask } from './board.ts'
 import { itemById } from './config/economy.ts'
+import { readCollected } from './daily.ts'
 import { callGuest, guestName, loadPlayer, savePlayer } from './player.ts'
 import { KEEP, migrate, type Entry } from './wallet.ts'
 
 /** What travels with an account. How this device looks, sounds and steers stays here, and so do ghosts: they are large. */
-const TRAVELS = ['wallet', 'build', 'paint', 'paints', 'days', 'rush', 'dares', 'feats', 'sound', 'car', 'legs', 'rims', 'goal'] as const
+const TRAVELS = ['wallet', 'build', 'paint', 'paints', 'days', 'rush', 'dares', 'feats', 'sound', 'car', 'legs', 'rims', 'goal', 'daily'] as const
 type Part = (typeof TRAVELS)[number]
 export type Progress = Partial<Record<Part, string>>
 /** What this device and the server last agreed on. */
@@ -72,7 +73,10 @@ export function merge(theirs: Progress, mine: Progress, base: Progress = {}): Pr
     const [a, b] = [theirs[k], mine[k]]
     if (a === undefined || b === undefined) out[k] = a ?? b
     else if (k === 'wallet') out[k] = wallets(a, b, base[k])
-    else if (k === 'feats' || k === 'paints') out[k] = lists(a, b)
+    else if (k === 'daily') {
+      const [x, y] = [readCollected(a), readCollected(b)]
+      out[k] = JSON.stringify({ n: Math.max(x.n, y.n), last: x.last > y.last ? x.last : y.last })
+    } else if (k === 'feats' || k === 'paints') out[k] = lists(a, b)
     else if (k === 'days' || k === 'rush' || k === 'dares') out[k] = maps(a, b)
     else out[k] = b !== base[k] && base[k] !== undefined ? b : a
     if (out[k] === undefined) delete out[k]

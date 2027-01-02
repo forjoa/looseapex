@@ -80,7 +80,7 @@ test('rims: kept per car, only when bought, and nothing odd gets through', () =>
   assert.deepEqual(rimsFor('coupe', everything), {})
   assert.deepEqual(rimsFor('roadster', nothing), {})
   assert.deepEqual(rimsFor('roadster', { owns: (id) => id === rimCoatId('gold') }), { coat: 'gold' })
-  assert.ok(itemById(rimsId('six')) && Object.keys(rimCoats).every((c) => itemById(rimCoatId(c))))
+  assert.ok(itemById(rimsId('six')) && Object.entries(rimCoats).every(([c, { price }]) => !!itemById(rimCoatId(c)) === (price !== undefined)))
   for (const odd of ['[]', 'null', '{', '{"roadster":4}', '{"roadster":{"from":"toString","coat":"toString"}}', '{"roadster":{"from":"roadster"}}']) {
     kept.set('looseapex:rims', odd)
     assert.deepEqual(rimsFor('roadster', everything), {}, odd)

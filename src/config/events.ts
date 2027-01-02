@@ -20,7 +20,7 @@ export const ARRIVALS = ['menu', 'road', 'challenge', 'board', 'league'] as cons
 /** Things people do that are not driving. */
 export const ACTIONS = [
   'board-open', 'card-seen', 'card-post', 'name', 'account', 'sign-in',
-  'league-create', 'league-join', 'shop-open', 'buy-paint', 'buy-point', 'buy-engine', 'buy-rims', 'buy-tyres', 'goal-set',
+  'league-create', 'league-join', 'shop-open', 'buy-paint', 'buy-point', 'buy-engine', 'buy-rims', 'buy-tyres', 'goal-set', 'daily',
   'share-run', 'share-board', 'share-league', 'clip', 'dare-met', 'race-rival',
 ] as const
 export type Action = (typeof ACTIONS)[number]

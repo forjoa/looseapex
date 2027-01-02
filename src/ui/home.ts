@@ -13,6 +13,7 @@ import { guestName, loadPlayer } from '../player.ts'
 import { paintOf } from '../paints.ts'
 import { rimsFor, type Rims } from '../rims.ts'
 import { savingFor } from '../goal.ts'
+import { waiting } from '../daily.ts'
 import { atNight, isEveryday, isNight, stageAt, type Place } from '../route.ts'
 import type { Settings } from '../settings.ts'
 import { current } from '../config/periods.ts'
@@ -156,7 +157,7 @@ export class Home {
           <div class="picker sky" role="group" aria-label="Weather">${weathers.map((w) => `<button data-sky="${w}">${title(w)}</button>`).join('')}</div>
           <div class="picker hour" role="group" aria-label="Light"><button data-hour="">Day</button><button data-hour="1">Night</button></div>
         </div>
-        <div class="go"><button class="play">Play</button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
+        <div class="go"><button class="play">Play<small></small></button><button data-board title="Leaderboard">${bars}<span>Board</span></button></div>
       </div>
       <footer>Shapes of circuits © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. No cookies, nobody else's trackers. We add up visits and runs: what is driven, how far, in which country, on a phone or a computer, and whether somebody came from Instagram or another place. Never who. You can switch it off in the settings. Boards know the name you give them, an account adds a password we cannot read.</footer>`
     parent.append(this.root, this.purse.root)
@@ -314,6 +315,9 @@ export class Home {
     }
     this.named(n)
     root.querySelector('.purse b')!.textContent = formatScore(this.wallet.balance)
+    // A cruise pays nothing, so it opens nothing.
+    const day = isCruise(place) ? null : waiting()
+    root.querySelector('.play small')!.textContent = day ? `First run today: +${day.points} AP${day.coat ? ' and rims' : ''}` : ''
     const board = root.querySelector<HTMLElement>('[data-board]')!
     board.dataset.board = place
     board.hidden = isCruise(place)

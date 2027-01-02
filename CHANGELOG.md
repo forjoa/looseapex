@@ -2,6 +2,14 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.28.0 — one run a day
+
+- **the first run of the day pays extra**, seven days in a row of prizes: 100 points on the first, 600 on the seventh, 2,000 in a week. Play says what is waiting
+- **miss a day and nothing is lost.** the next one is still the next one, whenever you come back
+- **the seventh day brings rims no shop has:** sunset, then ice, then galaxy, one for each of the first three weeks
+- you have to drive for it: opening the game pays nothing
+- the week is in your wallet, and goes with your account to every device
+
 ## v4.27.0 — a garage with walls
 
 - **the car is in a garage now**, and not in the middle of the motorway, when you open it. tools on the wall, wheels in a pile, an engine on its stand, the evening in the window

@@ -1,5 +1,5 @@
 import { cars, noPoints, spentOn, type Points } from '../config/cars.ts'
-import { STATS, engineId, itemById, pointId, rimCoatId, rimCoats, rimPrices, rimsId, tyresId, workshop, type Item, type Stat } from '../config/economy.ts'
+import { STATS, engineId, itemById, pointId, rimCoatId, rimCoats, rimPrices, rimsId, tyresId, weekly, workshop, type Item, type Stat } from '../config/economy.ts'
 import { buildFor, chooseBuild, hasEngine, hasTyres, movePoint, pointsOf } from '../garage.ts'
 import { savingFor, setGoal } from '../goal.ts'
 import { chooseRims, hasCoat, hasRims, rimsFor, type Rims } from '../rims.ts'
@@ -151,8 +151,10 @@ export class GaragePanel {
   /** Other wheels, or the same ones in another colour. What is not bought is only tried on. */
   private rims(change: Rims) {
     const next = { ...rimsFor(this.car, this.wallet), ...change }
-    this.wish = change.from && !hasRims(change.from, this.wallet) ? itemById(rimsId(change.from))! : change.coat && !hasCoat(change.coat, this.wallet) ? itemById(rimCoatId(change.coat))! : null
-    if (!this.wish) {
+    const given = change.coat && !hasCoat(change.coat, this.wallet) && weekly.includes(change.coat)
+    if (given) this.note = `Not for sale: it comes with day 7 of week ${weekly.indexOf(change.coat!) + 1}, one run a day.`
+    this.wish = given ? null : change.from && !hasRims(change.from, this.wallet) ? itemById(rimsId(change.from))! : change.coat && !hasCoat(change.coat, this.wallet) ? itemById(rimCoatId(change.coat))! : null
+    if (!this.wish && !given) {
       chooseRims(this.car, next)
       this.act.changed()
     }
@@ -290,7 +292,7 @@ export class GaragePanel {
     const { car, wallet, wish } = this
     const on = rimsFor(car, wallet)
     const tag = (id: string, now: boolean) => `aria-pressed="${wish ? wish.id === id : now}"`
-    const price = (id: string, now: boolean) => (now ? 'in use' : wallet.owns(id) ? 'yours' : `${formatScore(itemById(id)!.price)} AP`)
+    const price = (id: string, now: boolean) => (now ? 'in use' : wallet.owns(id) ? 'yours' : itemById(id) ? `${formatScore(itemById(id)!.price)} AP` : 'day 7')
     const { tyres } = buildFor(car, wallet)
     const rims = !Object.hasOwn(rimPrices, car) ? '<p class="sub">This one keeps its own wheels.</p>' : `<div class="coats"><button data-rims="own" ${tag('', !on.from)}><b>Its own</b><span>${on.from ? 'yours' : 'in use'}</span></button>${Object.keys(rimPrices).filter((f) => f !== car).map((f) => `<button data-rims="${f}" ${tag(rimsId(f), on.from === f)}><b>${title(cars[f].name)}</b><span>${price(rimsId(f), on.from === f)}</span></button>`).join('')}</div>
       <h3>Their colour</h3><div class="coats"><button data-coat="own" ${tag('', !on.coat)}><b>As made</b><span>${on.coat ? 'yours' : 'in use'}</span></button>${Object.entries(rimCoats).map(([c, { color }]) => `<button data-coat="${c}" ${tag(rimCoatId(c), on.coat === c)}><i style="background:${color}"></i><b>${title(c)}</b><span>${price(rimCoatId(c), on.coat === c)}</span></button>`).join('')}</div>

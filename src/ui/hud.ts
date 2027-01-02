@@ -489,10 +489,10 @@ export class Hud {
     this.text('earning', n ? `+${formatScore(n)} AP` : '')
   }
   /** Points paid in for the run just finished. */
-  banked(e: Earnings, balance: number) {
+  banked(e: Earnings, balance: number, daily = '') {
     const all = sumOf(e)
     this.el.earned.hidden = !all
-    this.el.earned.innerHTML = `<b>+${formatScore(all)} AP</b> ${EARNED.filter((r) => e[r]).map((r) => `${reasonNames[r]} ${formatScore(e[r]!)}`).join(', ')}<span>${formatScore(balance)} in the wallet<i></i></span>`
+    this.el.earned.innerHTML = `<b>+${formatScore(all)} AP</b> ${EARNED.filter((r) => e[r]).map((r) => `${reasonNames[r]} ${formatScore(e[r]!)}`).join(', ')}<span>${formatScore(balance)} in the wallet<i></i></span>${daily ? `<strong>${daily}</strong>` : ''}`
     this.earning(all)
   }
 
