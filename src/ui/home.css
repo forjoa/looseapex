@@ -201,3 +201,9 @@ body[data-device='touch'].highway .tank { width: 30vw; }
 @media (orientation: portrait) and (max-width: 400px) { .home .pockets { gap: 6px; } .home .pockets button { padding: 0 9px; font-size: 14px; } }
 @media (max-height: 460px) and (max-width: 800px) { .home .pockets { gap: 6px; } .home .pockets button { padding: 0 9px; font-size: 14px; } }
 @media (max-height: 380px) { .cards[data-group='cruise'] button:nth-child(n) span { display: none; } }
+.play small { display: block; margin-top: 4px; font: 700 13px/1 system-ui, sans-serif; letter-spacing: 0; } .play small:empty { display: none; }
+@media (orientation: portrait), (max-height: 460px) { .home .play:has(small:not(:empty)) { font-size: 24px; line-height: 1; } .play small { font-size: 12px; } }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 12px 0 0; padding: 0; list-style: none; }
+.week li { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 58px; padding: 8px 2px; border-radius: 10px; background: rgb(255 246 230 / 0.1); } .week span { font-size: 11px; } .week b { font: italic 900 16px/1 system-ui, sans-serif; }
+.week i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--paper); }
+.week [data-got] { opacity: 0.55; } .week [data-next] { color: #231f2b; background: #ffd75e; }

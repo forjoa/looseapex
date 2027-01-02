@@ -183,6 +183,15 @@ export class Wallet {
     return { ok: true, balance: this.balance }
   }
 
+  /** Something that is earned and never sold. */
+  grant(id: string) {
+    this.read()
+    if (this.owns(id)) return
+    this.s.owned = [...this.s.owned, id]
+    if (!this.foreign) this.store(KEY, JSON.stringify(this.s))
+    this.onChange()
+  }
+
   /** Points for what was done before there were any, once per device. */
   welcome(points: number) {
     this.read()

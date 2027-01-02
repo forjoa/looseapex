@@ -32,6 +32,7 @@ import { newPaints, paintOf } from './paints.ts'
 import { rimsFor, sameRims } from './rims.ts'
 import type { GarageRoom } from './render/garage-room.ts'
 import { savingFor } from './goal.ts'
+import { collect, following } from './daily.ts'
 import { Leagues } from './league.ts'
 import { guestName, loadPlayer } from './player.ts'
 import { forgetVisit, Pulse } from './pulse.ts'
@@ -42,7 +43,7 @@ import { prettyDay, today } from './sim/daily.ts'
 import { meets } from './sim/dare.ts'
 import { bestRun, FRAME, loadGhost, saveGhost } from './sim/ghost.ts'
 import { newRun } from './sim/run.ts'
-import { Meter } from './sim/meter.ts'
+import { Meter, sumOf } from './sim/meter.ts'
 import { Replay } from './sim/replay.ts'
 import { STEP } from './sim/simulation.ts'
 import { decodeTrace, encodeTrace } from './sim/trace.ts'
@@ -822,10 +823,15 @@ async function start() {
   let enough = ''
   /** Points for the run just finished: into the wallet, whatever it was. */
   const bank = () => {
-    if (!meter.done) return
+    enough = ''
+    if (!meter.done || !sumOf(meter.done)) return
     const before = wallet.balance
     wallet.earn(meter.done, `${place}, ${car.name.replace('the ', '')}`)
-    hud.banked(meter.done, wallet.balance)
+    const day = collect(wallet)
+    if (day) pulse.did('daily')
+    const next = following()
+    const daily = day ? `Day ${day.day} of 7: +${day.points} AP${day.coat ? ` and ${day.coat} rims, for good` : ''}. Tomorrow: ${next.points} AP${next.coat ? ` and ${next.coat} rims` : ''}` : ''
+    hud.banked(meter.done, wallet.balance, daily)
     const reached = (i: Item | null | undefined) => !!i && i.price > before && i.price <= wallet.balance
     const goal = savingFor(wallet)
     const found = reached(goal) ? goal : catalogue.find((i) => i.type === 'paint' && !wallet.owns(i.id) && reached(i))

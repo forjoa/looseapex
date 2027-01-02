@@ -333,3 +333,4 @@ body[data-device='touch'] .earning { top: calc(max(10px, env(safe-area-inset-top
 body[data-weather='snow'] .earning { text-shadow: 0 0 3px rgb(35 31 43 / 0.9), 0 1px 10px rgb(35 31 43 / 0.75); }
 @media (orientation: portrait) and (max-width: 640px) { body[data-device='touch'] .earning { top: calc(max(10px, env(safe-area-inset-top)) + 138px); } }
 @media (max-height: 460px) { .earned { margin-top: 5px; } .earned span { display: inline; margin-left: 8px; } }
+[data-el='earned'] strong { display: block; margin-top: 6px; font-weight: 700; color: #ffd75e; }

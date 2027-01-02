@@ -7,7 +7,7 @@
 export const RATES = 2
 
 /** What a point was earned with. The order is the order they are listed in. */
-export const EARNED = ['drift', 'pass', 'pace', 'clean', 'welcome'] as const
+export const EARNED = ['drift', 'pass', 'pace', 'clean', 'daily', 'welcome'] as const
 export type Reason = (typeof EARNED)[number]
 
 export const economy = {
@@ -38,6 +38,11 @@ export const economy = {
   /** For what was done before there were points, once: per highway goal, per day driven, and at most. */
   welcome: { goal: 40, day: 25, most: 1500 },
 } as const
+
+/** For the first run of a day that pays anything: seven days, and then again. Turning up pays nothing by itself. */
+export const week: readonly number[] = [100, 150, 200, 250, 300, 400, 600]
+/** Colours for the rims that come with the seventh day, week after week, and from nowhere else. */
+export const weekly: readonly string[] = ['sunset', 'ice', 'galaxy']
 
 /** What a point can be put into. The order is the order of the digits in a car's key. */
 export const STATS = ['power', 'speed', 'grip', 'drift', 'brakes'] as const
@@ -91,10 +96,11 @@ export const rimPrices: Readonly<Record<string, number>> = {
   sedan: 500, hatch: 500, crossover: 800, roadster: 800, pocket: 1000, truck: 1200, coupe: 1500, boxer: 1500,
   saloon: 1800, fastback: 2000, rotary: 2000, six: 2500, tourer: 2500, hyper: 3000,
 }
-/** And what they are painted in. */
-export const rimCoats: Readonly<Record<string, { color: string; price: number }>> = {
+/** And what they are painted in. Without a price it is not for sale: see `weekly`. */
+export const rimCoats: Readonly<Record<string, { color: string; price?: number }>> = {
   black: { color: '#1b1b1f', price: 300 }, white: { color: '#f2f0ea', price: 300 }, bronze: { color: '#8a5a2b', price: 600 },
   gold: { color: '#d9a520', price: 600 }, red: { color: '#c8201c', price: 900 }, mint: { color: '#62d6b0', price: 900 },
+  sunset: { color: '#ff5f4a' }, ice: { color: '#a9dcff' }, galaxy: { color: '#6a3df0' },
 }
 
 export type ItemType = 'car' | 'paint' | 'upgrade' | 'rims'
@@ -131,6 +137,6 @@ export const catalogue: readonly Item[] = [
     ...Object.entries(workshop.tyres).map(([kind, { price }]): Item => ({ id: tyresId(car, kind), type: 'upgrade', name: `${kind} tyres`, price, car })),
   ]),
   ...Object.entries(rimPrices).map(([from, price]): Item => ({ id: rimsId(from), type: 'rims', name: `the rims of the ${called(from)}`, price })),
-  ...Object.entries(rimCoats).map(([coat, { price }]): Item => ({ id: rimCoatId(coat), type: 'rims', name: `${coat} rims`, price })),
+  ...Object.entries(rimCoats).flatMap(([coat, { price }]): Item[] => price === undefined ? [] : [{ id: rimCoatId(coat), type: 'rims', name: `${coat} rims`, price }]),
 ]
 export const itemById = (id: string) => catalogue.find((i) => i.id === id)

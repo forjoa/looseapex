@@ -11,6 +11,7 @@ one currency for everything that is driven. this page says what is there now and
 | pace | 45 a kilometre, by how close the time is to the ideal one | the ideal time is worked out from the curves and the grip of the road itself, so every new road has one |
 | clean run | half of the pace again | no knock, nobody put back |
 | challenge, new road, rush hour | a quarter more | |
+| first run of the day | 100 to 600, 2,000 in seven days | only a run that pays something opens it, once per day in UTC. leagues do not count it |
 
 a good minute is worth about 100 to 200 anywhere, a slow one 10 to 30. a single run never pays more than 5,000. points are paid when the run is finished, and a cruise pays nothing: it has no score on purpose.
 
@@ -77,6 +78,10 @@ the key of a car is its name and five digits in that order: `coupe+20120`, `coup
 - **the room** (`src/render/garage-room.ts`, v4.27) is built in code the first time the garage opens: walls that are only there from inside, five draw calls of its own, and the sun and sky of the game moved to the ceiling, so no shader is made again. about 25 calls with the car, 60 to 100 on a road
 - `node tools/parts.ts touge roadster expert ,.sport,~hyper` measures any of it
 
+### one run a day (v4.28)
+
+`src/daily.ts` keeps two things: how many days were collected, and the last one. there is no streak in it, so a missed day takes nothing away. the numbers are `week` in the config. the seventh day of the first three weeks grants a rim colour from `weekly`, which has no price and is in no catalogue. a clock turned back opens nothing; one turned forward does, on that device's own wallet and nowhere else. with an account the further of two devices counts, and a day collected on one is collected on the other.
+
 ### why it is not pay to win
 
 - ap come from driving and from nowhere else
@@ -88,7 +93,7 @@ the key of a car is its name and five digits in that order: `coupe+20120`, `coup
 - somebody can write points into their own browser without having earned them. it puts them in the open class and nowhere else
 - the steps of power from before are gone. whoever had bought one got back every ap, as a line in the ledger
 
-next, not built: a reward for driving every day, a turbo that lags and whistles, and body kits.
+next, not built: a turbo that lags and whistles, and body kits.
 
 ## the challenge
 
