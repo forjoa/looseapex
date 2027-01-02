@@ -2,6 +2,12 @@
 
 versions follow [semver](https://semver.org), read as a game: major for a new era, minor for new things to drive, patch for feel and fixes. every version is tagged, released on github and live at [forjoa.github.io/looseapex](https://forjoa.github.io/looseapex/).
 
+## v4.27.0 — a garage with walls
+
+- **the car is in a garage now**, and not in the middle of the motorway, when you open it. tools on the wall, wheels in a pile, an engine on its stand, the evening in the window
+- the paint mirrors the room it stands in
+- it is easier on a phone than the road is: nothing of the road is drawn while you are in there
+
 ## v4.26.0 — a W16 in the roadster
 
 you asked for cars that are yours down to the wheels. this is the first part.

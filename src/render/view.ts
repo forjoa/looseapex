@@ -16,6 +16,7 @@ import { Country } from './country.ts'
 import { Particles } from './particles.ts'
 import { seated } from './rider-model.ts'
 import { onKerb } from './shake.ts'
+import type { GarageRoom } from './garage-room.ts'
 import { SpeedLines } from './speed-lines.ts'
 import { sameRims, type Rims } from '../rims.ts'
 import { SkidMarks } from './skid-marks.ts'
@@ -146,6 +147,9 @@ export class View {
   private bakedYaw = 0
   /** At once, in the middle of a drive if need be. */
   setLook(look: LookChoice) {
+    // The settings open over the garage too: out for a moment, so that it is the sky that changes.
+    const room = this.room?.at ?? null
+    this.indoors(null)
     this.cozy = look === 'cozy'
     this.renderer.toneMapping = this.cozy ? THREE.CustomToneMapping : THREE.ACESFilmicToneMapping
     lit.glint.value = this.cozy ? 1 : 0
@@ -157,6 +161,7 @@ export class View {
     this.scene.environment = this.baked.texture
     this.scene.environmentIntensity = this.cozy ? 0.38 + 0.14 * this.warm : 0.38
     this.light()
+    this.indoors(room)
   }
   /** More sun and less of the light that comes from everywhere: that is where the depth is. */
   private light(sun = this.power.sun, sky = this.power.sky) {
@@ -213,6 +218,74 @@ export class View {
   /** From beside the car on show: for its wheels. */
   set beside(on: boolean) {
     this.chase.beside = on
+  }
+  /** The garage round the car on show, and what was in sight before it. */
+  private room: { at: GarageRoom; hidden: THREE.Object3D[]; sun: THREE.Vector3; mirror: THREE.Texture | null; turned: number; strength: number } | null = null
+  indoors(at: GarageRoom | null) {
+    const { scene } = this
+    if (!!at === !!this.room) return
+    if (at) {
+      this.outdoors.sun.copy(this.sun.color)
+      this.outdoors.sky.copy(this.ambient.color)
+      this.outdoors.ground.copy(this.ambient.groundColor)
+      const stays: THREE.Object3D[] = [this.car.model.root, this.blob, this.ambient, this.sun, this.sun.target]
+      if (this.guest) stays.push(this.guest.root)
+      const hidden = scene.children.filter((o) => o.visible && !stays.includes(o))
+      for (const o of hidden) o.visible = false
+      this.room = { at, hidden, sun: this.sunDir.clone(), mirror: scene.environment, turned: scene.environmentRotation.y, strength: scene.environmentIntensity }
+      scene.environment = at.mirror
+      scene.environmentIntensity = 0.55
+      scene.add(at.group)
+    } else {
+      const { at: old, hidden, sun, mirror, turned, strength } = this.room!
+      scene.remove(old.group)
+      for (const o of hidden) o.visible = true
+      this.sunDir.copy(sun)
+      scene.environment = mirror
+      scene.environmentRotation.y = turned
+      scene.environmentIntensity = strength
+      this.room = null
+      this.sun.color.copy(this.outdoors.sun)
+      this.ambient.color.copy(this.outdoors.sky)
+      this.ambient.groundColor.copy(this.outdoors.ground)
+      this.light()
+    }
+    this.chase.indoors = !!at
+  }
+  private outdoors = { sun: new THREE.Color(), sky: new THREE.Color(), ground: new THREE.Color() }
+  /** In the garage nothing else is worked out or drawn: no road, no traffic, no sky. */
+  private stay(dt: number, alpha: number) {
+    const { race, sun, ambient, chase } = this
+    const { root } = this.car.model
+    this.car.lit = false
+    this.car.update(alpha, false)
+    // A flat floor, whatever the road outside does.
+    const yaw = Math.atan2(this.look.set(0, 0, 1).applyQuaternion(root.quaternion).x, this.look.z)
+    root.quaternion.setFromAxisAngle(root.up, yaw)
+    const floor = root.position.y - rideHeight(race.vehicle.cfg)
+    if (this.guest) {
+      this.guest.root.position.copy(root.position)
+      this.guest.root.position.y += this.guest.up
+      this.guest.root.quaternion.copy(root.quaternion)
+    }
+    const { group } = this.room!.at
+    group.position.set(root.position.x, floor, root.position.z)
+    group.quaternion.copy(root.quaternion)
+    this.scene.environmentRotation.y = yaw
+    this.cones.visible = false
+    if (this.beam) this.beam.intensity = 0
+    this.blob.position.set(root.position.x, floor + 0.01, root.position.z)
+    this.blob.quaternion.copy(root.quaternion)
+    this.sunDir.copy(this.room!.at.lamps).applyQuaternion(root.quaternion)
+    sun.color.set('#ffe2b8')
+    sun.intensity = 2.1
+    ambient.color.set('#ffe9cf')
+    ambient.groundColor.set('#8a6a5c')
+    ambient.intensity = 1.05
+    sun.target.position.copy(root.position)
+    sun.position.copy(root.position).addScaledVector(this.sunDir, 30)
+    chase.update(dt, root.position, root.quaternion, race.vehicle)
+    this.renderer.render(this.scene, chase.camera)
   }
   /** The car on show for the home page, beside the menu. */
   set show(on: boolean) {
@@ -281,6 +354,7 @@ export class View {
   }
 
   render(dt: number, alpha: number) {
+    if (this.room) return this.stay(dt, alpha)
     const { race, chase, sun } = this
     const cam = this.other ?? chase.camera
     this.car.lit = this.highway ? this.highway.dark > 0.3 : this.dim && this.lamps
